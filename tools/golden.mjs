@@ -4,6 +4,7 @@
 //   node native/treegen/tools/golden.mjs "Common Poppy" "Sea Holly"   some species, seen from close by
 //   node native/treegen/tools/golden.mjs kind:fern:20          the first 20 species of a kind (shrub, grass, flower,
 //                                                              crop, fern, tree, nature, rock)
+//   node native/treegen/tools/golden.mjs kind:fern:20:balanced   the same seen from afar, as card-<name>
 //   node native/treegen/tools/golden.mjs maps:tree:40 "maps:tree:40:balanced"   only the pictures of trees or shrubs,
 //                                                              128 texels wide, as maps-<name> or far-<name>
 //
@@ -166,7 +167,7 @@ for (const word of process.argv.slice(2)) {
     const [what, kind, count = 10, detail = 'closeup'] = word.split(':')
     const kindOf = (name) => (rockPresets[name] ? 'rock' : props[name] || presets[name]?.asset ? 'nature' : (plantKind[name] ?? 'tree'))
     const names = [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)].filter((name) => kindOf(name) === kind)
-    const prefix = what === 'kind' ? '' : (detail === 'closeup' ? '' : 'far') + (what === 'shape' ? 'shape-' : detail === 'closeup' ? 'maps-' : '-')
+    const prefix = what === 'kind' ? (detail === 'closeup' ? '' : 'card-') : (detail === 'closeup' ? '' : 'far') + (what === 'shape' ? 'shape-' : detail === 'closeup' ? 'maps-' : '-')
     const run = { kind: plant, maps: pictures, shape }[what]
     if (what === 'mixed') for (let i = 0; i < count; i++) jobs.push([`mixed-${kind}-${i}`, () => shape(`mixed-${kind}-${i}`, mixture(names, i))])
     else for (const species of names.slice(0, count)) jobs.push([prefix + species, () => run(prefix + species, { species, detail })])

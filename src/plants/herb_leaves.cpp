@@ -100,6 +100,13 @@ void drawGeraniumLeaf(Herb& h, const Leaf& leaf) {
   const V3 hub = leaf.is_basal ? leaf.at + leaf.out * (l * (2.7 - 1.7 * tier)) + up * (h.s.height * (0.1 + 0.66 * tier))
                                : leaf.at + leaf.out * (l * 0.96) + up * (l * (2.6 + 1.7 * tier));
   h.twig(leaf.at, hub, 0.0014);
+  if (!h.p.isCloseup()) {
+    // Five toothed blades in place of the one with its lobes drawn on it.
+    for (int k = -2; k <= 2; k++)
+      h.draw.blade(hub, up, ray(leaf.angle + k * 1.05), l, leaf.width, l * 0.13, l * 0.12, leaf.colour,
+                   {.serration = 0.41, .shape = 0.37, .flare = 0.49, .rows = 10, .cols = 2});
+    return;
+  }
   const V3 axis = leaf.out + up * 0.14;
   foldedLeaf(h.sink, hub + axis * (-0.74 * l), axis, ray(leaf.angle + PI / 2), 2 * l, 1.08 * l, leaf.colour, h.scale,
              h.is_picture);
@@ -188,7 +195,7 @@ void drawLeaf(Herb& h, const Leaf& leaf) {
                                                    : 0.08) +
                            0.28 * leaf.t + 0.26 * (h.random() - 0.5));
   if (s.is_clasping) h.draw.bead(leaf.at, up, w * 0.38, w * 0.5, leaf.colour, 5, 2);
-  if (species == "Common Milkweed") drawMilkweedLeaf(h, leaf, rise);
+  if (species == "Common Milkweed" && h.p.isCloseup()) drawMilkweedLeaf(h, leaf, rise);
   else if (s.is_arched || s.head == "globe") drawLongLeaf(h, leaf);
   else drawSimpleLeaf(h, leaf, rise);
 }
