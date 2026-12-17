@@ -155,38 +155,34 @@ Report check(const std::filesystem::path& path) {
       compare(report, "orm", plant[i].maps.orm, file);
       if (report.text.size() == before) report.text.resize(before - 9);
     }
-  } else if (kind == "grass") {
-    GrassSettings grass;
+  } else {
+    const size_t at = settings.find("preset='") + 8;
+    Ground ground = groundOf(settings.substr(at, settings.find('\n', at) - at));
     readSettings(settings, [&](const std::string& name, auto value) {
       if constexpr (std::is_same_v<decltype(value), double>) {
-        if (name == "seed") grass.seed = value;
-        if (name == "height") grass.height = value;
-        if (name == "width") grass.width = value;
-        if (name == "density") grass.density = value;
-        if (name == "bend") grass.bend = value;
-        if (name == "patchiness") grass.patchiness = value;
-        if (name == "dryness") grass.dryness = value;
+        if (name == "seed") ground.seed = value;
+        if (name == "size") ground.size = value;
+        if (name == "height") ground.height = value;
+        if (name == "width") ground.width = value;
+        if (name == "density") ground.density = value;
+        if (name == "bend") ground.bend = value;
+        if (name == "patchiness") ground.patchiness = value;
+        if (name == "dryness") ground.dryness = value;
       } else {
-        if (name == "preset") grass.preset = value;
-        if (name == "green") grass.green = value;
-        if (name == "tips") grass.tips = value;
+        if (name == "quality") ground.quality = value;
+        if (name == "soil") ground.soil = value;
+        if (name == "green") ground.green = value;
+        if (name == "tips") ground.tips = value;
       }
     });
-    grass.is_round = false;
-    compare(report, growGrass(grass), file);
-  } else {
-    GroundSettings ground;
-    readSettings(settings, [&](const std::string& name, auto value) {
-      if constexpr (std::is_same_v<decltype(value), double>) ground.seed = value;
-      else if (name == "preset") ground.preset = value;
-      else if (name == "soil") ground.soil = value;
-      else if (name == "green") ground.green = value;
-      else if (name == "tips") ground.tips = value;
-    });
-    const Maps maps = paintGround(ground, 256);
-    compare(report, "albedo", maps.albedo, file);
-    compare(report, "normal", maps.normal, file);
-    compare(report, "orm", maps.orm, file);
+    if (kind == "grass") {
+      compare(report, growGrass(ground, false), file);
+    } else {
+      const Maps maps = paintGround(ground, 256);
+      compare(report, "albedo", maps.albedo, file);
+      compare(report, "normal", maps.normal, file);
+      compare(report, "orm", maps.orm, file);
+    }
   }
   return report;
 }
