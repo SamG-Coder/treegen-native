@@ -1,13 +1,15 @@
 // Turns tables of the JavaScript version into C++ data, so that nobody has to type them.
 //
-//   node native/treegen/tools/tables.mjs
+//   npm install            once, in this folder
+//   node tools/tables.mjs
 //
-// Run it from the folder of the RPG. A table becomes src/data/<table>.cpp and is read with
+// A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
 import { writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { TREEGEN } from './treegen.mjs'
 
-const OUT = 'native/treegen/src/data/'
-const TREEGEN = 'file:///D:/TreeGen/src/'
+const OUT = fileURLToPath(new URL('../src/data/', import.meta.url))
 
 // Objects of rows in the JavaScript version, and which of their columns are used. Without columns: all.
 const TABLES = {

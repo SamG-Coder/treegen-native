@@ -1,32 +1,33 @@
 // Writes what the JavaScript version grows, for tests/test_treegen.cpp to compare with.
 //
-//   node native/treegen/tools/golden.mjs game                  the plants, grasses and soils of the game
-//   node native/treegen/tools/golden.mjs "Common Poppy" "Sea Holly"   some species, seen from close by
-//   node native/treegen/tools/golden.mjs kind:fern:20          the first 20 species of a kind (shrub, grass, flower,
-//                                                              crop, fern, tree, nature, rock)
-//   node native/treegen/tools/golden.mjs kind:fern:20:balanced   the same seen from afar, as card-<name>
-//   node native/treegen/tools/golden.mjs maps:tree:40 "maps:tree:40:balanced"   only the pictures of trees or shrubs,
-//                                                              128 texels wide, as maps-<name> or far-<name>
+//   npm install                                      once, in this folder
+//   node tools/golden.mjs "Common Poppy" "Sea Holly"     some species, seen from close by
+//   node tools/golden.mjs kind:fern:20                   the first 20 species of a kind: tree, shrub, flower, fern, crop,
+//                                                        grass, nature or rock
+//   node tools/golden.mjs kind:fern:20:balanced          the same seen from afar, as card-<name>
+//   node tools/golden.mjs maps:tree:40 maps:tree:40:balanced     only the pictures of trees or shrubs, 128 texels wide, as
+//                                                        maps-<name> or far-<name>
+//   node tools/golden.mjs shape:tree:40 shape:tree:40:balanced   only their shape, as shape-<name> or farshape-<name>.
+//                                                        Of large ones not all corners
+//   node tools/golden.mjs mixed:tree:200                 the shapes of trees or shrubs with settings at random
+//   node tools/golden.mjs list:plants.json               recipes of somebody else: [["oak", "plant", { "species":
+//                                                        "English Oak", "height": 13 }], ["lawn", "turf", { "preset":
+//                                                        "lawn" }], ["mud", "soil", { "preset": "dirt", "soil": "mud" }]]
 //
-//   node native/treegen/tools/golden.mjs shape:tree:40 "shape:tree:40:balanced"   only their shape, as shape-<name> or
-//                                                              farshape-<name>. Of large ones not all corners
-//
-//   node native/treegen/tools/golden.mjs mixed:tree:200        the shapes of trees or shrubs with settings at random
-//
-// Run it from the folder of the RPG. The files land in native/cache/golden. Pictures are 256 texels wide.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { createGrassTile, createTree, generateGroundMaps, generateMaps, groundSettings, presets, rules } from 'threejs-tree-gen'
-import { GROUND } from '../../../game/scene/ground.js'
-import { SPECIES } from '../../../game/scene/species.js'
-import { TURF } from '../../../game/scene/turf.js'
+// The files land in tests/golden, or in the folder that GOLDEN names. Those that exist already are kept. Pictures are
+// 256 texels wide.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { TREEGEN } from './treegen.mjs'
 
-const { plantKind, plantVariants } = await import('file:///D:/TreeGen/src/plants/catalog.js')
-const { props } = await import('file:///D:/TreeGen/src/nature/catalog.js')
-const { rockPresets } = await import('file:///D:/TreeGen/src/rocks/catalog.js')
-const { grow } = await import('file:///D:/TreeGen/src/grow.js')
-const { integers } = await import('file:///D:/TreeGen/src/designer.js')
-const { limits, options, plantLimits, random } = await import('file:///D:/TreeGen/src/rules.js')
-const OUT = 'native/cache/golden/'
+const { createGrassTile, createTree, generateGroundMaps, generateMaps, groundSettings, presets, rules } = await import(TREEGEN + 'index.js')
+const { plantKind, plantVariants } = await import(TREEGEN + 'plants/catalog.js')
+const { props } = await import(TREEGEN + 'nature/catalog.js')
+const { rockPresets } = await import(TREEGEN + 'rocks/catalog.js')
+const { grow } = await import(TREEGEN + 'grow.js')
+const { integers } = await import(TREEGEN + 'designer.js')
+const { limits, options, plantLimits, random } = await import(TREEGEN + 'rules.js')
+const OUT = process.env.GOLDEN ? `${process.env.GOLDEN}/` : fileURLToPath(new URL('../tests/golden/', import.meta.url))
 mkdirSync(OUT, { recursive: true })
 
 class Output {
@@ -159,10 +160,9 @@ function soil(name, recipe) {
 
 const jobs = []
 for (const word of process.argv.slice(2)) {
-  if (word === 'game') {
-    for (const [name, { recipe }] of Object.entries(SPECIES)) jobs.push([name, () => plant(name, recipe)])
-    for (const [name, { recipe }] of Object.entries(TURF)) jobs.push(['turf-' + name, () => grass('turf-' + name, recipe)])
-    for (const [name, recipe] of Object.entries(GROUND)) jobs.push(['soil-' + name, () => soil('soil-' + name, recipe)])
+  if (word.startsWith('list:')) {
+    const writers = { plant, turf: grass, soil }
+    for (const [name, kind, recipe] of JSON.parse(readFileSync(word.slice(5), 'utf8'))) jobs.push([name, () => writers[kind](name, recipe)])
   } else if (/^(kind|maps|shape|mixed):/.test(word)) {
     const [what, kind, count = 10, detail = 'closeup'] = word.split(':')
     const kindOf = (name) => (rockPresets[name] ? 'rock' : props[name] || presets[name]?.asset ? 'nature' : (plantKind[name] ?? 'tree'))

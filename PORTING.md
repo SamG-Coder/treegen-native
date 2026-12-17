@@ -1,20 +1,23 @@
 # Porting TreeGen
 
-TreeGen exists twice: in JavaScript at `D:/TreeGen/src` (never change it) and here in C++ 23. Ported code grows the
-same plant: every corner and every texel. `src/rocks/rocks.cpp` and `src/plants/surfaces.cpp` show how it looks
+TreeGen exists twice: in JavaScript as [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), and here in C++ 23.
+Ported code grows the same plant: every corner and every texel. `src/rocks/rocks.cpp` and `src/plants/surfaces.cpp` show how it looks
 when it is done, next to `rocks/*.js` and `plants/surfaces.js`.
 
 ## How to check
 
 ```
-cmake -S native/treegen -B native/build-treegen -G "Visual Studio 18 2026"
-cmake --build native/build-treegen --config Release -- -v:m -nologo
-native/build-treegen/Release/test_treegen.exe D:/RPG/native/cache/golden daisy "Common Poppy"
+cd tools && npm install && cd ..
+node tools/golden.mjs "Common Poppy" kind:fern:20
+cmake -S . -B build && cmake --build build --config Release
+build/Release/test_treegen "Common Poppy"
 ```
 
-The folder holds what the JavaScript version grows, seen from close by with pictures of 256 texels. More of it comes
-from `node native/treegen/tools/golden.mjs "Some Species"`, run in `D:/RPG` (only there are the JavaScript modules
-installed). Names in lower case are the plants of the game. A plant is done when the test says `ok`.
+The second line writes what the JavaScript version grows into `tests/golden`, and the last one compares. Without a name
+it compares everything that is there. A plant is done when the test says `ok`. The head of `golden.mjs` lists what else
+it can write: plants from afar, only the pictures or the shape of all trees, and trees with settings at random.
+
+Set `TREEGEN` to the folder `src` of a copy of ProcThreeTree to work with another version than the one on GitHub.
 
 ## What to watch for
 
@@ -31,7 +34,7 @@ installed). Names in lower case are the plants of the game. A plant is done when
   `a ?? b` falls back on null and undefined only, `a || b` also on zero.
 - `Math.max(...[])` and reading beyond the end of an array give values in JavaScript, not crashes.
 - Tables of data are never typed by hand: `tools/tables.mjs` turns them into `src/data/*.cpp`, read as `Row`
-  (`src/table.hpp`). Run it in `D:/RPG` and copy the file if you work elsewhere.
+  (`src/table.hpp`).
 
 ## Style
 

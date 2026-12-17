@@ -1,6 +1,6 @@
 // Grows plants anew and compares every corner and texel with what the JavaScript version made.
 //   test_treegen [folder] [name...]     all files of the folder unless names are given. The usual folder is
-//                                       native/cache/golden, see tools/golden.mjs
+//                                       tests/golden, see tools/golden.mjs
 //   test_treegen [folder] maps-*        those that start with maps-
 // The files that start with shape- or farshape- hold only the shapes of trees, those with maps- or far- the pictures. `bark:` or `leaf:` before such a name
 // looks at that picture alone.
@@ -255,7 +255,7 @@ Report check(const std::filesystem::path& path, std::string_view only) {
 }  // namespace
 
 int main(int count, char** words) {
-  std::filesystem::path folder = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "cache" / "golden";
+  std::filesystem::path folder = std::filesystem::path(__FILE__).parent_path() / "golden";
   int first = 1;
   if (count > 1 && std::filesystem::is_directory(words[1])) folder = words[first++];
   std::vector<std::pair<std::filesystem::path, std::string_view>> files;
