@@ -55,16 +55,20 @@ const Petals& petalsOf(std::string_view form) {
   return found == std::end(petals) ? usual_petals : *found;
 }
 
-constexpr bool isOneOf(std::string_view word, std::initializer_list<std::string_view> words) {
-  return std::ranges::find(words, word) != words.end();
-}
-
 // Draws one flower. Everything is measured in its radius `r_`.
 class Blossom {
  public:
   Blossom(Flower& flower, const V3& base, const V3& axis, double radius, const Colour& colour, bool is_small)
-      : f_(flower), draw_(flower.draw), random_(flower.random), form_(flower.form), base_(base), axis_(axis), r_(radius),
-        colour_(colour), is_small_(is_small), around_(axis) {}
+      : f_(flower),
+        draw_(flower.draw),
+        random_(flower.random),
+        form_(flower.form),
+        base_(base),
+        axis_(axis),
+        r_(radius),
+        colour_(colour),
+        is_small_(is_small),
+        around_(axis) {}
   void petals();
   void centre();
 
@@ -86,7 +90,8 @@ class Blossom {
   const bool is_small_;
   const Frame around_;
   const Petals& shape_ = petalsOf(form_);
-  const bool is_cup_ = form_ == "cup", is_cone_ = form_ == "cone", is_lily_ = form_ == "lily", is_iris_ = form_ == "iris";
+  const bool is_cup_ = form_ == "cup", is_cone_ = form_ == "cone", is_lily_ = form_ == "lily",
+             is_iris_ = form_ == "iris";
   const bool is_spire_ = form_ == "spire", is_star_ = form_ == "star", is_ice_ = form_ == "ice";
   const bool is_susan_ = f_.p.species == "Black-eyed Susan", is_poppy_ = f_.p.species == "Common Poppy";
   const bool is_layered_ = is_ice_ || form_ == "gerbera";
@@ -191,11 +196,12 @@ void Blossom::centre() {
   const double height = r_ * (is_hat ? 0.67 : is_cone_ ? 0.37 : is_susan_ ? 0.24 : 0.14);
   const double disc = is_susan_ ? 0.335 : shape_.disc;
   const V3 middle = base_ + axis_ * (r_ * (is_hat ? 0.59 : 0.074));
-  draw_.bead(middle, axis_, r_ * disc, height, is_poppy_ ? Colour("#a2973d") : f_.core, is_small_ ? 6 : 16, is_small_ ? 3 : 7);
+  draw_.bead(middle, axis_, r_ * disc, height, is_poppy_ ? Colour("#a2973d") : f_.core, is_small_ ? 6 : 16,
+             is_small_ ? 3 : 7);
   if (is_poppy_)
     for (int k = 0; k < 10; k++)
-      draw_.tube(middle + axis_ * (height * 1.04), middle + around_(k * PI / 5) * (r_ * disc) + axis_ * (0.041 * r_), 0.013 * r_,
-                 0.006 * r_, Colour("#ded790"), 4);
+      draw_.tube(middle + axis_ * (height * 1.04), middle + around_(k * PI / 5) * (r_ * disc) + axis_ * (0.041 * r_),
+                 0.013 * r_, 0.006 * r_, Colour("#ded790"), 4);
   if (is_small_) return;
   if (form_ == "whorl" || form_ == "goblet" || form_ == "chalice") {
     for (int i = 0; i < 6; i++) {
@@ -292,7 +298,8 @@ void drawSpike(Flower& f, const V3& base, const V3&, double r, const Colour& col
   for (int k = 0; k < count; k++) {
     const double t = (k + 0.5) / count;
     const V3 side = around(k * turn), origin = base + axis * (t * height);
-    const V3 joint = origin + side * (is_lily ? 0.068 : 0.041 * (1 - 0.76 * t)) + axis * (is_lily ? 0.083 + 0.043 * f.random() : 0.02);
+    const V3 joint = origin + side * (is_lily ? 0.068 : 0.041 * (1 - 0.76 * t)) +
+                     axis * (is_lily ? 0.083 + 0.043 * f.random() : 0.02);
     const V3 outward = (side + axis * (is_lily ? 0.79 : 0.31 + t)).normalized();
     f.draw.tube(origin, joint, 0.0023, 0.0011, f.leaf, 5);
     if (height && t > 0.76) f.draw.bead(joint, outward, 0.006, 0.013, colour * 0.82);

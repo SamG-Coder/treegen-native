@@ -4,8 +4,8 @@
 
 namespace treegen {
 
-Plant growFlower(const Recipe& recipe);  // flowers.cpp
-Plant growGrass(const Recipe& recipe);   // tussock.cpp
+Plant growFlower(const Recipe& recipe);  // cover.cpp
+Plant growGrass(const Recipe& recipe);   // cover.cpp
 Plant growCrop(const Recipe& recipe);    // crop.cpp
 Plant growFern(const Recipe& recipe);    // fern.cpp
 

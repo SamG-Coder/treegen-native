@@ -64,15 +64,18 @@ Herb::Herb(const Recipe& recipe, Sink& sink, Random& random, bool is_picture)
       scale(recipe.height / s.height),
       is_picture(is_picture),
       has_buds(recipe.variant == "buds"),
-      count(int(rounded(s.stems * recipe.density * (recipe.variant == "sparse" ? 0.55 : recipe.variant == "peak" ? 1.3 : 1)))),
+      count(int(rounded(s.stems * recipe.density *
+                        (recipe.variant == "sparse" ? 0.55
+                         : recipe.variant == "peak" ? 1.3
+                                                    : 1)))),
       leaf(recipe.leaf),
       tips(recipe.tips),
       core(tables::cover(recipe.species).text("core")),
       phase(random() * 6.28),
-      scaled_(recipe),
+      scaled(recipe),
       sink(sink),
-      draw(sink, scaled_) {
-  scaled_.height = scale;
+      draw(sink, scaled) {
+  scaled.height = scale;
   if (recipe.variant == "dry" || recipe.variant == "faded") {
     leaf = leaf.lerp(Colour("#b99452"), 0.75);
     tips = tips.lerp(Colour("#dec194"), 0.6);
@@ -146,7 +149,8 @@ void drawShoot(Herb& h, const V3& start, const V3& end, double a, bool is_branch
   h.twig(start, end, r, !s.stem_colour.empty() ? Colour(s.stem_colour) : s.is_spotted ? Colour("#806051") : h.leaf);
   if (s.is_spotted)
     for (int k = 0; k < 90; k++)
-      h.draw.bead(stem.at(k / 90.0) + ray(k * turn) * (r * (1 - 0.26 * k / 90)), up, r * 0.46, r * 0.85, Colour("#622447"), 4, 2);
+      h.draw.bead(stem.at(k / 90.0) + ray(k * turn) * (r * (1 - 0.26 * k / 90)), up, r * 0.46, r * 0.85,
+                  Colour("#622447"), 4, 2);
 
   const bool is_basal = s.arrangement == "basal";
   const Stalk below{start, end, 0, 1 - s.spike};  // the flowers
@@ -183,7 +187,8 @@ void drawShoot(Herb& h, const V3& start, const V3& end, double a, bool is_branch
     }
   if (s.head == "ray")
     for (int i = 0; i < (s.cluster ? s.cluster : 3); i++) {
-      const V3 tip = end + ray(a + i * turn) * (s.cluster ? 0.032 + 0.005 * i : 0.044) + up * (0.044 * (h.random() - 0.6));
+      const V3 tip =
+          end + ray(a + i * turn) * (s.cluster ? 0.032 + 0.005 * i : 0.044) + up * (0.044 * (h.random() - 0.6));
       h.twig(stem.at(0.82), tip, 0.0009);
       drawHead(h, tip, s.radius);
     }

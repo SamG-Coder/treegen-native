@@ -7,7 +7,7 @@
 namespace treegen {
 
 struct LeafVeins {
-  bool is_palmate;   // veins and lobes spread from one point, instead of leaving a midrib in pairs
+  bool is_palmate;  // veins and lobes spread from one point, instead of leaving a midrib in pairs
   double roughness;
 };
 // Null for all species but the two.

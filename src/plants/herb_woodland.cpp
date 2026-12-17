@@ -11,8 +11,8 @@ namespace {
 void drawLobes(Herb& h, const V3& at, double angle, int count, double reach, double width, double rise) {
   for (int k = 0; k < count; k++) {
     const double length = reach * (0.88 + 0.2 * h.random());
-    h.draw.blade(at, up, ray(angle + k * 6.283 / count), length, width, rise, 0.24 * reach, h.leaf * (0.84 + h.random() * 0.32),
-                 {.serration = 0.12, .shape = 0.48, .ripple = 0.09, .rows = 14});
+    h.draw.blade(at, up, ray(angle + k * 6.283 / count), length, width, rise, 0.24 * reach,
+                 h.leaf * (0.84 + h.random() * 0.32), {.serration = 0.12, .shape = 0.48, .ripple = 0.09, .rows = 14});
   }
 }
 
@@ -91,7 +91,8 @@ void drawStrawberry(Herb& h, const Stalk& stem, double a, int i) {
     const V3 at = stem.at(0.55 + 0.2 * h.random()) + ray(angle) * 0.054;
     h.twig(base, at, 0.0017);
     for (const double side : {-1.12, 0.0, 1.12})
-      h.draw.blade(at, up, ray(angle + side), 0.049, 0.016, 0.012, 0.007, h.leaf, {.serration = 0.32, .flare = 0.72, .rows = 16});
+      h.draw.blade(at, up, ray(angle + side), 0.049, 0.016, 0.012, 0.007, h.leaf,
+                   {.serration = 0.32, .flare = 0.72, .rows = 16});
   }
   const V3 at = stem.at(0.57 + 0.09 * h.random());
   h.twig(base, at, 0.0012);

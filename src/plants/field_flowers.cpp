@@ -7,8 +7,9 @@ namespace treegen {
 using std::abs, std::cos, std::sin, std::sqrt;
 
 bool hasBasalLeaves(std::string_view form) {
-  constexpr std::string_view forms[] = {"candelabra", "primrose", "pasque", "snowdrop",  "corona",    "goblet",  "reflex",
-                                        "orchid",     "ball",     "lilyStar", "lilyGlobe", "starGlobe", "chalice", "cup"};
+  constexpr std::string_view forms[] = {"candelabra", "primrose",  "pasque",  "snowdrop", "corona",
+                                        "goblet",     "reflex",    "orchid",  "ball",     "lilyStar",
+                                        "lilyGlobe",  "starGlobe", "chalice", "cup"};
   return std::ranges::find(forms, form) != std::end(forms);
 }
 
@@ -51,12 +52,12 @@ void drawRunner(Flower& f, const Stem& stem, double bearing) {
   const V3 across = V3{root.z, 0, -root.x}.normalized();
   for (int j = 0; j < 6; j++)
     for (const double side : {-1.0, 1.0})
-      f.draw.blade(origin.lerp(root, j / 6.0), up, across * side, 0.086 + f.random() * 0.025, 0.046, 0.034, 0.019, f.leaf,
-                   {.teeth = 4, .shape = 0.44});
+      f.draw.blade(origin.lerp(root, j / 6.0), up, across * side, 0.086 + f.random() * 0.025, 0.046, 0.034, 0.019,
+                   f.leaf, {.teeth = 4, .shape = 0.44});
   for (int j = 0; j < 3; j++)
     for (const double side : {-1.0, 1.0})
-      f.draw.blade(stem(0.065 + 0.077 * j), up, ray(bearing + j * PI * 0.5) * side, 0.135 - j * 0.019, 0.056, 0.026, 0.029,
-                   f.leaf, {.teeth = 5, .shape = 0.49});
+      f.draw.blade(stem(0.065 + 0.077 * j), up, ray(bearing + j * PI * 0.5) * side, 0.135 - j * 0.019, 0.056, 0.026,
+                   0.029, f.leaf, {.teeth = 5, .shape = 0.49});
 }
 
 // Six nearly level leaves just below the bracts of the bunchberry.
@@ -74,8 +75,8 @@ void drawMayflowerLeaves(Flower& f, const Stem& stem, double bearing) {
   for (int j = 0; j < 2; j++) {
     const double reach = f.s.blade_length * (0.91 + 0.18 * f.random());
     const Colour colour = f.leaf * (0.78 + 0.3 * f.random());
-    f.draw.blade(stem(0.37 + j * 0.37), up, ray(bearing + PI * j), reach, f.s.blade_width, reach * 0.35, reach * 0.18, colour,
-                 {.fold = 0.14, .flare = -0.39});
+    f.draw.blade(stem(0.37 + j * 0.37), up, ray(bearing + PI * j), reach, f.s.blade_width, reach * 0.35, reach * 0.18,
+                 colour, {.fold = 0.14, .flare = -0.39});
   }
 }
 
@@ -129,7 +130,8 @@ void drawFieldLeaves(Flower& f, const Stem& stem, int index) {
   if (form == "starGlobe" && f.s.blade_width > 0.1) return drawRamsonLeaves(f, stem, bearing);
 
   const Arrangement kind = arrangementOf(form);
-  const bool is_basal = kind == Arrangement::basal, is_whorl = kind == Arrangement::whorl, is_primrose = form == "primrose";
+  const bool is_basal = kind == Arrangement::basal, is_whorl = kind == Arrangement::whorl,
+             is_primrose = form == "primrose";
   const bool is_strap = is_basal && f.s.blade_width < 0.056;
   constexpr std::string_view divided[] = {"star", "meadowRue", "buttercup", "swan",   "flannel",
                                           "hat",  "spur",      "pasque",    "anemone"};
@@ -159,8 +161,10 @@ void drawFieldLeaves(Flower& f, const Stem& stem, int index) {
     const double spread = is_strap ? 0.23 + 0.45 * f.random() : 1;
     style.phase = a;
     f.draw.blade(point, up, out, length * spread, f.s.blade_width,
-                 length * (is_strap ? 0.92 - 0.4 * spread : is_whorl ? 0.09 : 0.31), length * (is_strap ? 0.19 : 0.23), colour,
-                 style);
+                 length * (is_strap   ? 0.92 - 0.4 * spread
+                           : is_whorl ? 0.09
+                                      : 0.31),
+                 length * (is_strap ? 0.19 : 0.23), colour, style);
   }
 }
 
@@ -186,9 +190,18 @@ void drawGlobe(Flower& f, const V3& base, const V3&, double r, const Colour& col
     f.draw.tube(joint, mouth, 0.048 * r, r * (is_tuft ? 0.064 : 0.113), colour, 6);
     const Frame around(axis);
     for (int j = 0; j < lobes; j++)
-      f.draw.blade(mouth, axis, around(j * 2 * PI / lobes + a), r * (is_tuft ? 0.099 : is_ball ? 0.156 : is_lily ? 0.213 : 0.31),
-                   r * (is_tuft ? 0.047 : is_ball ? 0.08 : 0.071), r * (is_tuft ? 0.23 : is_lily ? 0.24 : 0.069), -r * 0.049,
-                   colour, {.panel = 1, .notch = is_ball ? 0.12 : 0.0, .rows = 4, .cols = 2});
+      f.draw.blade(mouth, axis, around(j * 2 * PI / lobes + a),
+                   r * (is_tuft   ? 0.099
+                        : is_ball ? 0.156
+                        : is_lily ? 0.213
+                                  : 0.31),
+                   r * (is_tuft   ? 0.047
+                        : is_ball ? 0.08
+                                  : 0.071),
+                   r * (is_tuft   ? 0.23
+                        : is_lily ? 0.24
+                                  : 0.069),
+                   -r * 0.049, colour, {.panel = 1, .notch = is_ball ? 0.12 : 0.0, .rows = 4, .cols = 2});
     f.draw.bead(mouth, axis, r * 0.056, r * 0.066, f.core, 5, 3);
     if (is_tuft || is_lily) f.draw.tube(mouth, mouth + axis * (0.36 * r), r * 0.013, r * 0.006, f.core, 3);
   }
@@ -230,7 +243,8 @@ void drawCorona(Flower& f, const V3& base, const V3& out, double r, const Colour
     f.draw.blade(h.point, h.axis, h.around(2 * PI * i / 6), r, 0.37 * r, 0.075 * r, -0.11 * r, colour, petals);
     for (int j = 0; j < 2; j++) {
       const V3 direction = h.around(PI * (i * 2 + j) / 6);
-      f.draw.blade(h.point + direction * (r * 0.21), h.axis, direction, 0.23 * r, 0.179 * r, 0.91 * r, 0.18 * r, f.core, trumpet);
+      f.draw.blade(h.point + direction * (r * 0.21), h.axis, direction, 0.23 * r, 0.179 * r, 0.91 * r, 0.18 * r, f.core,
+                   trumpet);
     }
   }
   drawStamens(f, h, r, 0.69);
@@ -256,7 +270,8 @@ void drawReflexed(Flower& f, const V3& base, const V3& out, double r, const Colo
   for (int i = 0; i < 5; i++) {
     const V3 direction = h.around(2 * PI * i / 5);
     style.phase = i;
-    f.draw.blade(h.point + direction * (0.12 * r), h.axis, direction, 0.32 * r, 0.177 * r, -1.12 * r, 0.18 * r, colour, style);
+    f.draw.blade(h.point + direction * (0.12 * r), h.axis, direction, 0.32 * r, 0.177 * r, -1.12 * r, 0.18 * r, colour,
+                 style);
   }
 }
 
@@ -295,8 +310,11 @@ void drawRaceme(Flower& f, const V3& base, const V3& out, double r, const Colour
       constexpr double lips[] = {-0.94, 0, 0.94, 2.68, -2.68};
       const double a = is_lip ? lips[k] : k * PI * 2 / tepals + (is_orchid ? PI : 0);
       f.draw.blade(root, axis, top * -cos(a) + side * sin(a), l * (is_lip ? 0.69 : 0.87),
-                   l * (is_orchid ? 0.267 : is_lip ? 0.142 : k % 2 ? 0.19 : 0.117), l * (is_lip ? 0.36 : 0.19), -0.123 * l, colour,
-                   petals);
+                   l * (is_orchid ? 0.267
+                        : is_lip  ? 0.142
+                        : k % 2   ? 0.19
+                                  : 0.117),
+                   l * (is_lip ? 0.36 : 0.19), -0.123 * l, colour, petals);
     }
     if (is_orchid) {
       BladeStyle lip = petals;
@@ -320,7 +338,8 @@ void drawTwins(Flower& f, const V3& base, const V3& out, double r, const Colour&
   bell.flare = 0.71;
   for (int i = 0; i < 2; i++) {
     const V3 direction = out.turned(up, i * 2 * PI / 2);
-    const V3 arch = base + direction * (1.09 * r) + up * (1.04 * r), joint = base + direction * (1.52 * r) + up * (0.64 * r);
+    const V3 arch = base + direction * (1.09 * r) + up * (1.04 * r),
+             joint = base + direction * (1.52 * r) + up * (0.64 * r);
     f.draw.tube(base, arch, r * 0.057, r * 0.039, f.leaf, 5);
     f.draw.tube(arch, joint, r * 0.039, r * 0.031, f.leaf, 5);
     const V3 axis = (direction * 0.36 - up).normalized();
@@ -374,7 +393,8 @@ void drawGentians(Flower& f, const V3& base, const V3& out, double r, const Colo
     f.draw.bead(neck, axis, r * 0.44, r * 0.081, f.core, 8, 3);
     for (int i = 0; i < f.s.count; i++) {
       const V3 direction = around(2 * PI * i / f.s.count);
-      f.draw.blade(neck + direction * (0.115 * r), axis, direction, r * 0.728, r * 0.369, r * 0.596, r * 0.082, colour, style);
+      f.draw.blade(neck + direction * (0.115 * r), axis, direction, r * 0.728, r * 0.369, r * 0.596, r * 0.082, colour,
+                   style);
     }
   }
 }
@@ -448,11 +468,15 @@ void drawVerbena(Flower& f, const V3& base, const V3&, double r, const Colour& c
 
 HeadDrawer fieldHead(std::string_view form) {
   static constexpr std::pair<std::string_view, HeadDrawer> heads[] = {
-      {"petunia", drawPetunia},   {"verbena", drawVerbena},   {"meadowRue", drawMeadowRue}, {"candelabra", drawCandelabra},
-      {"gentian", drawGentians},  {"mayflower", drawRaceme},  {"twin", drawTwins},          {"lip", drawRaceme},
-      {"orchid", drawRaceme},     {"lilyStar", drawRaceme},   {"starGlobe", drawGlobe},     {"lilyGlobe", drawGlobe},
-      {"whorlTube", drawGlobe},   {"ball", drawGlobe},        {"spur", drawSpurs},          {"snowdrop", drawSnowdrop},
-      {"reflex", drawReflexed},   {"corona", drawCorona},
+      {"petunia", drawPetunia},     {"verbena", drawVerbena},
+      {"meadowRue", drawMeadowRue}, {"candelabra", drawCandelabra},
+      {"gentian", drawGentians},    {"mayflower", drawRaceme},
+      {"twin", drawTwins},          {"lip", drawRaceme},
+      {"orchid", drawRaceme},       {"lilyStar", drawRaceme},
+      {"starGlobe", drawGlobe},     {"lilyGlobe", drawGlobe},
+      {"whorlTube", drawGlobe},     {"ball", drawGlobe},
+      {"spur", drawSpurs},          {"snowdrop", drawSnowdrop},
+      {"reflex", drawReflexed},     {"corona", drawCorona},
   };
   for (const auto& [name, draw] : heads)
     if (name == form) return draw;

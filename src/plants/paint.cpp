@@ -29,8 +29,10 @@ void Painter::stroke(double x, double y, double u, double v, double r, double s,
   s *= cell_;
   const double dx = u - x, dy = v - y, margin = max(r, s) + 1, edge = cell_ - 2;
   const double length = dx || dy ? dx * dx + dy * dy : 1;  // squared
-  const int x_first = int(max(1.0, std::floor(min(x, u) - margin))), x_last = int(min(edge, std::ceil(max(x, u) + margin)));
-  const int y_first = int(max(1.0, std::floor(min(y, v) - margin))), y_last = int(min(edge, std::ceil(max(y, v) + margin)));
+  const int x_first = int(max(1.0, std::floor(min(x, u) - margin))),
+            x_last = int(min(edge, std::ceil(max(x, u) + margin)));
+  const int y_first = int(max(1.0, std::floor(min(y, v) - margin))),
+            y_last = int(min(edge, std::ceil(max(y, v) + margin)));
   const double gloss = 0.38 + 0.5 * roughness_;
   for (int j = y_first; j <= y_last; j++)
     for (int i = x_first; i <= x_last; i++) {

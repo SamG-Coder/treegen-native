@@ -20,7 +20,12 @@ FlowerRow::FlowerRow(const Row& cover)
 
 Stem::Stem(const Recipe& recipe, std::string_view form, bool is_wild, double angle, const V3& out, double spread,
            double height, double curve)
-    : out_(out), bend_(ray(angle)), spread_(spread), height_(height), curve_(curve), lean_(recipe.lean * height),
+    : out_(out),
+      bend_(ray(angle)),
+      spread_(spread),
+      height_(height),
+      curve_(curve),
+      lean_(recipe.lean * height),
       sweep_(recipe.variant == "windswept" ? 0.21 : 0) {
   // How far from the middle it starts, and how much further it leans out.
   if (form == "twin") foot_ = 0.84, reach_ = 0;
@@ -56,18 +61,24 @@ void drawIrisFan(Flower& f, const Stem& stem, int index) {
 struct Foliage {
   std::string_view form;
   bool is_iris = form == "iris", is_torch = form == "torch";
-  bool is_fan = is_iris || is_torch || form == "bells";    // straps that stand up
-  bool is_marsh = form == "marsh" || form == "fiveSpot";   // one round leaf on a stalk
-  bool is_fine = form == "cup" || form == "anemone";       // feathery
+  bool is_fan = is_iris || is_torch || form == "bells";   // straps that stand up
+  bool is_marsh = form == "marsh" || form == "fiveSpot";  // one round leaf on a stalk
+  bool is_fine = form == "cup" || form == "anemone";      // feathery
   bool is_basal = is_fan || form == "gerbera" || form == "woodPoppy" || form == "anemone" || form == "marsh" ||
-                  form == "eye" || form == "wool";         // all from the ground
+                  form == "eye" || form == "wool";  // all from the ground
   int count = is_torch ? 11 : is_fan ? 6 : form == "bract" ? 4 : is_basal ? 6 : form == "raceme" ? 13 : 8;
 };
 
 class Leaf {
  public:
   Leaf(Flower& flower, const Foliage& kind, const V3& root, double angle, double length, const Colour& colour)
-      : f_(flower), draw_(flower.draw), kind_(kind), root_(root), side_(ray(angle)), angle_(angle), length_(length),
+      : f_(flower),
+        draw_(flower.draw),
+        kind_(kind),
+        root_(root),
+        side_(ray(angle)),
+        angle_(angle),
+        length_(length),
         colour_(colour) {}
   void draw();
 
@@ -123,7 +134,8 @@ void Leaf::strap() {
   if (!kind_.is_fan) return draw_.blade(root_, up, side_, 0.23, 0.071, 0.31, 0.075, colour_, style);
   const double reach = kind_.is_torch ? 0.13 + 0.34 * random() : 0.054 + 0.21 * random();
   const double rise = (kind_.is_iris ? 0.44 : 0.19) + 0.43 * random();
-  draw_.blade(root_, up, side_, reach, kind_.is_torch ? 0.019 : 0.012, rise, kind_.is_torch ? 0.17 : 0.075, colour_, style);
+  draw_.blade(root_, up, side_, reach, kind_.is_torch ? 0.019 : 0.012, rise, kind_.is_torch ? 0.17 : 0.075, colour_,
+              style);
 }
 
 void Leaf::round() {
@@ -206,7 +218,10 @@ void drawFlowers(const Recipe& p, Sink& sink, Random& random) {
   if (!head) head = spireHead(form);
   if (!head) head = clusteredHead(form);
   const double stems = wild ? wild->stems : s.stems.value_or(head ? 4 : 7);
-  const int count = int(max(1.0, rounded(stems * p.density * (p.variant == "sparse" ? 0.5 : p.variant == "peak" ? 1.55 : 1))));
+  const int count = int(max(1.0, rounded(stems * p.density *
+                                         (p.variant == "sparse" ? 0.5
+                                          : p.variant == "peak" ? 1.55
+                                                                : 1))));
   const double stature = statureOf(flower, head);
   const double girth = form == "bract" || form == "torch" ? 0.01 : 0.0043;
   // In the bed that was surveyed, a head of bergamot is 35 mm wide and not 14 cm.
@@ -219,7 +234,8 @@ void drawFlowers(const Recipe& p, Sink& sink, Random& random) {
     const double curve = (random() - 0.5) * (wild ? 0.183 : 0.093) * p.variation;
     const Stem stem(p, form, wild, i * turn + phase + PI / 2, out, spread, height, curve);
     for (int j = 0; j < 12; j++)
-      draw.tube(stem(j / 12.0), stem((j + 1) / 12.0), girth * (1 - j / 36.0), girth * (1 - (j + 1) / 36.0), flower.leaf);
+      draw.tube(stem(j / 12.0), stem((j + 1) / 12.0), girth * (1 - j / 36.0), girth * (1 - (j + 1) / 36.0),
+                flower.leaf);
     drawFoliage(flower, stem, i);
     const V3 top = stem(1);
     const double r = size * (0.9 + random() * 0.34);

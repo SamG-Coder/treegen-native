@@ -7,9 +7,9 @@
 
 namespace treegen {
 
-void drawFlowers(const Recipe& recipe, Sink& sink, Random& random);   // flowers.cpp
+void drawFlowers(const Recipe& recipe, Sink& sink, Random& random);                // flowers.cpp
 void drawHerb(const Recipe& recipe, Sink& sink, Random& random, bool is_picture);  // herb.cpp
-void drawTussock(const Recipe& recipe, Sink& sink, Random& random);   // tussock.cpp: one unit high
-void strokeFlowers(const Recipe& recipe, Canvas& canvas);             // flower_strokes.cpp: a picture made with a brush
+void drawTussock(const Recipe& recipe, Sink& sink, Random& random);                // tussock.cpp: one unit high
+void strokeFlowers(const Recipe& recipe, Canvas& canvas);  // flower_strokes.cpp: a picture made with a brush
 
 }  // namespace treegen

@@ -127,7 +127,8 @@ void drawGoldenrod(Herb& h, const Stalk& stem, double a) {
     V3 last = base;
     for (int k = 1; k <= 10; k++) {
       const double u = k / 10.0;
-      const V3 at = base + out * (reach * u) + up * (is_plume ? reach * u * (1.35 - 1.59 * u) : (0.063 + 0.056 * t) * u);
+      const V3 at =
+          base + out * (reach * u) + up * (is_plume ? reach * u * (1.35 - 1.59 * u) : (0.063 + 0.056 * t) * u);
       h.twig(last, at, 0.001);
       h.draw.bead(at + up * 0.008, up, h.s.radius * (0.42 + h.random() * 0.32), 0.011, h.tips, 5, 3);
       last = at;
@@ -167,7 +168,8 @@ void drawTrumpets(Herb& h, const Stalk& stem, double a) {
       const V3 axis = ray(a + j * turn + sign * 0.49), mouth = at + axis * 0.026 + up * 0.005;
       h.draw.tube(at, mouth, 0.003, 0.007, h.tips, 8);
       for (const double lip : {-1.0, 1.0})
-        h.draw.blade(mouth, up, axis, lip > 0 ? 0.006 : 0.011, 0.007, lip * 0.006, 0, h.tips, {.panel = 1, .notch = 0.22, .rows = 4});
+        h.draw.blade(mouth, up, axis, lip > 0 ? 0.006 : 0.011, 0.007, lip * 0.006, 0, h.tips,
+                     {.panel = 1, .notch = 0.22, .rows = 4});
     }
   }
 }

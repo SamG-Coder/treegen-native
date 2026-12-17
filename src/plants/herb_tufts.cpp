@@ -29,7 +29,8 @@ void drawMound(Herb& h) {
     V3 tip = crown + out * (0.19 * random());
     tip.y = h.s.height - 0.115 * random();
     h.twig(crown, tip, 0.0016);
-    for (const double drop : {0.0, -0.056, -0.092}) h.draw.bead(tip + up * drop, up, 0.0026, 0.019, h.tips * 0.56, 6, 4);
+    for (const double drop : {0.0, -0.056, -0.092})
+      h.draw.bead(tip + up * drop, up, 0.0026, 0.019, h.tips * 0.56, 6, 4);
   }
 }
 
@@ -43,8 +44,8 @@ void drawJuneGrass(Herb& h, const Shoot& shoot, int i) {
   Random& random = h.random;
   const double reach = shoot.spread * (0.21 + random() * 0.29);
   const double rise = h.s.height * (0.45 - 0.28 * shoot.f + 0.12 * random());
-  h.draw.blade(shoot.base, up, shoot.out, reach, h.s.width * 0.64, rise, h.s.height * 0.08, h.leaf * (0.7 + random() * 0.68),
-               {.flare = -0.7, .rows = 13, .cols = 2});
+  h.draw.blade(shoot.base, up, shoot.out, reach, h.s.width * 0.64, rise, h.s.height * 0.08,
+               h.leaf * (0.7 + random() * 0.68), {.flare = -0.7, .rows = 13, .cols = 2});
   if (i % 9) return;
   h.twig(shoot.base, shoot.end, 0.001);
   for (int j = 0; j < 31; j++) {
@@ -77,7 +78,8 @@ void drawLowSedge(Herb& h, const Shoot& shoot, int i) {
   const double height = h.s.height, f = shoot.f;
   const double reach = shoot.spread * (0.41 + 0.31 * random()), rise = height * (0.86 - 0.85 * f + 0.1 * random());
   h.draw.blade(shoot.base, up, shoot.out, reach, h.s.width / 2, rise, height * (0.11 + 0.29 * f),
-               (i % 19 ? h.leaf : h.tips) * (0.62 + 0.89 * random()), {.shape = 0.31, .flare = -1, .rows = 10, .cols = 1});
+               (i % 19 ? h.leaf : h.tips) * (0.62 + 0.89 * random()),
+               {.shape = 0.31, .flare = -1, .rows = 10, .cols = 1});
 }
 
 void drawDropseed(Herb& h, const Shoot& shoot, int i) {
@@ -107,7 +109,10 @@ void drawDropseed(Herb& h, const Shoot& shoot, int i) {
 void drawTuft(Herb& h) {
   const HerbRow& s = h.s;
   if (s.tuft == "mound") return drawMound(h);
-  const auto draw = s.tuft == "june" ? drawJuneGrass : s.tuft == "panicle" ? drawIndianGrass : s.tuft == "low" ? drawLowSedge : drawDropseed;
+  const auto draw = s.tuft == "june"      ? drawJuneGrass
+                    : s.tuft == "panicle" ? drawIndianGrass
+                    : s.tuft == "low"     ? drawLowSedge
+                                          : drawDropseed;
   for (int i = 0; i < h.count; i++) {
     const double a = i * turn + h.phase + 0.24 * h.random(), f = sqrt(double(i) / h.count);
     const V3 out = ray(a);

@@ -7,16 +7,11 @@ using std::cos, std::floor, std::pow;
 
 const WildHabit* wildHabit(std::string_view species) {
   static constexpr WildHabit habits[] = {
-      {"Oxeye Daisy", 10, 0.81, "spoon", 0.021},
-      {"Common Poppy", 8, 0.78, "lobed", 0.016},
-      {"Black-eyed Susan", 8, 0.8, "rough", 0.036},
-      {"Cornflower", 10, 0.79, "lance", 0.011},
-      {"Large-leaved Lupine", 4, 0.57, "palmate", 0.015},
-      {"California Poppy", 9, 0.73, "divided", 0.006},
-      {"Royal Bluebell", 6, 0.7, "rosette", 0.019},
-      {"Garden Cosmos", 7, 0.82, "thread", 0.0045},
-      {"Purple Coneflower", 6, 0.82, "broad", 0.048},
-      {"Common Yarrow", 6, 0.75, "feather", 0.0039},
+      {"Oxeye Daisy", 10, 0.81, "spoon", 0.021},          {"Common Poppy", 8, 0.78, "lobed", 0.016},
+      {"Black-eyed Susan", 8, 0.8, "rough", 0.036},       {"Cornflower", 10, 0.79, "lance", 0.011},
+      {"Large-leaved Lupine", 4, 0.57, "palmate", 0.015}, {"California Poppy", 9, 0.73, "divided", 0.006},
+      {"Royal Bluebell", 6, 0.7, "rosette", 0.019},       {"Garden Cosmos", 7, 0.82, "thread", 0.0045},
+      {"Purple Coneflower", 6, 0.82, "broad", 0.048},     {"Common Yarrow", 6, 0.75, "feather", 0.0039},
   };
   const auto found = std::ranges::find(habits, species, &WildHabit::species);
   return found == std::end(habits) ? nullptr : &*found;
@@ -52,8 +47,11 @@ void drawDivided(Flower& f, const Leaf& leaf) {
   const double width = f.wild->width;
   const V3 end = leaf.joint + leaf.out * leaf.length + up * (0.067 + 0.052 * f.random());
   f.draw.tube(leaf.joint, end, 0.0021, 0.001, leaf.colour, 3);
-  const BladeStyle style{.teeth = is_lobed ? 4.0 : 0.0, .shape = is_lobed ? 0.41 : 0.66, .flare = 0.37,
-                         .rows = is_lobed ? 6 : 3, .cols = 2};
+  const BladeStyle style{.teeth = is_lobed ? 4.0 : 0.0,
+                         .shape = is_lobed ? 0.41 : 0.66,
+                         .flare = 0.37,
+                         .rows = is_lobed ? 6 : 3,
+                         .cols = 2};
   const int pairs = is_feather ? 12 : is_lobed ? 5 : 6;
   for (int j = 1; j <= pairs; j++) {
     const double t = double(j) / (pairs + 1);
@@ -85,7 +83,8 @@ void drawWhole(Flower& f, const Leaf& leaf) {
   style.ripple = 0.12;
   style.phase = leaf.angle;
   style.torsion = 0.61 * (f.random() - 0.5);
-  f.draw.blade(leaf.joint, up, leaf.out, reach, f.wild->width * (1 - 0.63 * leaf.t), rise, reach * 0.18, leaf.colour, style);
+  f.draw.blade(leaf.joint, up, leaf.out, reach, f.wild->width * (1 - 0.63 * leaf.t), rise, reach * 0.18, leaf.colour,
+               style);
 }
 
 }  // namespace

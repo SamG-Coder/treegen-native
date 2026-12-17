@@ -22,7 +22,7 @@ struct BladeStyle {
   double notch = 0, teeth = 0, serration = 0, shape = 0.72, fold = 0.18, flare = 0, ripple = 0;
   int rows = 8, cols = 4;
   double phase = 0, torsion = 0;
-  std::optional<Colour> tip_colour;
+  std::optional<Colour> tip_colour{};
 };
 
 // Lengths are shares of the height of the plant.

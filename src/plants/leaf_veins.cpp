@@ -51,8 +51,8 @@ void paintLeafVeins(Canvas& canvas, const LeafVeins& veins) {
     const double y = (j + 0.5) / size;
     if (y < 0.1) continue;
     for (int i = 0; i < size; i++) {
-      const double x = ((i + 0.5) / size - 0.5) * 2, up = (y - 0.12) / 0.86;
-      const Spot spot = veins.is_palmate ? palmate(x, up) : looped(x, up, pixel);
+      const double x = ((i + 0.5) / size - 0.5) * 2, v = (y - 0.12) / 0.86;
+      const Spot spot = veins.is_palmate ? palmate(x, v) : looped(x, v, pixel);
       const double grain = 0.035 * sin(i * 93.0 + j * 17.0) * cos(j * 33.0 + i * 11.0);
       const double light =
           0.94 + 0.075 * y + 0.04 * cos(6 * x) + grain + (veins.is_palmate ? 0.49 : 0.28) * spot.vein + 0.64 * spot.rib;

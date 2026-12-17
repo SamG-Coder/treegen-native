@@ -49,12 +49,14 @@ void drawDaisy(Herb& h, const V3& at, double r, const Colour& colour) {
   const Frame around(axis);
   // The petals of Gray-headed Coneflower hang from a tall cone. It is the only one for which `drop` is known.
   const bool is_cone = s.drop.has_value();
-  h.draw.bead(is_cone ? at + axis * (0.39 * r) : at, axis, r * (is_cone ? 0.28 : 0.32), r * (is_cone ? 0.54 : 0.2), h.core, 12, 5);
+  h.draw.bead(is_cone ? at + axis * (0.39 * r) : at, axis, r * (is_cone ? 0.28 : 0.32), r * (is_cone ? 0.54 : 0.2),
+              h.core, 12, 5);
   const BladeStyle style{.panel = 1, .notch = h.p.species == "Lanceleaf Coreopsis" ? 0.29 : 0.15, .flare = 0.75};
   for (int k = 0; k < s.rays; k++) {
     const V3 out = around(k * PI * 2 / s.rays);
     const double rise = r * (s.drop ? *s.drop : (random() - 0.7) * 0.32);
-    h.draw.blade(at + out * (0.2 * r), axis, out, r * (is_cone ? 0.29 : 0.8), r * (s.rays > 15 ? 0.1 : 0.2), rise, 0.11 * r, colour, style);
+    h.draw.blade(at + out * (0.2 * r), axis, out, r * (is_cone ? 0.29 : 0.8), r * (s.rays > 15 ? 0.1 : 0.2), rise,
+                 0.11 * r, colour, style);
   }
 }
 
@@ -64,8 +66,8 @@ void drawFlat(Herb& h, const V3& at, double r, const Colour& colour) {
   const Frame around(axis);
   const bool is_threefold = h.s.petals == 3;
   for (int k = 0; k < (is_threefold ? 3 : 5); k++)
-    h.draw.blade(at, axis, around(k * (is_threefold ? 2.094 : 1.257)), r, r * (is_threefold ? 0.62 : 0.43), r * 0.1, r * 0.04,
-                 colour, {.panel = 1, .notch = 0.09, .flare = 1});
+    h.draw.blade(at, axis, around(k * (is_threefold ? 2.094 : 1.257)), r, r * (is_threefold ? 0.62 : 0.43), r * 0.1,
+                 r * 0.04, colour, {.panel = 1, .notch = 0.09, .flare = 1});
   h.draw.bead(at, axis, r * 0.17, r * 0.1, h.core);
 }
 
@@ -81,7 +83,8 @@ void drawRays(Herb& h, const V3& at, double r, const Colour& colour) {
   const double width = h.s.ray_width ? h.s.ray_width : is_smooth ? 0.126 : 0.075;
   for (int i = 0; i < (is_smooth ? 27 : 54); i++) {
     const double reach = r * (0.83 + 0.21 * random()), rise = r * (random() - 0.5) * 0.45;
-    h.draw.blade(at, axis, around(i * turn), reach, r * width, rise, r * 0.13, colour, {.panel = 1, .flare = 0.8, .rows = 3, .cols = 1});
+    h.draw.blade(at, axis, around(i * turn), reach, r * width, rise, r * 0.13, colour,
+                 {.panel = 1, .flare = 0.8, .rows = 3, .cols = 1});
   }
 }
 
@@ -89,7 +92,12 @@ void drawRays(Herb& h, const V3& at, double r, const Colour& colour) {
 class Florets {
  public:
   Florets(Herb& herb, const V3& at, double r, const Colour& colour)
-      : h_(herb), draw_(herb.draw), head_(herb.s.head), at_(at), r_(r), colour_(colour) {}
+      : h_(herb),
+        draw_(herb.draw),
+        head_(herb.s.head),
+        at_(at),
+        r_(r),
+        colour_(colour) {}
   void draw();
 
  private:
@@ -106,14 +114,15 @@ class Florets {
   const V3 at_;
   const double r_;
   const Colour colour_;
-  const bool is_pendant_ = head_ == "axillary", is_frost_ = head_ == "frost", is_fuzz_ = head_ == "fuzz", is_cyme_ = head_ == "cyme";
+  const bool is_pendant_ = head_ == "axillary", is_frost_ = head_ == "frost", is_fuzz_ = head_ == "fuzz",
+             is_cyme_ = head_ == "cyme";
   const bool is_corymb_ = head_ == "corymb", is_compound_ = head_ == "compound";
 };
 
 double Florets::level(double t) const {
   if (is_pendant_) return 1 - 1.64 * t;
   if (is_frost_) return 0.55 - 0.3 * t;
-  const double top = h_.s.is_spotted                         ? 0.44
+  const double top = h_.s.is_spotted                        ? 0.44
                      : h_.p.species == "Butterfly Milkweed" ? 0.14
                      : is_cyme_                             ? 0.51
                      : h_.s.has_habit                       ? 0.39
@@ -149,7 +158,8 @@ void Florets::draw() {
 
 void Florets::corymb(const V3& end, double w, const Colour& colour) {
   for (int k = 0; k < 7; k++)
-    draw_.blade(end, up, ray(k * turn), w * 1.18, w * 0.32, w * 0.88, w * 0.22, colour, {.panel = 1, .rows = 2, .cols = 1});
+    draw_.blade(end, up, ray(k * turn), w * 1.18, w * 0.32, w * 0.88, w * 0.22, colour,
+                {.panel = 1, .rows = 2, .cols = 1});
 }
 
 void Florets::umbellet(const V3& end, const Colour& colour) {

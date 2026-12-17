@@ -74,7 +74,15 @@ Tuft tuftOf(const Row& cover) {
   const std::string_view form = cover.text("form");
   const double spread = cover.number("spread"), count = cover.number("count"), size = cover.number("size");
   if (cover.has("panicle"))
-    return {{}, form, spread, count, size, cover.number("rise"), cover.number("arch"), cover.number("heads"), cover.number("panicle")};
+    return {{},
+            form,
+            spread,
+            count,
+            size,
+            cover.number("rise"),
+            cover.number("arch"),
+            cover.number("heads"),
+            cover.number("panicle")};
   const Habit& habit = *std::ranges::find(habits, form, &Habit::name);
   return {form, habit.form, spread, count * 3, size * 0.62, habit.rise, habit.arch, habit.heads, habit.panicle};
 }
@@ -91,7 +99,10 @@ struct Head {
 class Meadow {
  public:
   Meadow(Sink& sink, const Recipe& recipe, const Tuft& tuft, Random& random)
-      : p_(recipe), s_(tuft), draw_(sink, recipe), random_(random) {}
+      : p_(recipe),
+        s_(tuft),
+        draw_(sink, recipe),
+        random_(random) {}
   void blades();
   void heads();
 
@@ -195,8 +206,15 @@ void Meadow::heads() {
     axis.x += form == "silk" ? push_ * 2.5 + lean * 0.61 : push_;
     axis.y = 1;
     axis = axis.normalized();
-    const Head h{foot + neck, axis, side, Frame(axis), a, length, is_fine ? 0.0011 : 0.0023,
-                 seed, leaf_.lerp(seed, form == "cloud" ? 0.27 : 0.41)};
+    const Head h{foot + neck,
+                 axis,
+                 side,
+                 Frame(axis),
+                 a,
+                 length,
+                 is_fine ? 0.0011 : 0.0023,
+                 seed,
+                 leaf_.lerp(seed, form == "cloud" ? 0.27 : 0.41)};
     draw_.tube(foot, h.base, h.radius * 1.2, h.radius, h.stem, 4);
     head(h);
   }
@@ -237,7 +255,8 @@ void Meadow::fingers(const Head& h) {
   const bool is_comb = s_.form == "comb", is_level = s_.habit == "comb";
   const int rays = s_.habit == "tumble" ? 16 : s_.habit == "spokes" ? 7 : is_comb ? 1 : 3;
   for (int j = 0; j < rays; j++) {
-    const V3 end = h.base + h.around(turn * j) * (h.length * (is_level ? 1 : 0.58)) + h.axis * (h.length * (is_level ? 0.14 : 0.8));
+    const V3 end = h.base + h.around(turn * j) * (h.length * (is_level ? 1 : 0.58)) +
+                   h.axis * (h.length * (is_level ? 0.14 : 0.8));
     draw_.tube(h.base, end, 0.0027, 0.0006, h.stem, 4);
     for (int k = 0; k < 18; k++) {
       const V3 from = h.base.lerp(end, k / 18.0);

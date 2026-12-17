@@ -6,6 +6,10 @@
 
 namespace treegen {
 
+constexpr bool isOneOf(std::string_view word, std::initializer_list<std::string_view> words) {
+  return std::ranges::find(words, word) != words.end();
+}
+
 // What tables::cover knows about a flower. Lengths are shares of its height.
 struct FlowerRow {
   explicit FlowerRow(const Row& cover);
@@ -49,7 +53,8 @@ struct Flower {
 };
 
 // One flower with its petals around a centre. Those that make up a larger head are `small`.
-void drawBlossom(Flower& flower, const V3& base, const V3& axis, double radius, const Colour& colour, bool is_small = false);
+void drawBlossom(Flower& flower, const V3& base, const V3& axis, double radius, const Colour& colour,
+                 bool is_small = false);
 
 // Heads of many florets, or of flowers that hang from the stem. `out` is level and points away from the plant.
 // Null for forms that have a single blossom or a head of those.
