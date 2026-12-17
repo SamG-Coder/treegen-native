@@ -77,6 +77,8 @@ class Foliage {
 
   // What the sprays of a skeleton have in common.
   void describe(tg_foliage& foliage) const;
+  // Indices of cards, before those of leaves that are modelled from close by.
+  uint32_t card_indices = UINT32_MAX;
 
  private:
   // Needles of a conifer stand along both flanks of a shoot.

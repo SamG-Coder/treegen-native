@@ -36,10 +36,11 @@ struct tg_plant {
     Mesh mesh;
     Image colour, normal, orm;
     bool is_leaf;
+    uint32_t solid_from;
   };
   explicit tg_plant(Plant plant) {
     for (auto& part : plant)
-      parts.push_back({std::move(part.mesh), Image(std::move(part.maps.albedo)), Image(std::move(part.maps.normal)), Image(std::move(part.maps.orm)), part.is_leaf});
+      parts.push_back({std::move(part.mesh), Image(std::move(part.maps.albedo)), Image(std::move(part.maps.normal)), Image(std::move(part.maps.orm)), part.is_leaf, std::min<uint32_t>(part.solid_from, uint32_t(part.mesh.index.size()))});
   }
   std::vector<Part> parts;
 };
@@ -219,6 +220,7 @@ tg_result tg_plant_part(const tg_plant* plant, uint32_t number, tg_part* out) {
     part.colours = from.mesh.colours.data();
     part.uvs = from.mesh.uvs.data();
     part.indices = from.mesh.index.data();
+    part.solid_from = from.solid_from;
     part.colour = from.colour.view();
     part.normal = from.normal.view();
     part.orm = from.orm.view();

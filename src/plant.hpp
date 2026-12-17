@@ -10,6 +10,8 @@ struct Part {
   Mesh mesh;
   Maps maps;
   bool is_leaf = false;  // thin enough for light to shine through
+  // Triangles from this index on are leaves that are modelled from close by, not cards.
+  uint32_t solid_from = UINT32_MAX;
 };
 
 // Bark or stone first, then leaves. Parts without triangles are left out.

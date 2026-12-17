@@ -358,6 +358,7 @@ Plant Tree::grow() {
   plant[0].mesh = std::move(wood.batch).geometry();
   plant[1].mesh = std::move(leaves.batch).geometry();
   plant[1].is_leaf = true;
+  plant[1].solid_from = leaves.card_indices;
   if (p.habit == "uprooted")
     for (Part& part : plant) topple(p, part.mesh);
   return plant;

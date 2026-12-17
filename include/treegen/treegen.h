@@ -133,6 +133,8 @@ typedef struct tg_part {
   tg_image colour;             /* sRGB. Alpha cuts out leaves, at a half */
   tg_image normal;             /* along u, along v, and out of the surface */
   tg_image orm;                /* occlusion, roughness, metal, and height in alpha */
+  uint32_t solid_from;         /* indices from here on are of leaves that are modelled from close by, not cards. Both are
+                                  cut out by the picture's alpha. index_count if there are none */
 } tg_part;
 
 /* Wood or stone comes first, then leaves. Plants without wood have leaves only, bare trees wood only. */

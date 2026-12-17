@@ -311,6 +311,7 @@ void Canopy::grow() {
     end += step;
   }
   index.resize(end);
+  crown_.card_indices = uint32_t(end);
   // The cards of simple flowers are read before the crown grows.
   std::vector<LeafCard> simple;
   for (const size_t i : organs) simple.push_back(card(i));
