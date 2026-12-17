@@ -4,10 +4,12 @@
 //   node native/treegen/tools/golden.mjs "Common Poppy" "Sea Holly"   some species, seen from close by
 //   node native/treegen/tools/golden.mjs kind:fern:20          the first 20 species of a kind (shrub, grass, flower,
 //                                                              crop, fern, tree, nature, rock)
+//   node native/treegen/tools/golden.mjs maps:tree:40 "maps:tree:40:balanced"   only the pictures of trees or shrubs,
+//                                                              128 texels wide, as maps-<name> or far-<name>
 //
 // Run it from the folder of the RPG. The files land in native/cache/golden. Pictures are 256 texels wide.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { createGrassTile, createTree, generateGroundMaps, groundSettings, presets, rules } from 'threejs-tree-gen'
+import { createGrassTile, createTree, generateGroundMaps, generateMaps, groundSettings, presets } from 'threejs-tree-gen'
 import { GROUND } from '../../../game/scene/ground.js'
 import { SPECIES } from '../../../game/scene/species.js'
 import { TURF } from '../../../game/scene/turf.js'
@@ -70,6 +72,18 @@ function plant(name, recipe) {
   tree.dispose()
 }
 
+function pictures(name, recipe) {
+  const whole = { resolution: 128, ...recipe }
+  const file = new Output()
+  file.text('maps')
+  file.text(settingsOf(whole))
+  for (const kind of ['bark', 'leaf']) {
+    const { albedo, normal, orm } = generateMaps(whole, kind)
+    for (const map of [albedo, normal, orm]) image(file, map)
+  }
+  file.save(name)
+}
+
 function grass(name, recipe) {
   const whole = { quality: 'high', size: 3, ...recipe }
   const file = new Output()
@@ -94,11 +108,13 @@ for (const word of process.argv.slice(2)) {
     for (const [name, { recipe }] of Object.entries(SPECIES)) jobs.push([name, () => plant(name, recipe)])
     for (const [name, { recipe }] of Object.entries(TURF)) jobs.push(['turf-' + name, () => grass('turf-' + name, recipe)])
     for (const [name, recipe] of Object.entries(GROUND)) jobs.push(['soil-' + name, () => soil('soil-' + name, recipe)])
-  } else if (word.startsWith('kind:')) {
-    const [, kind, count = 10] = word.split(':')
+  } else if (/^(kind|maps):/.test(word)) {
+    const [what, kind, count = 10, detail = 'closeup'] = word.split(':')
     const kindOf = (name) => (rockPresets[name] ? 'rock' : props[name] || presets[name]?.asset ? 'nature' : (plantKind[name] ?? 'tree'))
     const names = [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)].filter((name) => kindOf(name) === kind)
-    for (const name of names.slice(0, count)) jobs.push([name, () => plant(name, { species: name })])
+    const prefix = detail === 'closeup' ? 'maps-' : 'far-'
+    for (const species of names.slice(0, count))
+      jobs.push(what === 'kind' ? [species, () => plant(species, { species })] : [prefix + species, () => pictures(prefix + species, { species, detail })])
   } else jobs.push([word, () => plant(word, { species: word })])
 }
 for (const [name, run] of jobs) {

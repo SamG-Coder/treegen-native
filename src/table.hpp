@@ -57,6 +57,13 @@ const Row& shrubs(std::string_view species);   // `shrubs` in plants/catalog.js
 const Row& woody_shrubs(std::string_view species);  // `woodyShrubs` in plants/woody.js
 const Row& cover(std::string_view species);    // `cover` in plants/catalog.js
 const Row& plant_kind(std::string_view species);  // `plantKind` in plants/catalog.js, as "value"
+const Row& leaf_profiles(std::string_view species);  // `foliageProfiles` in foliage.js
+const Row& broadleaves(std::string_view species);    // crown and blade in plants/broadleaves.js
+const Row& evergreens(std::string_view species);     // which species plants/evergreens.js knows
+const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js
+const Row& scaffolds(std::string_view species);      // `australianCrowns` in plants/australian-trees.js
+const Row& fronds(std::string_view species);         // `fronds` in plants/fronds.js
+const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 
 }  // namespace tables
 }  // namespace treegen

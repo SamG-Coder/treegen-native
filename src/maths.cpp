@@ -37,13 +37,12 @@ V3 Quaternion::apply(const V3& v) const {
 Colour::Colour(std::string_view hex) {
   uint32_t bits = 0xffffff;
   if (!hex.empty()) std::from_chars(hex.data() + 1, hex.data() + hex.size(), bits, 16);
-  const auto linear = [](uint32_t byte) {
-    const double c = (byte & 255) / 255.0;
-    return c < 0.04045 ? c * 0.0773993808 : std::pow(c * 0.9478672986 + 0.0521327014, 2.4);
-  };
-  r = linear(bits >> 16);
-  g = linear(bits >> 8);
-  b = linear(bits);
+  *this = Colour((bits >> 16 & 255) / 255.0, (bits >> 8 & 255) / 255.0, (bits & 255) / 255.0).toLinear();
+}
+
+Colour Colour::toLinear() const {
+  const auto curve = [](double c) { return c < 0.04045 ? c * 0.0773993808 : std::pow(c * 0.9478672986 + 0.0521327014, 2.4); };
+  return {curve(r), curve(g), curve(b)};
 }
 
 Colour Colour::toSrgb() const {
