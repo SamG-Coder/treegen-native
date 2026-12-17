@@ -15,6 +15,7 @@
 #include "plant.hpp"
 #include "plants/atlas.hpp"
 #include "trees/condition.hpp"
+#include "trees/native_leaf.hpp"
 #include "trees/pictures.hpp"
 
 using namespace treegen;
@@ -169,6 +170,7 @@ Report check(const std::filesystem::path& path, std::string_view only) {
       else {
         paintTreeLeaves(canvas, p);
         if (isTreeMesh(p)) paintFlowerSurface(canvas, p, p.shape);
+        if (const NativeLeaf* own = nativeLeaf(p)) paintLeafPanels(canvas, *own, Colour(p.leaf).toSrgb());
       }
       report.add(false, " %s:\n", part.data());
       const size_t before = report.text.size();
