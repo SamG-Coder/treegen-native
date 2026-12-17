@@ -7,84 +7,92 @@ namespace treegen {
 using std::abs, std::cos, std::max, std::pow, std::sin, std::sqrt;
 
 Brush::Brush(const Recipe& recipe, const Row& nature)
-    : p(recipe), m(nature), rng(recipe.seed), close(recipe.isCloseup()), base(recipe.leaf), accent(recipe.tips), phase(rng() * tau) {}
+    : p(recipe), m(nature), form(nature.text("form")), count(int(nature.number("count"))),
+      width(nature.number("width")), rng(recipe.seed), close(recipe.isCloseup()), base(recipe.leaf),
+      accent(recipe.tips), phase(rng() * tau) {}
 
-void Brush::patch(int rows, int cols, int tile, const std::function<Dot(double, double, int, int)>& sample, bool wraps) {
-  const uint32_t start = batch.count, width = uint32_t(cols) + 1;
+void Brush::patch(int rows, int cols, int tile, const std::function<Dot(double, double)>& sample, bool wraps) {
+  const uint32_t start = batch.count, across = uint32_t(cols) + 1;
   for (int j = 0; j <= rows; j++) {
     const double t = double(j) / rows;
     for (int i = 0; i <= cols; i++) {
       const double u = double(i) / cols;
-      const Dot dot = sample(wraps && i == cols ? 0 : u, t, j, i);
+      const Dot dot = sample(wraps && i == cols ? 0 : u, t);
       const uint32_t k = batch.count;
-      batch.vertex(dot.place, upward, (tile % 2 + 0.024 + 0.952 * u) / 2, ((tile >> 1) + 0.024 + 0.952 * t) / 2, dot.colour);
-      if (j && i) batch.quad(k - width - 1, k - width, k, k - 1);
+      batch.vertex(dot.place, upward, (tile % 2 + 0.024 + 0.952 * u) / 2, ((tile >> 1) + 0.024 + 0.952 * t) / 2,
+                   dot.colour);
+      if (j && i) batch.quad(k - across - 1, k - across, k, k - 1);
     }
-    if (wraps) seams_.emplace_back(start + uint32_t(j) * width, start + uint32_t(j) * width + uint32_t(cols));
+    if (wraps) seams_.emplace_back(start + uint32_t(j) * across, start + uint32_t(j) * across + uint32_t(cols));
   }
 }
 
 // The frame is carried along, so that stems with elbows do not turn over where they are upright.
 void Brush::sweep(const Path& path, const Radius& radius, const Colour& colour, const SweepStyle& style) {
   V3 centre, axis, side, other;
-  double r = 0;
-  bool has_side = false;
-  patch(style.rows, style.cols.value_or(close ? 10 : 7), style.tile, [&](double u, double t, int, int i) -> Dot {
-    if (!i) {
+  double r = 0, row = -1;
+  patch(style.rows.value_or(6), style.cols.value_or(close ? 10 : 7), style.tile, [&](double u, double t) -> Dot {
+    if (t != row) {
       centre = path(t);
       axis = (path(std::min(1.0, t + 0.001)) - path(max(0.0, t - 0.001))).normalized();
       if (axis.lengthSq() < 0.1) axis = upward;
-      if (!has_side || abs(axis.dot(side)) > 0.998) side = Frame(axis)(0);
+      if (row < 0 || abs(axis.dot(side)) > 0.998) side = Frame(axis)(0);
       else side = (side + axis * -axis.dot(side)).normalized();
-      has_side = true;
       other = axis.cross(side);
       r = radius(t);
+      row = t;
     }
     const double a = u * tau;
     const V3 place = centre + side * (cos(a) * r) + other * (sin(a) * r);
-    const V3 point = style.sculpt ? style.sculpt(place, centre, t, a, axis, side, other) : place;
+    const V3 point = style.sculpt ? style.sculpt(place, centre, t, a) : place;
     return {point, style.paint ? style.paint(t, a, colour, point) : colour * (0.78 + 0.26 * t)};
   }, true);
 }
 
 void Brush::stem(const V3& from, const V3& to, double radius, double tip, const Colour& colour, SweepStyle style) {
-  if (!style.cols) style.cols = close ? 7 : 5;
-  sweep([&](double t) { return from.lerp(to, t); }, [&](double t) { return radius + (tip - radius) * t; }, colour, style);
+  style.rows = style.rows.value_or(1);
+  style.cols = style.cols.value_or(close ? 7 : 5);
+  sweep([&](double t) { return from.lerp(to, t); }, [&](double t) { return radius + (tip - radius) * t; }, colour,
+        style);
 }
 
-void Brush::bead(const V3& at, double width, double height, const Colour& colour, const BeadStyle& style) {
+void Brush::bead(const V3& at, double w, double h, const Colour& colour, const BeadStyle& style) {
   const Frame ring(style.axis);
   const V3 side = ring(style.angle), other = ring(style.angle + PI / 2);
-  patch(style.rows.value_or(close ? 7 : 5), style.cols.value_or(close ? 11 : 8), style.tile, [&](double u, double t, int, int) -> Dot {
+  const int rows = style.rows.value_or(close ? 7 : 5), cols = style.cols.value_or(close ? 11 : 8);
+  patch(rows, cols, style.tile, [&](double u, double t) -> Dot {
     const double a = u * tau, latitude = PI * (t - 0.5), z = sin(latitude);
-    const double r = width * max(0.004, cos(latitude)) * (style.shape ? style.shape(z, a) : 1);
-    const V3 place = at + style.axis * (height * z) + side * (cos(a) * r) + other * (sin(a) * r * style.depth);
+    const double r = w * max(0.004, cos(latitude)) * (style.shape ? style.shape(z, a) : 1);
+    const V3 place = at + style.axis * (h * z) + side * (cos(a) * r) + other * (sin(a) * r * style.depth);
     return {place, style.paint ? style.paint(t, a, colour, place) : colour * (0.79 + 0.31 * t)};
   }, true);
 }
 
 // The midvein does not depend on the width. A blade with an arch rises first and then hangs down.
-V3 Brush::blade(const V3& at, const V3& d, double length, double rise, double width, const Colour& colour, const LeafStyle& style) {
+V3 Brush::blade(const V3& at, const V3& d, double length, double rise, double w, const Colour& colour,
+                const LeafStyle& style) {
   const double arch = style.arch.value_or(0.1 * length);
   const V3 side = d.cross(style.axis).normalized(), n = side.cross(d).normalized();
   const Colour tint = varied(colour, 0.2);
   const Path path = style.mid ? style.mid : Path([&](double t) {
     return at + d * (length * t) + style.axis * (rise * t + arch * 4 * t * (1 - t)) + side * (style.curve * t * t);
   });
-  patch(style.rows.value_or(close ? 12 : 7), style.cols.value_or(close ? 6 : 4), style.tile, [&](double u, double t, int, int) -> Dot {
+  const int rows = style.rows.value_or(close ? 12 : 7), cols = style.cols.value_or(close ? 6 : 4);
+  patch(rows, cols, style.tile, [&](double u, double t) -> Dot {
     const double x = u * 2 - 1, b = abs(x);
-    const double w = width * (0.012 + pow(max(0.0, sin(PI * t)), style.power) * (1 + style.flare * (t - 0.5))) *
-                     (style.edge ? style.edge(t, x) : 1);
+    const double half = w * (0.012 + pow(max(0.0, sin(PI * t)), style.power) * (1 + style.flare * (t - 0.5))) *
+                        (style.edge ? style.edge(t, x) : 1);
     const double twist = t * style.twist;
-    const V3 place = path(t) + side * (x * w * cos(twist)) +
-                     n * (w * (style.fold * x * x + x * sin(twist) + style.ripple * sin(17 * t + 5 * x) * b));
+    const V3 place = path(t) + side * (x * half * cos(twist)) +
+                     n * (half * (style.fold * x * x + x * sin(twist) + style.ripple * sin(17 * t + 5 * x) * b));
     const Colour shade = tint * ((0.59 + 0.54 * sqrt(t)) * (1 - 0.095 * b + 0.05 * cos(7 * x + 6 * t)));
     return {place, style.paint ? style.paint(t, x, shade) : shade};
   });
   return path(1);
 }
 
-void Brush::bloom(const V3& at, double r, const Colour& colour, int petals, int layers, double cup, const BloomStyle& style) {
+void Brush::bloom(const V3& at, double r, const Colour& colour, int petals, int layers, double cup,
+                  const BloomStyle& style) {
   const auto& [axis, heart, point, spread, is_small] = style;
   const Frame around(axis);
   for (int l = 0; l < layers; l++) {
@@ -105,7 +113,8 @@ void Brush::bloom(const V3& at, double r, const Colour& colour, int petals, int 
       petal.ripple = 0.055;
       petal.cols = is_small ? 2 : close ? 6 : 4;
       petal.rows = is_small ? 4 : close ? 9 : 6;
-      blade(at + axis * (k * r * 0.13), around(a), radius * spread, rise, radius * std::min(0.67, 4.25 / n), colour * (1 - 0.28 * k), petal);
+      blade(at + axis * (k * r * 0.13), around(a), radius * spread, rise, radius * std::min(0.67, 4.25 / n),
+            colour * (1 - 0.28 * k), petal);
     }
   }
   bead(at, r * 0.245, r * 0.206, heart, {.axis = axis, .rows = 4, .cols = 8});
