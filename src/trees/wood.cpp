@@ -42,15 +42,17 @@ double gumRadius(double radius, double t, int level, double tip, double end_rati
   return radius * (end_ratio + (1 - end_ratio) * collarOf(t, level) * taper);
 }
 
-Wood::Wood(const Recipe& p, const Kind& kind, const Noise& noise)
+Wood::Wood(const Recipe& p, const Kind& kind, const Noise& noise, Skeleton* skeleton)
     : random(p.seed),
       p_(p),
       kind_(kind),
       noise_(noise),
       has_bands_(p.bark_type == "paper" || p.bark_type == "ringed"),
+      skeleton_(skeleton),
       root_random_(uint32_t(int64_t(p.seed)) ^ 0x4f1bbcdd),
       root_relief_(uint32_t(int64_t(p.seed)) ^ 0x221b1097),
       root_forks_(uint32_t(int64_t(p.seed)) ^ 0x2c359b1) {
+  if (skeleton) return;
   const Recipe bark = barkSettings(p);
   if (isCoarse(p.bark_type) || tables::evergreens(bark.species).is("barkType", p.bark_type))
     relief_.emplace(p.bark_type, noise, p.scars, bark);
@@ -176,6 +178,31 @@ double Wood::boleRadius(double radius, double t) const {
   return radius * wide;
 }
 
+double Wood::radiusAt(double radius, double t, int level, double end_ratio) const {
+  if (!level) return boleRadius(radius, t);
+  if (kind_.leaders && kind_.leaders->is_gum) return gumRadius(radius, t, level, p_.tip_radius, end_ratio);
+  const double tip = clamp(p_.tip_radius, 0.01, 0.5);
+  const double wide = radius * collarOf(t, level) * (tip + (1 - tip) * std::pow(1 - t, 0.86));
+  return end_ratio ? radius * end_ratio + wide * (1 - end_ratio) : wide;
+}
+
+// Leaves the middle line of a limb in the skeleton.
+void Wood::note(const Limb& limb, double radius, int level, double end_ratio, double phase) {
+  Skeleton& s = *skeleton_;
+  const size_t count = limb.points.size();
+  s.limbs.push_back({.first_point = uint32_t(s.points.size()),
+                     .point_count = uint32_t(count),
+                     .level = uint32_t(level),
+                     .young = float(std::min(1.0, (level + 1) * 0.44) * p_.twig_smooth),
+                     .phase = float(phase),
+                     .loops = float(std::max(1.0, rounded(2 * PI * radius / (0.91 * p_.bark_scale))))});
+  for (size_t i = 0; i < count; i++) {
+    const double t = double(i) / double(count - 1);
+    const V3& at = limb.points[i];
+    s.points.push_back({float(at.x), float(std::max(0.0, at.y)), float(at.z), float(radiusAt(radius, t, level, end_ratio) * (1 + flareAt(t, level)))});
+  }
+}
+
 Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments, int sides, int level, double arch,
                 double end_ratio, bool is_thorn) {
   const Recipe& p = p_;
@@ -191,6 +218,12 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
       points[i] = p.trunk_smooth >= 1 ? smoothed : here.lerp(smoothed, p.trunk_smooth);
       previous = here;
     }
+  }
+  if (skeleton_) {
+    Limb limb{std::move(points), limbs_++};
+    if (is_trunk) trunk_.path = limb.points;
+    note(limb, radius, level, end_ratio, phase);
+    return limb;
   }
   if (is_trunk) {
     // The foot of a shrub is less than a thirtieth of its height, so it needs few corners.
@@ -230,7 +263,6 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
       if (s) batch.quad(a - 1, a, a + columns, a + columns - 1);
     }
 
-  const bool is_gum = kind.leaders && kind.leaders->is_gum;
   const bool is_gnarled = kind.olive || kind.cork || kind.bristle || kind.andean || kind.argan;
   const bool has_fins = kind.kapok || kind.fig || kind.tualang || (kind.crown && kind.crown->has_buttress);
   const bool is_fluted = kind.yew || kind.coast || kind.cypress;
@@ -246,16 +278,7 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
     if (std::abs(axis.dot(dir)) > 0.98) axis = up;
     axis = direction(axis + dir * -axis.dot(dir), {1, 0, 0});
     const V3 other = direction(dir.cross(axis), {0, 0, 1});
-    double wide;
-    if (is_trunk) {
-      wide = boleRadius(radius, t);
-    } else if (is_gum) {
-      wide = gumRadius(radius, t, level, p.tip_radius, end_ratio);
-    } else {
-      wide = radius * collarOf(t, level) * (tip_floor + (1 - tip_floor) * std::pow(1 - t, 0.86));
-      if (end_ratio) wide = radius * end_ratio + wide * (1 - end_ratio);
-    }
-    const double flare = level ? 0 : p.flare * std::exp(-t * (kind.bald ? 11 : 20));
+    const double wide = radiusAt(radius, t, level, end_ratio), flare = flareAt(t, level);
 
     for (int s = 0; s <= sides; s++) {
       const double a = s * 2 * PI / sides;

@@ -10,6 +10,7 @@
 #include "../recipe.hpp"
 #include "bark.hpp"
 #include "kind.hpp"
+#include "skeleton.hpp"
 
 namespace treegen {
 
@@ -36,7 +37,8 @@ struct Limb {
 
 class Wood {
  public:
-  Wood(const Recipe& recipe, const Kind& kind, const Noise& noise);
+  // With a skeleton, limbs only leave their middle line there.
+  Wood(const Recipe& recipe, const Kind& kind, const Noise& noise, Skeleton* skeleton);
 
   // Grows a limb from `origin` by `delta`. `level` is 0 for the trunk, 1 for branches, 2 for forks and 3 for
   // shoots. It arches upwards by a share of its length and is as thick at its end as `end_ratio` says.
@@ -78,6 +80,9 @@ class Wood {
   std::vector<V3> course(const V3& origin, const V3& delta, int segments, int level, double arch, bool is_root, double& phase);
   double boleRadius(double radius, double t) const;
   std::vector<V3> resample(const std::vector<V3>& points, int segments) const;
+  double radiusAt(double radius, double t, int level, double end_ratio) const;
+  double flareAt(double t, int level) const { return level ? 0 : p_.flare * std::exp(-t * (kind_.bald ? 11 : 20)); }
+  void note(const Limb& limb, double radius, int level, double end_ratio, double phase);
 
   Surface surface(double row, double column) const;
   std::optional<Junction> junction(double t, const std::vector<V3>& points, double radius) const;
@@ -93,6 +98,7 @@ class Wood {
   std::optional<BarkField> relief_;  // of the trunk, for coarse bark
   bool has_bands_;                   // of paper or rings, which must not be bent
   Colour young_;                     // the colour of young bark as a factor
+  Skeleton* skeleton_;
   Trunk trunk_;
   int limbs_ = 0;
   std::vector<Tip> tips_;

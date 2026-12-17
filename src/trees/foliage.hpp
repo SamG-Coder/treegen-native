@@ -31,7 +31,9 @@ class AutumnColours {
 class Foliage {
  public:
   // `leaf_size` is the size before the height of the tree was taken into account.
-  Foliage(const Recipe& recipe, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size);
+  // With a skeleton, sprays and leaves are only noted there.
+  Foliage(const Recipe& recipe, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size,
+          Skeleton* skeleton);
 
   // One card with a crease along its middle. Its normal leans away from `cluster`, the middle of its spray.
   // `tile` chooses between two pictures of flowers.
@@ -73,12 +75,18 @@ class Foliage {
   // How many corners the first leaf has. All leaves have as many.
   uint32_t cornersPerLeaf() const { return uint32_t(has_curved_fans ? (fan_ribs + 1) * fan_rows : 3 * rows); }
 
+  // What the sprays of a skeleton have in common.
+  void describe(tg_foliage& foliage) const;
+
  private:
   // Needles of a conifer stand along both flanks of a shoot.
   struct Bank {
     V3 flank{}, normal{}, chord{};
     double size = 0, phase = 0;
   };
+  void note(const Limb& line, const Bank& bank, const V3& cluster, int count, double phase, double first, double tint);
+  int leavesPerNode() const;
+  double leafLength() const;
   Bank bank(const Limb& line, const V3& chord, double phase) const;
   double place(const Bank& bank, const Limb& line, size_t segment, int i, double t, V3& dir, V3& side);
 
@@ -92,6 +100,7 @@ class Foliage {
   Colour leaf_colour_, tip_colour_;
   std::optional<AutumnColours> autumn_;
   Random organ_random_;
+  Skeleton* skeleton_;
   std::optional<double> spray_t_;  // where on a shoot the leaf stands that `spray` is placing
 };
 

@@ -10,6 +10,7 @@ namespace treegen {
 // buttresses it can be several times the radius of the trunk.
 double Wood::rootCollar(V3& direction) const {
   const double r = p_.radius;
+  if (skeleton_) return r * (0.99 + p_.flare);  // without a mesh the trunk is round
   double best = -INFINITY;
   V3 foot;
   for (int s = 0; s < trunk_.sides; s++) {
@@ -57,6 +58,14 @@ std::vector<Wood::Section> Wood::traceRoot(const V3& base, const V3& direction, 
     const double crest = is_low ? 0.25 + 0.065 * std::sin(13 * t + phase) : 0.94 + 0.16 * std::sin(8 * t + phase);
     sections.push_back({base + direction * d + side * (length * bend), half_width,
                         half_width * (crest + (is_low ? 0.13 : 1.38) * shoulder) * (1 - 0.99 * smoothstep(t, 0.54, 1))});
+  }
+
+  if (skeleton_) {
+    Skeleton& s = *skeleton_;
+    s.limbs.push_back({.first_point = uint32_t(s.points.size()), .point_count = uint32_t(sections.size()), .level = 4, .phase = float(phase), .loops = 1});
+    for (const Section& section : sections)
+      s.points.push_back({float(section.centre.x), float(section.height * 0.4), float(section.centre.z), float(section.half_width)});
+    return sections;
   }
 
   // Fades the normals and colours of the trunk over the ridge that leaves it.

@@ -65,7 +65,7 @@ void AutumnColours::apply(const V3& base, double roll, double shade, Colour& tin
 
 // --- One leaf -----------------------------------------------------------------
 
-Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size)
+Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size, Skeleton* skeleton)
     : random(p.seed + 893),
       profile(leafProfile(p)),
       scale(p.height / 10),
@@ -85,7 +85,8 @@ Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const He
       is_gum_blossom_(isGumBlossom(p)),
       leaf_colour_(p.leaf),
       tip_colour_(p.tips),
-      organ_random_(p.seed + 4127) {
+      organ_random_(p.seed + 4127),
+      skeleton_(skeleton) {
   const bool is_native = p.organ == "native";
   const std::string_view host = p.leaf_source == "native" ? p.species : p.leaf_source;
   is_fruit = !has_own_organ_ && isFruitShape(organ);
@@ -169,6 +170,19 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   }
   if (autumn_ && !is_blossom && !(variant >= 2 && has_organ_atlas_ && p.organ == "native")) autumn_->apply(base, roll, shade, colour);
 
+  if (skeleton_) {
+    const V3 face = is_twig ? shoot_normal : n;
+    const auto three = [](const V3& v, float (&to)[3]) { to[0] = float(v.x), to[1] = float(v.y), to[2] = float(v.z); };
+    tg_leaf leaf{.length = float(size), .half_width = float(size * w), .tile = uint32_t(variant)};
+    three(base, leaf.base);
+    three(dir, leaf.direction);
+    three(side, leaf.side);
+    three(face, leaf.normal);
+    three({colour.r, colour.g, colour.b}, leaf.colour);
+    skeleton_->leaves.push_back(leaf);
+    leaves++;
+    return;
+  }
   const uint32_t first = batch.count;
   for (int row = 0; row < rows; row++)
     for (int x = -1; x <= 1; x++) {
@@ -198,6 +212,22 @@ void Foliage::fan(const V3& base, const V3& dir, const V3& side, double size, do
   const Recipe& p = p_;
   const V3 normal = side.cross(dir).normalized();
   const int variant = leaves % (is_detailed_ ? 3 : 4);
+  if (skeleton_) {
+    // The stalk meets the picture a little above its lower edge.
+    const double tint = (is_dry ? 0.6 : shade) * (1 + 0.22 * j() * p.variation);
+    const V3 foot = base - dir * (0.18 * size);
+    tg_leaf leaf{.length = float(size), .half_width = float(size * 0.767), .tile = uint32_t(leaves % 4)};
+    for (int k = 0; k < 3; k++) {
+      leaf.base[k] = float(foot[k]);
+      leaf.direction[k] = float(dir[k]);
+      leaf.side[k] = float(side[k]);
+      leaf.normal[k] = float(normal[k]);
+      leaf.colour[k] = float(tint * (is_dry ? (k == 0 ? 1.32 : k == 1 ? 0.57 : 0.42) : 1));
+    }
+    skeleton_->leaves.push_back(leaf);
+    leaves++;
+    return;
+  }
   const double tint = 1 + 0.22 * j() * p.variation, fingers = profile.fingers.value_or(21) + variant, split = profile.split.value_or(0.3);
   for (int k = 0; k < fan_rows; k++) {
     const double t = 0.002 + 0.998 * k / (fan_rows - 1);
@@ -246,6 +276,93 @@ double Foliage::place(const Bank& bank, const Limb& line, size_t k, int i, doubl
   return bank.size * (is_leader ? 1.06 : 0.83 + 0.11 * t) * (1 + 0.21 * j());
 }
 
+int Foliage::leavesPerNode() const {
+  const Recipe& p = p_;
+  const bool is_native = p.arrangement == "native";
+  return p.arrangement == "opposite" || (is_native && is_opposite_gum_) ? 2
+         : p.arrangement == "whorled"                                   ? int(p.whorl_size)
+         : is_native && kind_.ginkgo && p.shape == "fan"                ? 4
+                                                                        : 1;
+}
+
+// Of a leaf in a spray, before chance changes it a little.
+double Foliage::leafLength() const {
+  const Recipe& p = p_;
+  if (conifer) return shootLength(p.height, leaf_size_, *conifer);
+  const double shrub = !kind_.bush                                                              ? 1
+                       : p.species == "Mānuka"                                                  ? 2.6
+                       : isOne(p.species, {"Common Heather", "Rosemary", "Aak"}) ? 2.25
+                                                                                                : 1.56;
+  return adult_gum_length.value_or(p.leaf_size * scale) * profile.lengthScale.value_or(1) * shrub * (kind_.spruce || kind_.pine ? 1.36 : 1);
+}
+
+void Foliage::describe(tg_foliage& f) const {
+  const Recipe& p = p_;
+  const bool is_native = p.arrangement == "native", is_flowering = is_bloom_ && !kind_.bush && !is_axillary_ && !kind_.has_canes;
+  const bool has_outer_flowers = p.organ == "native" && has_flower_shape_;
+  f.group = uint32_t(leavesPerNode());
+  const auto flag = [&](bool is_set, uint32_t bit) { f.flags |= is_set ? bit : 0; };
+  flag(p.arrangement == "alternate" || (is_native && (kind_.willow || is_gum_)), TG_FOLIAGE_ALTERNATE);
+  flag(is_native, TG_FOLIAGE_NATIVE);
+  flag(has_bank_, TG_FOLIAGE_BANK);
+  flag(conifer, TG_FOLIAGE_NEEDLES);
+  flag(profile.pine.has_value(), TG_FOLIAGE_PINE);
+  flag(is_gum_, TG_FOLIAGE_GUM);
+  flag(has_organ_atlas_, TG_FOLIAGE_ORGANS);
+  flag(is_flowering, TG_FOLIAGE_BLOOM);
+  flag(has_outer_flowers, TG_FOLIAGE_OUTER_BLOOM);
+  flag(p.shape == "magnolia", TG_FOLIAGE_MAGNOLIA);
+  const int along = f.group == 1 ? 1 : 0;
+  f.draws = uint32_t(along + (has_bank_ ? 4 : conifer ? 3 + along : 3 + along + is_gum_) + 3 + is_flowering + has_outer_flowers);
+  f.tiles = is_mixed || has_plumes || is_axillary_ || kind_.has_canes || p.organ == "none" || has_own_organ_ ? 2 : 4;
+  f.forward = kind_.willow ? 1.15f : 0.47f;
+  f.droop = float(p.droop);
+  f.length = float(leafLength());
+  f.half_width = float(width * (conifer ? conifer->aspect : 1));
+  f.length_spread = conifer ? 0.14f : 0.31f;
+  f.variation = float(p.variation);
+  f.fold = float(p.leaf_fold);
+  f.cup = float(p.leaf_cup);
+  f.curl = float(p.leaf_curl);
+  f.twist = float(p.leaf_twist);
+  f.hang = float(1 - 0.73 * profile.gumJuvenile.value_or(0));
+  f.bloom = float(profile.bloom.value_or(0.7));
+  for (int c = 0; c < 3; c++) {
+    f.leaf[c] = float(leaf_colour_[c]);
+    f.tip[c] = float(tip_colour_[c]);
+  }
+  f.reach = f.length * 1.4f;
+  f.height = float(p.height);
+}
+
+// Leaves a spray in the skeleton. Whoever places its leaves draws the same random numbers.
+void Foliage::note(const Limb& line, const Bank& bank, const V3& cluster, int count, double phase, double first, double tint) {
+  if (count <= 0) return;
+  Skeleton& s = *skeleton_;
+  tg_spray spray{.point_count = uint32_t(line.size()), .leaf_count = uint32_t(count), .first_leaf = uint32_t(leaves), .random = random.state(),
+                 .start = float(first), .phase = float(phase), .length = has_bank_ ? float(bank.size) : 0};
+  // The shoot itself is the last limb most of the time.
+  const tg_limb& limb = s.limbs[size_t(line.id)];
+  spray.first_point = limb.first_point;
+  Colour colour = Colour::grey(tint);
+  if (autumn_) {
+    // One look for the whole spray, as if it were a single leaf.
+    const Colour green = leaf_colour_.lerp(tip_colour_, 0.37 * p_.variation);
+    Colour mean;
+    for (int c = 0; c < 3; c++) mean[c] = has_organ_atlas_ ? 1 : green[c] / std::max(0.012, leaf_colour_[c] * 0.7 + tip_colour_[c] * 0.3);
+    Colour turned = mean * (0.945 * tint);
+    autumn_->apply(line.at(0.6), 0.5, 0.945 * tint, turned);
+    for (int c = 0; c < 3; c++) colour[c] = turned[c] / std::max(0.01, 0.945 * mean[c]);
+  }
+  for (int k = 0; k < 3; k++) {
+    spray.cluster[k] = float(cluster[k]);
+    spray.colour[k] = float(colour[k]);
+  }
+  s.sprays.push_back(spray);
+  random.skip(uint64_t(count) * s.foliage.draws);
+  leaves += count;
+}
+
 void Foliage::spray(const Limb& line, const V3& cluster, double tint, double multiplier, double start) {
   const Recipe& p = p_;
   const Kind& kind = kind_;
@@ -256,10 +373,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
                                    : 17;
   const int count = int(rounded(p.density / p.leaf_spacing * response_.spacing * number * multiplier * (1 + j() * 0.25)));
   const double phase = random() * 6.28;
-  const int group = p.arrangement == "opposite" || (is_native && is_opposite_gum_) ? 2
-                    : p.arrangement == "whorled"                                   ? int(p.whorl_size)
-                    : is_native && kind.ginkgo && p.shape == "fan"                 ? 4
-                                                                                   : 1;
+  const int group = leavesPerNode();
   const bool is_alternate = p.arrangement == "alternate" || (is_native && (kind.willow || is_gum_));
   const V3 tangent = (line.points.back() - line[0]).normalized();
   Bank bank;
@@ -273,9 +387,8 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
   const double local_tint = tint * (1 + j() * (conifer ? 0.09 : 0.21));
   // The needles of some pines stand in tufts at the ends of bare shoots.
   const double first = std::max(start, profile.tipSpray ? 0.68 : has_bank_ && profile.pine ? 0.24 : is_gum_ ? 0.18 : 0.045);
-  double shrub_size = 1;
-  if (kind.bush)
-    shrub_size = p.species == "Mānuka" ? 2.6 : isOne(p.species, {"Common Heather", "Rosemary", "Aak"}) ? 2.25 : 1.56;
+  if (skeleton_) return note(line, bank, cluster, count, phase, first, local_tint);
+  const double usual_length = leafLength();
   for (int i = 0; i < count; i++) {
     const double along = group == 1 ? i + random() : (i / group + 0.5) * count / std::ceil(double(count) / group);
     const double t = has_bank_ && i == count - 1 ? 1 : first + (1 - first) * along / count;
@@ -297,7 +410,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
       dir = dir.normalized();
       side = u * -std::sin(a) + v * std::cos(a);
       side = (side + dir * -side.dot(dir)).normalized().turned(dir, j() * 0.79);
-      const double size = shootLength(p.height, leaf_size_, *conifer) * (1 + j() * 0.14);
+      const double size = usual_length * (1 + j() * 0.14);
       blade(base, dir, side, size, cluster, local_tint, width * conifer->aspect, false);
       continue;
     }
@@ -309,8 +422,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
       dir = dir.normalized();
       side = dir.cross(up).normalized().turned(dir, j() * 1.34);
     }
-    const double size = adult_gum_length.value_or(p.leaf_size * scale) * profile.lengthScale.value_or(1) * shrub_size *
-                        (1 + j() * 0.31) * (kind.spruce || kind.pine ? 1.36 : 1);
+    const double size = usual_length * (1 + j() * 0.31);
     blade(base, dir, side, size, cluster, local_tint);
     // Single flowers share a node with the upper leaves.
     if (is_axillary_ && i % group == 0 && t > 0.46 && organ_random_() < p.organ_density) {

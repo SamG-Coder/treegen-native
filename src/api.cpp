@@ -9,11 +9,16 @@
 #include "bands.hpp"
 #include "plant.hpp"
 #include "table.hpp"
+#include "trees/skeleton.hpp"
 
 using namespace treegen;
 
 struct tg_recipe {
   Recipe recipe;
+};
+
+struct tg_skeleton {
+  Skeleton skeleton;
 };
 
 // Pictures are kept with their smaller copies right behind them.
@@ -217,6 +222,35 @@ tg_result tg_plant_part(const tg_plant* plant, uint32_t number, tg_part* out) {
     part.normal = from.normal.view();
     part.orm = from.orm.view();
     write(out, part);
+  });
+}
+
+tg_result tg_skeleton_create(tg_skeleton** out) {
+  return guard([&] {
+    need(out);
+    *out = new tg_skeleton;
+  });
+}
+
+void tg_skeleton_destroy(tg_skeleton* skeleton) { delete skeleton; }
+
+tg_result tg_skeleton_grow(tg_skeleton* skeleton, const tg_recipe* recipe, tg_skeleton_data* out) {
+  return guard([&] {
+    need(skeleton, recipe, out);
+    const Recipe& from = recipe->recipe;
+    if (!from.asset.empty() || isCard(from.species)) throw std::invalid_argument("Only trees and shrubs have a skeleton");
+    Skeleton& s = skeleton->skeleton;
+    growSkeleton(from, s);
+    write(out, {.size = 0,
+                .point_count = uint32_t(s.points.size()),
+                .limb_count = uint32_t(s.limbs.size()),
+                .spray_count = uint32_t(s.sprays.size()),
+                .leaf_count = uint32_t(s.leaves.size()),
+                .points = s.points.data(),
+                .limbs = s.limbs.data(),
+                .sprays = s.sprays.data(),
+                .leaves = s.leaves.data(),
+                .foliage = s.foliage});
   });
 }
 

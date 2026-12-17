@@ -111,6 +111,7 @@ class Random {
   }
   // Leaves out so many numbers.
   void skip(uint64_t count) { state_ += uint32_t(count) * 0x6d2b79f5u; }
+  uint32_t state() const { return state_; }
 
  private:
   uint32_t state_;

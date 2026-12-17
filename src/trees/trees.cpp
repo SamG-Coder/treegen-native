@@ -70,14 +70,17 @@ double stemHeight(const Recipe& p, const Kind& k, const HeightResponse& response
 
 class Tree {
  public:
-  explicit Tree(const Recipe& recipe)
-      : p(specimenOf(recipe)), kind(p), response(heightResponse(p, recipe, kind)), lateral_height(p.height * response.lateral), leaf_size(p.leaf_size), noise(p.seed + 13) {
+  explicit Tree(const Recipe& recipe, Skeleton* into = nullptr)
+      : skeleton(into), p(specimenOf(recipe)), kind(p), response(heightResponse(p, recipe, kind)), lateral_height(p.height * response.lateral), leaf_size(p.leaf_size), noise(p.seed + 13) {
     p.spread *= response.lateral;
     p.leaf_size *= response.blade;
     stem = stemHeight(p, kind, response);
     if (kind.palm && response.lateral != 1 && (p.shape == "frond" || kind.feather || kind.wax_palm)) p.density *= response.spacing;
+    if (skeleton) leaves.describe(skeleton->foliage);
   }
   Plant grow();
+  void growLimbs();
+  void finishSkeleton();
 
  private:
   double r() { return wood.r(); }
@@ -93,13 +96,14 @@ class Tree {
   void shade();
 
   // In the order in which they depend on each other.
+  Skeleton* skeleton;
   Recipe p;
   Kind kind;
   HeightResponse response;
   double lateral_height, leaf_size, stem = 0;
   Noise noise;
-  Wood wood{p, kind, noise};
-  Foliage leaves{p, kind, noise, response, leaf_size};
+  Wood wood{p, kind, noise, skeleton};
+  Foliage leaves{p, kind, noise, response, leaf_size, skeleton};
   Grower grower{p, kind, wood, leaves};
   Limb trunk;
   std::vector<Limb> leaders;
@@ -331,7 +335,7 @@ void Tree::shade() {
   deposit(p, leaves.batch.mesh, true);
 }
 
-Plant Tree::grow() {
+void Tree::growLimbs() {
   growTrunk();
   if (p.habit == "uprooted") growUprootedPlate();
   growRoots();
@@ -340,6 +344,15 @@ Plant Tree::grow() {
   if (kind.bald) growKnees();
   growCrown();
   if (leaves.is_fruit && p.species == "Cannonball Tree") growCannonballs();
+}
+
+void Tree::finishSkeleton() {
+  const double size = leaves.adult_gum_length ? *leaves.adult_gum_length / leaves.scale : p.leaf_size;
+  skeleton->finish(p.height, size * size, kind.is_woody);
+}
+
+Plant Tree::grow() {
+  growLimbs();
   shade();
   Plant plant(2);
   plant[0].mesh = std::move(wood.batch).geometry();
@@ -351,6 +364,13 @@ Plant Tree::grow() {
 }
 
 }  // namespace
+
+void growSkeleton(const Recipe& recipe, Skeleton& skeleton) {
+  skeleton.clear();
+  Tree tree(recipe, &skeleton);
+  tree.growLimbs();
+  tree.finishSkeleton();
+}
 
 Plant growTree(const Recipe& recipe) {
   if (!recipe.resolution) return Tree(recipe).grow();
