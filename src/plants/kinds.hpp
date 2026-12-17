@@ -5,5 +5,6 @@
 namespace treegen {
 
 Plant growFern(const Recipe& recipe);
+Plant growCrop(const Recipe& recipe);
 
 }  // namespace treegen
