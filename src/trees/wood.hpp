@@ -81,6 +81,7 @@ class Wood {
   double boleRadius(double radius, double t) const;
   std::vector<V3> resample(const std::vector<V3>& points, int segments) const;
   double radiusAt(double radius, double t, int level, double end_ratio) const;
+  double tileHeight(double circumference) const;
   double flareAt(double t, int level) const { return level ? 0 : p_.flare * std::exp(-t * (kind_.bald ? 11 : 20)); }
   void note(const Limb& limb, double radius, int level, double end_ratio, double phase);
 

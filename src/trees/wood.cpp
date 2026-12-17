@@ -52,12 +52,15 @@ Wood::Wood(const Recipe& p, const Kind& kind, const Noise& noise, Skeleton* skel
       root_random_(uint32_t(int64_t(p.seed)) ^ 0x4f1bbcdd),
       root_relief_(uint32_t(int64_t(p.seed)) ^ 0x221b1097),
       root_forks_(uint32_t(int64_t(p.seed)) ^ 0x2c359b1) {
-  if (skeleton) return;
+  const Colour young(p.young_bark), old(p.bark);
+  for (int c = 0; c < 3; c++) young_[c] = std::min(5.0, young[c] / std::max(0.025, old[c]));
+  if (skeleton) {
+    skeleton->bark = {{float(young_[0]), float(young_[1]), float(young_[2])}, float(p.bark_transition)};
+    return;
+  }
   const Recipe bark = barkSettings(p);
   if (isCoarse(p.bark_type) || tables::evergreens(bark.species).is("barkType", p.bark_type))
     relief_.emplace(p.bark_type, noise, p.scars, bark);
-  const Colour young(p.young_bark), old(p.bark);
-  for (int c = 0; c < 3; c++) young_[c] = std::min(5.0, young[c] / std::max(0.025, old[c]));
 }
 
 // The middle line of a limb before it is smoothed.
@@ -195,12 +198,21 @@ void Wood::note(const Limb& limb, double radius, int level, double end_ratio, do
                      .level = uint32_t(level),
                      .young = float(std::min(1.0, (level + 1) * 0.44) * p_.twig_smooth),
                      .phase = float(phase),
-                     .loops = float(std::max(1.0, rounded(2 * PI * radius / (0.91 * p_.bark_scale))))});
+                     .loops = float(std::max(1.0, rounded(2 * PI * radius / (0.91 * p_.bark_scale)))),
+                     .tile_height = float(tileHeight(2 * PI * radius))});
+  double length = 0;
   for (size_t i = 0; i < count; i++) {
     const double t = double(i) / double(count - 1);
     const V3& at = limb.points[i];
+    if (i) length += at.distanceTo(limb.points[i - 1]);
     s.points.push_back({float(at.x), float(std::max(0.0, at.y)), float(at.z), float(radiusAt(radius, t, level, end_ratio) * (1 + flareAt(t, level)))});
   }
+  s.limbs.back().length = float(length);
+}
+
+// How much of a limb's length one picture of bark covers.
+double Wood::tileHeight(double circumference) const {
+  return p_.bark_type == "ringed" ? 2.8 * p_.bark_scale : std::min(1.14 * p_.bark_scale, std::max(0.15, circumference * 1.6));
 }
 
 Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments, int sides, int level, double arch,
@@ -250,7 +262,7 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
   const double circumference = 2 * PI * radius;
   // The picture goes round a whole number of times, so that it meets at the seam.
   const double loops = std::max(1.0, rounded(circumference / (0.91 * p.bark_scale)));
-  const double tile_height = p.bark_type == "ringed" ? 2.8 * p.bark_scale : std::min(1.14 * p.bark_scale, std::max(0.15, circumference * 1.6));
+  const double tile_height = tileHeight(circumference);
   if (is_trunk) trunk_ = {points, sides, loops};
   std::optional<Junction> join;
   if (level == 1 && !kind.palm && origin.limb == 0 && origin.t) join = junction(origin.t, points, radius);

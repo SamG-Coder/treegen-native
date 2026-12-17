@@ -159,7 +159,15 @@ typedef struct tg_limb {
   float young;                /* how much of its end is young bark, 0 to 1 */
   float phase, loops;         /* where the picture of bark begins, and how often it goes around the limb */
   float open_foot, open_end;  /* how much light gets through the leaves to both ends */
+  float length;               /* along the limb */
+  float tile_height;          /* how much of the length one picture of bark covers */
 } tg_limb;
+
+/* What the bark of a tree needs besides its picture. */
+typedef struct tg_bark {
+  float young[3];             /* the colour of young bark, as a factor for the picture */
+  float transition;           /* from this share of the tree's height on all bark is young. 1 and more: none is */
+} tg_bark;
 
 /* Leaves along a shoot. */
 typedef struct tg_spray {
@@ -232,6 +240,7 @@ typedef struct tg_skeleton_data {
   const tg_spray* sprays;
   const tg_leaf* leaves;
   tg_foliage foliage;
+  tg_bark bark;
 } tg_skeleton_data;
 
 TG_API tg_result tg_skeleton_create(tg_skeleton** out);

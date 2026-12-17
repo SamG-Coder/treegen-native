@@ -251,7 +251,8 @@ tg_result tg_skeleton_grow(tg_skeleton* skeleton, const tg_recipe* recipe, tg_sk
                 .limbs = s.limbs.data(),
                 .sprays = s.sprays.data(),
                 .leaves = s.leaves.data(),
-                .foliage = s.foliage});
+                .foliage = s.foliage,
+                .bark = s.bark});
   });
 }
 

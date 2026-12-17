@@ -15,6 +15,7 @@ struct Skeleton {
   std::vector<tg_spray> sprays;
   std::vector<tg_leaf> leaves;  // those that do not stand in a spray
   tg_foliage foliage{};
+  tg_bark bark{};
 
   void clear();
   // Works out how much light comes through to every limb, spray and leaf, and how large the tree is. `size` is the

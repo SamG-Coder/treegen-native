@@ -3,9 +3,13 @@
 //
 // Include this after the structures `TgSpray` and `TgFoliage`, which are those of treegen.h (with `needle_length` and
 // `leaf_length` for their `length`, a word that GLSL keeps for itself), and define
-//   TG_POINT(i)   the position of point i, as a vec3
+//   TG_POINT(i)     the position of point i, as a vec3
+//   TG_LIGHT(s, t)  how much light leaves get at `t` along spray s. Where light is traced, 1.0
 #ifndef TREEGEN_LEAVES
 #define TREEGEN_LEAVES
+#ifndef TG_LIGHT
+#define TG_LIGHT(s, t) mix(s.open_foot, s.open_end, t)
+#endif
 
 const uint TG_ALTERNATE = 1u, TG_NATIVE = 2u, TG_BANK = 4u, TG_NEEDLES = 8u, TG_PINE = 16u, TG_GUM = 32u;
 const uint TG_ORGANS = 64u, TG_BLOOM = 128u, TG_OUTER_BLOOM = 256u, TG_MAGNOLIA = 512u;
@@ -129,7 +133,7 @@ TgPlacedLeaf tgLeaf(TgFoliage f, TgSpray s, uint i) {
   const vec3 green = vec3(f.leaf[0], f.leaf[1], f.leaf[2]), young = vec3(f.tip[0], f.tip[1], f.tip[2]);
   leaf.colour = (f.flags & TG_ORGANS) != 0u ? vec3(shade * (1.0 + (ratio - 0.3) * 0.45))
                                            : min(vec3(4.2), mix(green, young, ratio) / max(vec3(0.012), green * 0.7 + young * 0.3)) * shade;
-  leaf.colour *= vec3(s.colour[0], s.colour[1], s.colour[2]) * mix(s.open_foot, s.open_end, t);
+  leaf.colour *= vec3(s.colour[0], s.colour[1], s.colour[2]) * TG_LIGHT(s, t);
   const float roll = tgRandom();
   leaf.curl = (roll * 2.0 - 1.0) * 0.12 + 0.085;
   leaf.tile = leaf.isOrgan ? 2u + number % 2u : number % f.tiles;
