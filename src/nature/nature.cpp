@@ -14,10 +14,6 @@ constexpr Form (*families[])(const Row&) = {
     tidelineForm, marshForm, edibleForm, aridForm, canopyForm, forestFloorForm, gardenForm, waterForm,
 };
 
-bool isOneOf(std::string_view word, std::initializer_list<std::string_view> list) {
-  return std::ranges::find(list, word) != list.end();
-}
-
 // Quarter circles that join into channels: nature/coral-pattern.js.
 class CoralChannels {
  public:
