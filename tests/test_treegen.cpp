@@ -51,7 +51,8 @@ struct Report {
   std::string text;
   void add(bool wrong, const char* format, auto... values) {
     char line[200];
-    std::snprintf(line, sizeof line, format, values...);
+    if constexpr (sizeof...(values)) std::snprintf(line, sizeof line, format, values...);
+    else std::snprintf(line, sizeof line, "%s", format);
     text += line;
     is_wrong |= wrong;
   }

@@ -76,8 +76,8 @@ class Foliage {
  private:
   // Needles of a conifer stand along both flanks of a shoot.
   struct Bank {
-    V3 flank, normal, chord;
-    double size, phase;
+    V3 flank{}, normal{}, chord{};
+    double size = 0, phase = 0;
   };
   Bank bank(const Limb& line, const V3& chord, double phase) const;
   double place(const Bank& bank, const Limb& line, size_t segment, int i, double t, V3& dir, V3& side);

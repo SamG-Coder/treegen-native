@@ -36,7 +36,7 @@ struct Cereal {
   double bow = 0.003;
   int nodes = 21;
   double awn = 0;  // the hairs of a spike
-  Panicle panicle;
+  Panicle panicle{};
   double stalk = 0.0033;
   bool ripens = true;  // the stalks turn yellow
   int leaves = 6;

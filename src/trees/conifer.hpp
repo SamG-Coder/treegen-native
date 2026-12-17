@@ -20,8 +20,8 @@ struct ConiferShoot {
     double radius;
   };
   struct Needle {
-    V3 a, b, joint;
-    double light;
+    V3 a{}, b{}, joint{};
+    double light = 1;
     double radius = 0;  // 0 is the usual one of pines and spruces
   };
   std::vector<Stem> stems;

@@ -31,7 +31,7 @@ class BranchletGrower {
 
   // What grows on a twig.
   struct Twig {
-    V3 a, b, axis, side, face;
+    V3 a{}, b{}, axis{}, side{}, face{};
     double run, start, end, angle;
     V3 at(double t) const { return a.lerp(b, t); }
     double age(double t) const { return start + (end - start) * t; }

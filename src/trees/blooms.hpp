@@ -11,12 +11,12 @@ namespace treegen {
 // A card of the crown that gets replaced by a model. The three directions have length one and are square to each
 // other: along the leaf, across it and out of it.
 struct LeafCard {
-  V3 base, dir, side, axis;
-  double length, width;  // half of it
-  Colour tint, green;
-  int tile;  // the quarter of the picture
-  double phase;
-  bool is_organ;
+  V3 base{}, dir{}, side{}, axis{};
+  double length = 1, width = 0;  // half of it
+  Colour tint{}, green{};
+  int tile = 0;  // the quarter of the picture
+  double phase = 0;
+  bool is_organ = false;
 };
 
 // One flower or fruit, with all its parts, or with as few as possible. The recipe holds its shape and, as `tips`,

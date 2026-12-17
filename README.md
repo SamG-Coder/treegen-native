@@ -9,6 +9,8 @@ browser. It grows the same plants: the tests compare every corner and every texe
 makes. An English oak with all its leaves takes a tenth of a second on 16 threads, where JavaScript takes one and a
 half.
 
+It grows the world of [iso-rpg-engine](https://github.com/SamG-Coder/iso-rpg-engine).
+
 ## Use it
 
 One header, [`treegen.h`](include/treegen/treegen.h), in plain C. Every language that can load a library can use it.
