@@ -41,7 +41,7 @@ void paintPlant(Canvas& canvas, const Recipe& recipe, const Row& cover, bool is_
   upright.lean = 0;
   if (isHerb(cover)) {
     ProjectedAtlas atlas(canvas, upright, spread, views);
-    drawHerb(upright, atlas, random);
+    drawHerb(upright, atlas, random, true);
   } else if (tables::country_flowers(recipe.species) || wildHabit(recipe.species)) {
     ProjectedAtlas atlas(canvas, upright, spread, views);
     drawFlowers(upright, atlas, random);
@@ -72,7 +72,7 @@ Plant growFlower(const Recipe& recipe) {
   const Row& cover = tables::cover(recipe.species);
   Batch batch;
   Random random(recipe.seed);
-  if (isHerb(cover)) drawHerb(recipe, batch, random);
+  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
   else drawFlowers(recipe, batch, random);
   return finished(std::move(batch).geometry(), paintCover(recipe, cover, false));
 }
@@ -81,7 +81,7 @@ Plant growGrass(const Recipe& recipe) {
   const Row& cover = tables::cover(recipe.species);
   Batch batch;
   Random random(recipe.seed);
-  if (isHerb(cover)) drawHerb(recipe, batch, random);
+  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
   else drawTussock(recipe, batch, random);
   Mesh mesh = std::move(batch).geometry();
   if (!isHerb(cover)) {
