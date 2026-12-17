@@ -18,6 +18,10 @@ constexpr double clamp(double x, double low = 0, double high = 1) { return std::
 constexpr double mix(double a, double b, double t) { return a + (b - a) * t; }
 constexpr double smooth(double x) { return x * x * (3 - 2 * x); }  // without clamping
 constexpr double square(double x) { return x * x; }
+// MathUtils.smoothstep of three.js.
+constexpr double smoothstep(double x, double from, double to) {
+  return x <= from ? 0 : x >= to ? 1 : smooth((x - from) / (to - from));
+}
 // Math.round: halves go up.
 inline double rounded(double x) { return std::floor(x + 0.5); }
 // x % y of JavaScript keeps the sign of x, as std::fmod does.
@@ -79,7 +83,8 @@ struct Colour {
   friend Colour operator*(Colour a, double s) { return a *= s; }
   friend Colour operator*(Colour a, const Colour& c) { return a *= c; }
   Colour lerp(const Colour& to, double t) const { return {r + (to.r - r) * t, g + (to.g - g) * t, b + (to.b - b) * t}; }
-  Colour toSrgb() const;  // convertLinearToSRGB
+  Colour toSrgb() const;    // convertLinearToSRGB
+  Colour toLinear() const;  // convertSRGBToLinear
   std::array<double, 3> list() const { return {r, g, b}; }
 };
 

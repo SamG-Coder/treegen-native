@@ -25,23 +25,23 @@ Plant growTree(const Recipe& recipe);    // trees/: trees and shrubs
 
 // --- Ground -------------------------------------------------------------------
 
-// Turf to walk on: `createGrassTile` in grass.js.
-struct GrassSettings {
-  std::string preset = "meadow";
-  double seed = -1;  // these are as usual for the preset unless they are set
-  double height = -1, width = -1, density = -1, bend = -1, patchiness = -1, dryness = -1;
+// A piece of land that repeats: what it is made of, and the turf on it. Lengths are metres.
+struct Ground {
+  std::string soil = "loam";  // or sand, clay, gravel, litter, mud
+  std::string quality = "balanced";  // or "mobile" or "high": how many blades there are, and how round
+  double seed = 734, size = 4;
+  double density = 0;                    // tufts per square metre
+  double height = 0, width = 0, bend = 0;  // of the blades
+  double patchiness = 0, dryness = 0, variation = 0.68;
   std::string green, tips;
-  double size = 3;       // metres along a side of the tile
-  bool is_round = true;  // thins the blades toward the rim, so that tiles may overlap without square edges
 };
-Mesh growGrass(const GrassSettings& settings);
 
-// Earth, sand, litter: `generateGroundMaps` in ground.js.
-struct GroundSettings {
-  std::string preset = "meadow";
-  std::string soil, green, tips;
-  double seed = -1;
-};
-Maps paintGround(const GroundSettings& settings, int size);
+// The usual settings of meadow, lawn, pasture, tussock, prairie, sedge, woodland, alpine or dirt. Throws
+// std::invalid_argument for anything else.
+Ground groundOf(std::string_view preset);
+
+// Turf to walk on. A round piece is thinner toward its rim, so that pieces may overlap without straight edges.
+Mesh growGrass(const Ground& ground, bool is_round);
+Maps paintGround(const Ground& ground, int texels);
 
 }  // namespace treegen

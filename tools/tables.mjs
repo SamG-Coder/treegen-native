@@ -1,8 +1,8 @@
 // Turns tables of the JavaScript version into C++ data, so that nobody has to type them.
 //
 //   node native/treegen/tools/tables.mjs recipes                      every species with its usual recipe
-//   node native/treegen/tools/tables.mjs <module> <export> <table>    an object of rows, such as `cover`
-//   node native/treegen/tools/tables.mjs <module> <export> <table> names    only which rows there are, as "value"
+//   node native/treegen/tools/tables.mjs <module> <export> <table> [columns]   an object of rows, such as `cover`,
+//                                                                     with all columns or those named: crown,blade
 //
 // Run it from the folder of the RPG. A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
@@ -32,7 +32,7 @@ function write(table, rows, comment) {
   console.log(`${table}: ${lines.length} rows`)
 }
 
-const [module, name, table, only] = process.argv.slice(2)
+const [module, name, table, columns] = process.argv.slice(2)
 if (module === 'recipes') {
   const { presets, rules } = await import(TREEGEN + 'rules.js')
   const { rockPresets } = await import(TREEGEN + 'rocks/catalog.js')
@@ -64,8 +64,8 @@ if (module === 'recipes') {
   }
   write('limits', bounds, 'How far a recipe may be changed, for every kind of plant.')
 } else {
-  let rows = (await import(TREEGEN + module))[name]
-  if (rows instanceof Map) rows = Object.fromEntries(rows)
-  if (only === 'names') rows = Object.fromEntries(Object.keys(rows).map((row) => [row, 1]))
-  write(table, rows, `From \`${name}\` in ${module}.`)
+  const rows = (await import(TREEGEN + module))[name]
+  const plain = rows instanceof Map ? Object.fromEntries(rows) : rows
+  if (columns) for (const [key, row] of Object.entries(plain)) plain[key] = Object.fromEntries(columns.split(',').map((column) => [column, row[column]]))
+  write(table, plain, `From \`${name}\` in ${module}.`)
 }

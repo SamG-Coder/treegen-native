@@ -1,6 +1,9 @@
 // Grows plants anew and compares every corner and texel with what the JavaScript version made.
 //   test_treegen [folder] [name...]     all files of the folder unless names are given. The usual folder is
 //                                       native/cache/golden, see tools/golden.mjs
+//   test_treegen [folder] maps-*        those that start with maps-
+// The files that start with maps- or far- hold only the pictures of trees. `bark:` or `leaf:` before such a name
+// looks at that picture alone.
 // A number after each name says how far the two are apart. Only tiny differences are fine: both round sines in
 // their last digit in their own way.
 #include <cstdio>
@@ -10,6 +13,9 @@
 #include <stdexcept>
 
 #include "plant.hpp"
+#include "plants/atlas.hpp"
+#include "trees/condition.hpp"
+#include "trees/pictures.hpp"
 
 using namespace treegen;
 
@@ -128,20 +134,49 @@ void readSettings(const std::string& settings, auto&& set) {
   }
 }
 
-Report check(const std::filesystem::path& path) {
+void compare(Report& report, const Maps& maps, File& file) {
+  compare(report, "albedo", maps.albedo, file);
+  compare(report, "normal", maps.normal, file);
+  compare(report, "orm", maps.orm, file);
+}
+
+Recipe readRecipe(const std::string& settings) {
+  const size_t at = settings.find("species='") + 9;
+  Recipe recipe = recipeOf(settings.substr(at, settings.find('\n', at) - at));
+  readSettings(settings, [&](const std::string& name, auto value) {
+    if (name == "species" || (name == "barkResolution" && !recipe.asset.empty())) return;
+    if (name == "barkResolution" && isCard(recipe.species)) return;
+    change(recipe, name, value);
+  });
+  return recipe;
+}
+
+// `only` is bark, leaf or empty.
+Report check(const std::filesystem::path& path, std::string_view only) {
   File file(path);
   Report report;
   const std::string kind = file.text(), settings = file.text();
-  if (kind == "plant") {
-    Recipe recipe;
-    const size_t at = settings.find("species='") + 9;
-    recipe = recipeOf(settings.substr(at, settings.find('\n', at) - at));
-    readSettings(settings, [&](const std::string& name, auto value) {
-      if (name == "species" || (name == "barkResolution" && !recipe.asset.empty())) return;
-      if (name == "barkResolution" && isCard(recipe.species)) return;
-      change(recipe, name, value);
-    });
-    const Plant plant = grow(recipe);
+  if (kind == "maps") {
+    const Recipe p = weathered(readRecipe(settings));
+    for (const std::string_view part : {"bark", "leaf"}) {
+      if (!only.empty() && part != only) {
+        compare(report, Maps{}, file);  // moves on
+        report = {};
+        continue;
+      }
+      Canvas canvas{int(p.resolution)};
+      if (part == "bark") paintBark(canvas, p);
+      else {
+        paintTreeLeaves(canvas, p);
+        if (isTreeMesh(p)) paintFlowerSurface(canvas, p, p.shape);
+      }
+      report.add(false, " %s:\n", part.data());
+      const size_t before = report.text.size();
+      compare(report, finishMaps(std::move(canvas), part == "bark" ? Surface::bark : Surface::leaf, plantKind(p.species).empty()), file);
+      if (report.text.size() == before) report.text.resize(before - part.size() - 3);
+    }
+  } else if (kind == "plant") {
+    const Plant plant = grow(readRecipe(settings));
     const uint32_t parts = file.next();
     if (parts != plant.size()) report.add(true, "  %zu parts instead of %u\n", plant.size(), parts);
     for (uint32_t i = 0; i < parts && i < plant.size(); i++) {
@@ -150,43 +185,34 @@ Report check(const std::filesystem::path& path) {
       const size_t before = report.text.size();
       compare(report, plant[i].mesh, file);
       if (plant[i].mesh.corners() == 0) break;
-      compare(report, "albedo", plant[i].maps.albedo, file);
-      compare(report, "normal", plant[i].maps.normal, file);
-      compare(report, "orm", plant[i].maps.orm, file);
+      compare(report, plant[i].maps, file);
       if (report.text.size() == before) report.text.resize(before - 9);
     }
-  } else if (kind == "grass") {
-    GrassSettings grass;
+  } else {
+    const size_t at = settings.find("preset='") + 8;
+    Ground ground = groundOf(settings.substr(at, settings.find('\n', at) - at));
     readSettings(settings, [&](const std::string& name, auto value) {
       if constexpr (std::is_same_v<decltype(value), double>) {
-        if (name == "seed") grass.seed = value;
-        if (name == "height") grass.height = value;
-        if (name == "width") grass.width = value;
-        if (name == "density") grass.density = value;
-        if (name == "bend") grass.bend = value;
-        if (name == "patchiness") grass.patchiness = value;
-        if (name == "dryness") grass.dryness = value;
+        if (name == "seed") ground.seed = value;
+        if (name == "size") ground.size = value;
+        if (name == "height") ground.height = value;
+        if (name == "width") ground.width = value;
+        if (name == "density") ground.density = value;
+        if (name == "bend") ground.bend = value;
+        if (name == "patchiness") ground.patchiness = value;
+        if (name == "dryness") ground.dryness = value;
       } else {
-        if (name == "preset") grass.preset = value;
-        if (name == "green") grass.green = value;
-        if (name == "tips") grass.tips = value;
+        if (name == "quality") ground.quality = value;
+        if (name == "soil") ground.soil = value;
+        if (name == "green") ground.green = value;
+        if (name == "tips") ground.tips = value;
       }
     });
-    grass.is_round = false;
-    compare(report, growGrass(grass), file);
-  } else {
-    GroundSettings ground;
-    readSettings(settings, [&](const std::string& name, auto value) {
-      if constexpr (std::is_same_v<decltype(value), double>) ground.seed = value;
-      else if (name == "preset") ground.preset = value;
-      else if (name == "soil") ground.soil = value;
-      else if (name == "green") ground.green = value;
-      else if (name == "tips") ground.tips = value;
-    });
-    const Maps maps = paintGround(ground, 256);
-    compare(report, "albedo", maps.albedo, file);
-    compare(report, "normal", maps.normal, file);
-    compare(report, "orm", maps.orm, file);
+    if (kind == "grass") {
+      compare(report, growGrass(ground, false), file);
+    } else {
+      compare(report, paintGround(ground, 256), file);
+    }
   }
   return report;
 }
@@ -197,21 +223,32 @@ int main(int count, char** words) {
   std::filesystem::path folder = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "cache" / "golden";
   int first = 1;
   if (count > 1 && std::filesystem::is_directory(words[1])) folder = words[first++];
-  std::vector<std::filesystem::path> files;
-  for (int i = first; i < count; i++) files.push_back(folder / (std::string(words[i]) + ".bin"));
-  if (files.empty())
+  std::vector<std::pair<std::filesystem::path, std::string_view>> files;
+  const auto addAll = [&](std::string_view start, std::string_view only) {
     for (const auto& entry : std::filesystem::directory_iterator(folder))
-      if (entry.path().extension() == ".bin") files.push_back(entry.path());
+      if (entry.path().extension() == ".bin" && entry.path().filename().u8string().starts_with(std::u8string(start.begin(), start.end())))
+        files.emplace_back(entry.path(), only);
+  };
+  for (int i = first; i < count; i++) {
+    std::string_view name = words[i], only;
+    if (name.starts_with("bark:") || name.starts_with("leaf:")) {
+      only = name.substr(0, 4);
+      name.remove_prefix(5);
+    }
+    if (name.ends_with('*')) addAll(name.substr(0, name.size() - 1), only);
+    else files.emplace_back(folder / (std::string(name) + ".bin"), only);
+  }
+  if (files.empty()) addAll({}, {});
   int right = 0, wrong = 0;
-  for (const auto& path : files) {
+  for (const auto& [path, only] : files) {
     Report report;
     try {
-      report = check(path);
+      report = check(path, only);
     } catch (const std::exception& error) {
       report.add(true, "  %s\n", error.what());
     }
     (report.is_wrong ? wrong : right)++;
-    std::printf("%s %s\n%s", report.is_wrong ? "WRONG" : "ok   ", path.stem().string().c_str(), report.text.c_str());
+    std::printf("%s %s\n%s", report.is_wrong ? "WRONG" : "ok   ", reinterpret_cast<const char*>(path.stem().u8string().c_str()), report.text.c_str());
     std::fflush(stdout);
   }
   std::printf("%d right, %d wrong\n", right, wrong);
