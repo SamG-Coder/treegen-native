@@ -1,7 +1,7 @@
 # TreeGen as a native library. It needs nothing but a C++ 23 compiler, and can be built on its own:
 #   cmake -S native/treegen -B native/build-treegen && cmake --build native/build-treegen --config Release
 cmake_minimum_required(VERSION 3.28)
-project(treegen VERSION 0.1.0 LANGUAGES CXX)
+project(treegen VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,7 +31,13 @@ if(MSVC)
   target_compile_options(treegen PRIVATE /W4)
 endif()
 
-option(TREEGEN_TESTS "Build the comparison with the JavaScript version" ON)
+option(TREEGEN_SAMPLES "Build the samples" ${PROJECT_IS_TOP_LEVEL})
+if(TREEGEN_SAMPLES)
+  add_executable(grow samples/grow.c)
+  target_link_libraries(grow PRIVATE treegen)
+endif()
+
+option(TREEGEN_TESTS "Build the comparison with the JavaScript version" ${PROJECT_IS_TOP_LEVEL})
 if(TREEGEN_TESTS)
   add_executable(test_treegen tests/test_treegen.cpp)
   target_link_libraries(test_treegen PRIVATE treegen_core)
