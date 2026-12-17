@@ -198,9 +198,11 @@ static const char* const rows[] = {
     "Cape Honeysuckle\theight=2.1\tspread=0.68\tbranches=18\tleafSize=0.385\tleaf='#335c23\ttips='#ff5315\tshape='bloom\tbloom='trumpets\tlift=0.7",
 };
 
-const Row& shrubs(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& shrubs(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

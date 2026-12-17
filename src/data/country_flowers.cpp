@@ -40,9 +40,11 @@ static const char* const rows[] = {
     "Gentianella hirculus\tform='chalice",
 };
 
-const Row& country_flowers(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& country_flowers(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

@@ -14,7 +14,7 @@ struct Recipe {
   std::string asset;  // "nature" or "rock", or empty for trees, shrubs, flowers, ferns, crops and grasses
   std::string detail = "balanced";  // or "closeup"
   double seed = 334;
-  double resolution = 512, bark_resolution = 0;  // texels along a side of its pictures
+  double resolution = 512, bark_resolution = 0;  // texels along a side of its pictures. Trees can do without: 0
   std::string height_mode;
   std::string habit, variant;
 
@@ -66,6 +66,10 @@ Recipe recipeOf(std::string_view species);
 // held within the limits of the species. Throws std::invalid_argument if a name or value makes no sense.
 void change(Recipe& recipe, std::string_view name, double value);
 void change(Recipe& recipe, std::string_view name, std::string_view value);
+
+// What a setting is right now. Nothing if there is none of that name, or if the species decides.
+std::optional<double> numberOf(const Recipe& recipe, std::string_view name);
+const std::string* textOf(const Recipe& recipe, std::string_view name);
 
 // The group of a plant among those that cover the ground: shrub, flower, fern, crop or grass. Empty for trees.
 std::string_view plantKind(std::string_view species);

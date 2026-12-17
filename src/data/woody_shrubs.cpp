@@ -18,9 +18,11 @@ static const char* const rows[] = {
     "Winterberry\theight=2.4\tspread=0.61\tbranches=15\tleafSize=0.276\tleaf='#37552a\ttips='#d91621\tshape='bloom\tbloom='berries\tlift=0.81\tforks=6\tstart=0.08\ttwist=0.34\tnodes=4\tberries=3\tbark='#61564a",
 };
 
-const Row& woody_shrubs(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& woody_shrubs(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

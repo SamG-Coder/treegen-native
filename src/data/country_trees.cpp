@@ -185,9 +185,11 @@ static const char* const rows[] = {
     "Tepa\tshape='lance",
 };
 
-const Row& country_trees(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& country_trees(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

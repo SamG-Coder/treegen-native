@@ -7,16 +7,24 @@
 //   node native/treegen/tools/golden.mjs maps:tree:40 "maps:tree:40:balanced"   only the pictures of trees or shrubs,
 //                                                              128 texels wide, as maps-<name> or far-<name>
 //
+//   node native/treegen/tools/golden.mjs shape:tree:40 "shape:tree:40:balanced"   only their shape, as shape-<name> or
+//                                                              farshape-<name>. Of large ones not all corners
+//
+//   node native/treegen/tools/golden.mjs mixed:tree:200        the shapes of trees or shrubs with settings at random
+//
 // Run it from the folder of the RPG. The files land in native/cache/golden. Pictures are 256 texels wide.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { createGrassTile, createTree, generateGroundMaps, generateMaps, groundSettings, presets } from 'threejs-tree-gen'
+import { createGrassTile, createTree, generateGroundMaps, generateMaps, groundSettings, presets, rules } from 'threejs-tree-gen'
 import { GROUND } from '../../../game/scene/ground.js'
 import { SPECIES } from '../../../game/scene/species.js'
 import { TURF } from '../../../game/scene/turf.js'
 
-const { plantKind } = await import('file:///D:/TreeGen/src/plants/catalog.js')
+const { plantKind, plantVariants } = await import('file:///D:/TreeGen/src/plants/catalog.js')
 const { props } = await import('file:///D:/TreeGen/src/nature/catalog.js')
 const { rockPresets } = await import('file:///D:/TreeGen/src/rocks/catalog.js')
+const { grow } = await import('file:///D:/TreeGen/src/grow.js')
+const { integers } = await import('file:///D:/TreeGen/src/designer.js')
+const { limits, options, plantLimits, random } = await import('file:///D:/TreeGen/src/rules.js')
 const OUT = 'native/cache/golden/'
 mkdirSync(OUT, { recursive: true })
 
@@ -72,6 +80,52 @@ function plant(name, recipe) {
   tree.dispose()
 }
 
+// Every so manieth corner and triangle, so that the shapes of all trees fit on a disk.
+function shape(name, recipe) {
+  const { wood, foliage } = grow(recipe)
+  const file = new Output()
+  file.text('shape')
+  file.text(settingsOf({ ...recipe, resolution: 0 }))
+  for (const geometry of [wood, foliage]) {
+    const { position, normal, uv, color } = geometry.attributes
+    const index = geometry.index?.array ?? []
+    const step = index.length ? 2 * Math.floor(position.count / 8000) + 1 : 1
+    const corners = index.length ? position.count : 0
+    const count = Math.ceil(corners / step), faces = Math.ceil(index.length / 3 / step)
+    file.words(corners, index.length, step)
+    for (const { array, itemSize } of [position, normal, color, uv])
+      file.bytes(Float32Array.from({ length: count * itemSize }, (_, i) => array[Math.floor(i / itemSize) * step * itemSize + (i % itemSize)]))
+    file.bytes(Uint32Array.from({ length: faces * 3 }, (_, i) => index[Math.floor(i / 3) * step * 3 + (i % 3)]))
+  }
+  file.save(name)
+}
+
+// A recipe that nobody would think of. The same number always gives the same one.
+function mixture(names, number) {
+  const rand = random(number * 7919 + 17)
+  const pick = (list) => list[Math.floor(rand() * list.length)]
+  const species = pick(names)
+  const usual = rules({ species })
+  const recipe = { species, seed: Math.floor(rand() * 9999), detail: rand() < 0.5 ? 'closeup' : 'balanced' }
+  const words = ['habit', 'barkType', 'leafForm', 'margin', 'venation', 'arrangement', 'terminalLeaf', 'organ', 'leafSource', 'barkSource', 'shape']
+  if (usual.variant) recipe.variant = pick(plantVariants.shrub)
+  if (rand() < 0.5) recipe.habit = pick(options.habit)
+  for (let i = 0; i < 2; i++) if (rand() < 0.4) (([key]) => (recipe[key] = pick(options[key])))([pick(words)])
+  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes/i.test(key))
+  for (let i = 0; i < 6; i++) {
+    const key = pick(numbers)
+    const [low, high] = plantLimits(species, key)
+    // Mostly not far from what is usual, or a tree gets millions of leaves.
+    const value = typeof usual[key] === 'number' && rand() < 0.8 ? usual[key] * (0.6 + 0.8 * rand()) : low + (high - low) * rand() ** 3
+    recipe[key] = Math.min(high, Math.max(low, integers.has(key) ? Math.round(value) : value))
+  }
+  if (rand() < 0.2) recipe.curveRes = 0.5 + rand()
+  if (rand() < 0.2) recipe.ringRes = 0.5 + rand()
+  // Whoever borrows leaves or bark does so before changing them.
+  const { leafSource, barkSource, ...others } = recipe
+  return { species, ...(barkSource && { barkSource }), ...(leafSource && { leafSource }), ...others }
+}
+
 function pictures(name, recipe) {
   const whole = { resolution: 128, ...recipe }
   const file = new Output()
@@ -108,13 +162,14 @@ for (const word of process.argv.slice(2)) {
     for (const [name, { recipe }] of Object.entries(SPECIES)) jobs.push([name, () => plant(name, recipe)])
     for (const [name, { recipe }] of Object.entries(TURF)) jobs.push(['turf-' + name, () => grass('turf-' + name, recipe)])
     for (const [name, recipe] of Object.entries(GROUND)) jobs.push(['soil-' + name, () => soil('soil-' + name, recipe)])
-  } else if (/^(kind|maps):/.test(word)) {
+  } else if (/^(kind|maps|shape|mixed):/.test(word)) {
     const [what, kind, count = 10, detail = 'closeup'] = word.split(':')
     const kindOf = (name) => (rockPresets[name] ? 'rock' : props[name] || presets[name]?.asset ? 'nature' : (plantKind[name] ?? 'tree'))
     const names = [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)].filter((name) => kindOf(name) === kind)
-    const prefix = detail === 'closeup' ? 'maps-' : 'far-'
-    for (const species of names.slice(0, count))
-      jobs.push(what === 'kind' ? [species, () => plant(species, { species })] : [prefix + species, () => pictures(prefix + species, { species, detail })])
+    const prefix = what === 'kind' ? '' : (detail === 'closeup' ? '' : 'far') + (what === 'shape' ? 'shape-' : detail === 'closeup' ? 'maps-' : '-')
+    const run = { kind: plant, maps: pictures, shape }[what]
+    if (what === 'mixed') for (let i = 0; i < count; i++) jobs.push([`mixed-${kind}-${i}`, () => shape(`mixed-${kind}-${i}`, mixture(names, i))])
+    else for (const species of names.slice(0, count)) jobs.push([prefix + species, () => run(prefix + species, { species, detail })])
   } else jobs.push([word, () => plant(word, { species: word })])
 }
 for (const [name, run] of jobs) {

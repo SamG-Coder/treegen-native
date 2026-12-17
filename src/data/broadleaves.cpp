@@ -88,9 +88,11 @@ static const char* const rows[] = {
     "Dwarf Birch\tcrown.lower=1.21\tcrown.upper=0.95\tcrown.fork=0.59\tcrown.tip=-0.18\tblade.petiole=0.095",
 };
 
-const Row& broadleaves(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& broadleaves(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

@@ -14,9 +14,11 @@ static const char* const rows[] = {
     "rock\tseed.low=0\tseed.high=999999\theight.low=0.005\theight.high=12\tlichen.low=0\tlichen.high=1\troughness.low=0.12\troughness.high=1\twidth.low=0.3\twidth.high=6\tdepth.low=0.3\tdepth.high=6\troundness.low=0\troundness.high=1\tfractures.low=0\tfractures.high=1\tlayers.low=0\tlayers.high=1\tpores.low=0\tpores.high=1\tgrain.low=0.3\tgrain.high=3\trelief.low=0\trelief.high=2",
 };
 
-const Row& limits(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& limits(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

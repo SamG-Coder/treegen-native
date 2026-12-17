@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <span>
 #include <stdexcept>
 
 #include "table.hpp"
@@ -169,6 +170,22 @@ std::string_view limitsOf(const Recipe& recipe) {
   return kind.empty() ? "tree" : kind;
 }
 
+// What comes along with leaves or bark that are borrowed from another species.
+constexpr std::string_view blade_settings[] = {
+    "leafWidth", "leafBend",   "leafRibs",    "leafTeeth", "leafLobes",  "lobeDepth",  "leafPairs", "pinnae",
+    "leafFingers", "needleBundle", "needleRise", "scaleRows", "leafForm", "margin",    "toothDepth", "asymmetry",
+    "apex",      "basalNotch", "splitTip",    "taper",     "venation",   "veinWidth",  "arrangement", "whorlSize",
+    "leafSpacing", "terminalLeaf", "leafCurl", "leafTwist", "leafFold",  "leafCup",    "leafAge",   "shape"};
+constexpr std::string_view bark_settings[] = {"barkType",   "bark",        "barkScale",  "ridges",     "roughness",
+                                              "grooveScale", "grooveDepth", "grainLean", "peelAmount", "peelLift",
+                                              "weathering", "lichen",      "scars",      "barkTransition", "twigSmooth", "youngBark"};
+
+void borrow(Recipe& recipe, std::string_view source, std::span<const std::string_view> settings) {
+  const Recipe donor = recipeOf(source.empty() || source == "native" ? std::string_view(recipe.species) : source);
+  for (const std::string_view name : settings)
+    std::visit([&](auto field) { recipe.*field = donor.*field; }, *fieldNamed(name));
+}
+
 [[noreturn]] void refuse(std::string_view name) { throw std::invalid_argument("This cannot be set like that: " + std::string(name)); }
 
 }  // namespace
@@ -190,6 +207,11 @@ void change(Recipe& recipe, std::string_view name, double value) {
     recipe.*(*flag) = value != 0;
     return;
   }
+  if (name == "resolution" || name == "barkResolution") {
+    const bool is_tree = recipe.asset.empty() && !isCard(recipe.species);
+    const bool is_power = value >= 128 && value <= 4096 && std::exp2(std::round(std::log2(value))) == value;
+    if (!is_power && !(is_tree && value == 0)) refuse(name);
+  }
   const Row& limits = tables::limits(limitsOf(recipe));
   if (std::ranges::find(whole, name) != std::end(whole)) value = std::floor(value + 0.5);
   const std::string low = std::string(name) + ".low", high = std::string(name) + ".high";
@@ -205,7 +227,26 @@ void change(Recipe& recipe, std::string_view name, std::string_view value) {
   if (!text || name == "species" || name == "asset") refuse(name);
   const bool is_colour = isColour(recipe.*(*text));
   if (is_colour != isColour(value)) refuse(name);
+  if (name == "leafSource") borrow(recipe, value, blade_settings);
+  if (name == "barkSource") borrow(recipe, value, bark_settings);
+  // Borrowed leaves keep the shape that they have.
+  if (name == "shape" && !recipe.leaf_source.empty() && recipe.leaf_source != "native") return;
   recipe.*(*text) = value;
+}
+
+std::optional<double> numberOf(const Recipe& recipe, std::string_view name) {
+  const Field* field = fieldNamed(name);
+  if (!field) return {};
+  if (const auto* plain = std::get_if<double Recipe::*>(field)) return recipe.*(*plain);
+  if (const auto* maybe = std::get_if<std::optional<double> Recipe::*>(field)) return recipe.*(*maybe);
+  if (const auto* flag = std::get_if<bool Recipe::*>(field)) return recipe.*(*flag);
+  return {};
+}
+
+const std::string* textOf(const Recipe& recipe, std::string_view name) {
+  const Field* field = fieldNamed(name);
+  const auto* text = field ? std::get_if<std::string Recipe::*>(field) : nullptr;
+  return text ? &(recipe.*(*text)) : nullptr;
 }
 
 std::string_view plantKind(std::string_view species) { return tables::plant_kind(species).text("value"); }

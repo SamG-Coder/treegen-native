@@ -38,9 +38,11 @@ static const char* const rows[] = {
     "Silver Tree Fern\tlow=-0.53\thigh=0.87\tarch=0.201\tstart=0.203\tpitch=0.03\tscatter=0.082\tstalk=0.103",
 };
 
-const Row& fronds(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& fronds(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

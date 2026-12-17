@@ -2,7 +2,7 @@
 //   test_treegen [folder] [name...]     all files of the folder unless names are given. The usual folder is
 //                                       native/cache/golden, see tools/golden.mjs
 //   test_treegen [folder] maps-*        those that start with maps-
-// The files that start with maps- or far- hold only the pictures of trees. `bark:` or `leaf:` before such a name
+// The files that start with shape- or farshape- hold only the shapes of trees, those with maps- or far- the pictures. `bark:` or `leaf:` before such a name
 // looks at that picture alone.
 // A number after each name says how far the two are apart. Only tiny differences are fine: both round sines in
 // their last digit in their own way.
@@ -89,6 +89,31 @@ void compare(Report& report, const Mesh& mesh, File& file) {
   if (wrong) report.add(true, "  %zu indices off\n", wrong);
 }
 
+// The same for a file that holds only some of the corners and triangles.
+void compareSome(Report& report, const Mesh& mesh, File& file) {
+  const uint32_t corners = file.next(), indices = file.next(), step = file.next();
+  const size_t count = (corners + step - 1) / step, faces = (indices / 3 + step - 1) / step;
+  const float *positions = file.take<float>(count * 3), *normals = file.take<float>(count * 3);
+  const float *colours = file.take<float>(count * 3), *uvs = file.take<float>(count * 2);
+  const uint32_t* index = file.take<uint32_t>(faces * 3);
+  if (mesh.corners() != corners || mesh.index.size() != indices) {
+    report.add(true, "  %zu corners and %zu indices instead of %u and %u\n", mesh.corners(), mesh.index.size(), corners, indices);
+    return;
+  }
+  const auto some = [&](const auto& list, size_t parts, size_t number) {
+    std::vector<float> chosen(number * parts);
+    for (size_t i = 0; i < chosen.size(); i++) chosen[i] = float(list[i / parts * step * parts + i % parts]);
+    return chosen;
+  };
+  compare(report, "positions", some(mesh.positions, 3, count), positions, 1e-4);
+  compare(report, "normals", some(mesh.normals, 3, count), normals, 1e-2);
+  compare(report, "colours", some(mesh.colours, 3, count), colours, 1e-3);
+  compare(report, "uvs", some(mesh.uvs, 2, count), uvs, 1e-5);
+  size_t wrong = 0;
+  for (size_t i = 0; i < faces * 3; i++) wrong += mesh.index[i / 3 * step * 3 + i % 3] != index[i];
+  if (wrong) report.add(true, "  %zu indices off\n", wrong);
+}
+
 void compare(Report& report, const char* what, const Picture& mine, File& file) {
   const uint32_t size = file.next(), levels = file.next();
   if (!size) return;
@@ -160,8 +185,8 @@ Report check(const std::filesystem::path& path, std::string_view only) {
     const Recipe p = weathered(readRecipe(settings));
     for (const std::string_view part : {"bark", "leaf"}) {
       if (!only.empty() && part != only) {
-        compare(report, Maps{}, file);  // moves on
-        report = {};
+        Report skipped;
+        compare(skipped, Maps{}, file);
         continue;
       }
       Canvas canvas{int(p.resolution)};
@@ -174,6 +199,14 @@ Report check(const std::filesystem::path& path, std::string_view only) {
       const size_t before = report.text.size();
       compare(report, finishMaps(std::move(canvas), part == "bark" ? Surface::bark : Surface::leaf, plantKind(p.species).empty()), file);
       if (report.text.size() == before) report.text.resize(before - part.size() - 3);
+    }
+  } else if (kind == "shape") {
+    Recipe recipe = readRecipe(settings);
+    recipe.resolution = 0;
+    const Plant tree = growTree(recipe);
+    for (int i = 0; i < 2; i++) {
+      report.add(false, i ? " leaves:\n" : " wood:\n");
+      compareSome(report, tree[size_t(i)].mesh, file);
     }
   } else if (kind == "plant") {
     const Plant plant = grow(readRecipe(settings));

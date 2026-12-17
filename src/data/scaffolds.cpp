@@ -73,9 +73,11 @@ static const char* const rows[] = {
     "Blackwood\tarms=5\theight=0.74\treach=0.43\tdrop=0.22\tbend=0.55\tfill=1",
 };
 
-const Row& scaffolds(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& scaffolds(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

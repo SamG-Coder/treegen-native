@@ -315,9 +315,11 @@ static const char* const rows[] = {
     "Red Hot Poker\theight=1.09\tspread=0.47\tleaf='#426336\ttips='#ff4012\tform='torch\tcount=112\tsize=0.068\tcore='#ffda3d",
 };
 
-const Row& cover(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& cover(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

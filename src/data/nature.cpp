@@ -344,9 +344,11 @@ static const char* const rows[] = {
     "Sesuvium edmonstonei\tid=1438\tname='Sesuvium edmonstonei\tlatin='Sesuvium edmonstonei\ttype='Succulent\tkind='succulent\tregion='south-america ecuador\thabitat='coastal lava flats\ttraits='red succulent mat\tform='edmonstonei\theight=0.116\tleaf='#789473\ttips='#b74232\tcount=28\twidth=0.033\tseed=697534",
 };
 
-const Row& nature(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& nature(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

@@ -1543,9 +1543,12 @@ static const char* const rows[] = {
     "Alpine Scree\tspecies='Alpine Scree\tasset='rock\tseed=56976\tpattern='slate\tvariant='natural\tmatrix='#5e6062\tmineral='#b9ac9d\theight=0.63\twidth=4.7\tdepth=3.8\troundness=0.13\tfractures=0.77\tlayers=0.63\tpores=0.06\troughness=0.88\tlichen=0.09\tgrain=1\trelief=1\tdetail='balanced\tresolution=1024",
 };
 
-const Row& recipes(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& recipes(std::string_view name) { return whole()[name]; }
+const std::vector<std::string_view>& species() { return whole().names(); }
 
 }  // namespace treegen::tables

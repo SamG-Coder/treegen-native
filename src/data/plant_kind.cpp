@@ -507,9 +507,11 @@ static const char* const rows[] = {
     "Fragrant White Water Lily\tvalue='flower",
 };
 
-const Row& plant_kind(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& plant_kind(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

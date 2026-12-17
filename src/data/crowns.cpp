@@ -551,9 +551,11 @@ static const char* const rows[] = {
     "Rubber Tree\tstem=0.88\twidths.0=0.72\twidths.1=1\twidths.2=0.95\twidths.3=0.73\twidths.4=0.28\twidths.length=5\tarch=0.025\tforkLift=0.69",
 };
 
-const Row& crowns(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& crowns(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

@@ -889,9 +889,11 @@ static const char* const rows[] = {
     "Quiver Tree\twidth=0.141",
 };
 
-const Row& leaf_profiles(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& leaf_profiles(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

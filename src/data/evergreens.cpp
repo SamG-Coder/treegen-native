@@ -29,9 +29,11 @@ static const char* const rows[] = {
     "Outeniqua Yellowwood\tbarkType='plate",
 };
 
-const Row& evergreens(std::string_view name) {
+static const Table& whole() {
   static const Table table(rows);
-  return table[name];
+  return table;
 }
+
+const Row& evergreens(std::string_view name) { return whole()[name]; }
 
 }  // namespace treegen::tables

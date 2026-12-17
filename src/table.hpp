@@ -51,6 +51,7 @@ class Table {
 namespace tables {
 
 const Row& recipes(std::string_view species);
+const std::vector<std::string_view>& species();  // their names. The first one is `woody`, which is none
 const Row& limits(std::string_view kind);      // tree, shrub, flower, fern, crop, grass, nature or rock
 const Row& nature(std::string_view species);   // `nature` in nature/catalog.js
 const Row& shrubs(std::string_view species);   // `shrubs` in plants/catalog.js
