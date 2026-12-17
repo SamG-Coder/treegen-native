@@ -222,8 +222,11 @@ void Canopy::model(size_t leaf) {
   const uint32_t before = models_.triangles;
   if (card.is_organ) {
     growBloom(brush_, organ_recipe_, card);
+  } else if (native_ && native_->leaflets) {
+    addCompoundLeaf(brush_, *native_, card.base, card.dir, card.side, card.length, card.green, card.tint);
   } else if (native_) {
-    modelNativeLeaf(models_, brush_, *native_, card);
+    addFoldedLeaf(models_, card.base, card.dir, card.side, card.length, card.width, card.tint, card.tile);
+    brush_.tube(card.base, card.base + card.dir * (card.length * native_->petiole), card.length * 0.009, card.length * 0.006, card.green, 5);
   } else if (profile_.conifer()) {
     meshConifer(brush_, shoot(card.tile), {card.base, card.dir, card.side, card.axis, card.length, card.green});
   } else if (profile_.pairs.value_or(0) || profile_.scales) {
