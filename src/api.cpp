@@ -9,6 +9,7 @@
 #include "bands.hpp"
 #include "plant.hpp"
 #include "table.hpp"
+#include "trees/pictures.hpp"
 #include "trees/skeleton.hpp"
 
 using namespace treegen;
@@ -251,6 +252,20 @@ tg_result tg_skeleton_grow(tg_skeleton* skeleton, const tg_recipe* recipe, tg_sk
                 .sprays = s.sprays.data(),
                 .leaves = s.leaves.data(),
                 .foliage = s.foliage});
+  });
+}
+
+tg_result tg_paint_tree(const tg_recipe* recipe, tg_plant** out) {
+  return guard([&] {
+    need(recipe, out);
+    const Recipe& from = recipe->recipe;
+    if (!from.asset.empty() || isCard(from.species) || !from.resolution) throw std::invalid_argument("Only trees and shrubs have pictures of bark and leaves");
+    TreeMaps maps = paintTree(from);
+    Plant plant(2);
+    plant[0].maps = std::move(maps.bark);
+    plant[1].maps = std::move(maps.leaves);
+    plant[1].is_leaf = true;
+    *out = new tg_plant(std::move(plant));
   });
 }
 

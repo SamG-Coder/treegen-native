@@ -312,6 +312,14 @@ void Foliage::describe(tg_foliage& f) const {
   flag(is_flowering, TG_FOLIAGE_BLOOM);
   flag(has_outer_flowers, TG_FOLIAGE_OUTER_BLOOM);
   flag(p.shape == "magnolia", TG_FOLIAGE_MAGNOLIA);
+  flag(has_own_organ_, TG_FOLIAGE_OWN_ORGANS);
+  flag(p.organ == "cone", TG_FOLIAGE_CONES);
+  flag(is_gum_blossom_, TG_FOLIAGE_GUM_BLOSSOM);
+  flag(!is_gum_blossom_ && p.organ != "flower", TG_FOLIAGE_HANGING_ORGANS);
+  f.organ_random = Random(p.seed + 4127).state();
+  f.organ_density = float(p.organ_density);
+  f.organ_size = float(p.organ_size);
+  f.youth = profile.juvenile ? float(profile.youth.value_or(0)) : 0;
   const int along = f.group == 1 ? 1 : 0;
   f.draws = uint32_t(along + (has_bank_ ? 4 : conifer ? 3 + along : 3 + along + is_gum_) + 3 + is_flowering + has_outer_flowers);
   f.tiles = is_mixed || has_plumes || is_axillary_ || kind_.has_canes || p.organ == "none" || has_own_organ_ ? 2 : 4;
@@ -360,6 +368,7 @@ void Foliage::note(const Limb& line, const Bank& bank, const V3& cluster, int co
   }
   s.sprays.push_back(spray);
   random.skip(uint64_t(count) * s.foliage.draws);
+  if (has_own_organ_) organ_random_.skip(uint64_t(count));
   leaves += count;
 }
 
@@ -387,7 +396,8 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
   const double local_tint = tint * (1 + j() * (conifer ? 0.09 : 0.21));
   // The needles of some pines stand in tufts at the ends of bare shoots.
   const double first = std::max(start, profile.tipSpray ? 0.68 : has_bank_ && profile.pine ? 0.24 : is_gum_ ? 0.18 : 0.045);
-  if (skeleton_) return note(line, bank, cluster, count, phase, first, local_tint);
+  // Flowers between the leaves depend on them, so these leaves are placed here.
+  if (skeleton_ && !is_axillary_) return note(line, bank, cluster, count, phase, first, local_tint);
   const double usual_length = leafLength();
   for (int i = 0; i < count; i++) {
     const double along = group == 1 ? i + random() : (i / group + 0.5) * count / std::ceil(double(count) / group);

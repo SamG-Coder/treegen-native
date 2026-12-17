@@ -164,7 +164,7 @@ typedef struct tg_limb {
 /* Leaves along a shoot. */
 typedef struct tg_spray {
   uint32_t first_point, point_count; /* of the shoot */
-  uint32_t leaf_count, first_leaf;   /* how many, and how many other sprays had before */
+  uint32_t leaf_count, first_leaf;   /* how many, and the number of the first: `tile` follows from it */
   uint32_t random;                   /* the state of the stream before the first leaf */
   float start;                       /* leaves stand from this share of the shoot on */
   float phase;                       /* angle of the first leaf */
@@ -195,7 +195,11 @@ enum {
   TG_FOLIAGE_ORGANS = 64,     /* the colours of the picture are used as they are */
   TG_FOLIAGE_BLOOM = 128,     /* some of the leaves are flowers */
   TG_FOLIAGE_OUTER_BLOOM = 256, /* flowers sit on the outer shoots */
-  TG_FOLIAGE_MAGNOLIA = 512
+  TG_FOLIAGE_MAGNOLIA = 512,
+  TG_FOLIAGE_OWN_ORGANS = 1024, /* flowers, cones or fruit take the place of some leaves */
+  TG_FOLIAGE_CONES = 2048,
+  TG_FOLIAGE_GUM_BLOSSOM = 4096, /* they gather at the ends of shoots and face up */
+  TG_FOLIAGE_HANGING_ORGANS = 8192
 };
 
 /* What all sprays of a tree have in common. */
@@ -211,6 +215,9 @@ typedef struct tg_foliage {
   float hang, bloom;
   float leaf[3], reach;       /* linear colour, and how far a leaf gets away from its shoot */
   float tip[3], height;
+  uint32_t organ_random;      /* the state of a second stream, which gives one number to each leaf of the tree */
+  float organ_density, organ_size;
+  float youth;                /* young leaves hang and are larger */
   float box_min[3], pad0;
   float box_max[3], pad1;
 } tg_foliage;
@@ -232,6 +239,9 @@ TG_API void tg_skeleton_destroy(tg_skeleton* skeleton);
 /* Grows a tree or shrub. The same skeleton can be used for one tree after the other, so that no memory has to be asked
  * for. What `data` points to lives until then. */
 TG_API tg_result tg_skeleton_grow(tg_skeleton* skeleton, const tg_recipe* recipe, tg_skeleton_data* data);
+/* Only the pictures of a tree or shrub, as a plant with two parts without vertices: bark, then leaves. Trees of one
+ * species can share them. */
+TG_API tg_result tg_paint_tree(const tg_recipe* recipe, tg_plant** out);
 
 /* --- Ground ------------------------------------------------------------------------------------- */
 

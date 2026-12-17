@@ -220,6 +220,7 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
     }
   }
   if (skeleton_) {
+    if (is_trunk) points = resample(points, kind.bush ? 8 : segments * 2);
     Limb limb{std::move(points), limbs_++};
     if (is_trunk) trunk_.path = limb.points;
     note(limb, radius, level, end_ratio, phase);
