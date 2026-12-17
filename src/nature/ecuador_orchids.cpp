@@ -30,7 +30,8 @@ double lengthOf(const Orchid& f, Part part) {
 
 double widthOf(const Orchid& f, Part part) {
   const bool is_petal = part == Part::petal;
-  if (part == Part::lip) return f.is_round ? 0.806 : f.is_fringed ? 0.613 : f.is_star ? 0.211 : f.is_spider ? 0.313 : 0.43;
+  if (part == Part::lip)
+    return f.is_round ? 0.806 : f.is_fringed ? 0.613 : f.is_star ? 0.211 : f.is_spider ? 0.313 : 0.43;
   if (f.is_spider || f.is_star) return 0.098;
   if (f.is_tailed) return 0.672;
   if (f.is_large && !is_petal) return 0.526;
@@ -55,7 +56,8 @@ Colour patternOf(const Orchid& f, Part part, double t, double x, const Colour& c
     return c.lerp(gold, 0.036 + 0.596 * pow(1 - t, 3) + 0.243 * pow(max(0.0, cos(x * 25 + t * 5)), 5));
   if (f.is_spider || f.is_hooked)
     return c.lerp(maroon, (t < 0.57 || is_lip) && sin(t * 30 + x * 5) * sin(x * 10 - t * 7) > 0.5 ? 0.918 : 0);
-  if (is_lip && f.is_ruffled) return c.lerp(ivory, abs(x) > 0.85 ? 0.88 : t < 0.24 ? 0.696 : 0.13 + 0.161 * sin(x * 15));
+  if (is_lip && f.is_ruffled)
+    return c.lerp(ivory, abs(x) > 0.85 ? 0.88 : t < 0.24 ? 0.696 : 0.13 + 0.161 * sin(x * 15));
   if (f.is_round || f.is_large) return c.lerp(ivory, 0.713 * square(1 - t));
   return f.is_ribbon && part == Part::petal ? c.lerp(maroon, 0.672 * t) : c;
 }
@@ -64,7 +66,8 @@ Colour patternOf(const Orchid& f, Part part, double t, double x, const Colour& c
 // its supporting stalk.
 void addOrchid(Brush& b, const V3& at, double a, double r) {
   const Orchid f{b.form};
-  const V3 axis = polar(a, 1, f.is_tailed ? -0.137 : 0.249).normalized(), right = polar(a + PI / 2), vertical = right.cross(axis);
+  const V3 axis = polar(a, 1, f.is_tailed ? -0.137 : 0.249).normalized(), right = polar(a + PI / 2),
+           vertical = right.cross(axis);
   const auto around = [&](double angle) { return vertical * cos(angle) + right * sin(angle); };
   const double side = f.is_round ? 1.04 : 1.423, angles[] = {0, -2.346, 2.346, -side, side, PI};
   constexpr Part parts[] = {Part::dorsal, Part::sepal, Part::sepal, Part::petal, Part::petal, Part::lip};
@@ -97,8 +100,9 @@ void addOrchid(Brush& b, const V3& at, double a, double r) {
   }
   const int threads = f.is_star ? 2 : f.is_fringed ? 32 : 0;
   for (int i = 0; i < threads; i++)
-    b.blade(at + axis * (0.334 * r) + vertical * (-0.54 * r), around(f.is_star ? (i ? -2.39 : 2.39) : i * 2 * PI / threads),
-            (f.is_star ? 0.548 : 0.872) * r, 0.184 * r, r * (f.is_star ? 0.107 : 0.021), f.is_star ? ivory : b.accent,
+    b.blade(at + axis * (0.334 * r) + vertical * (-0.54 * r),
+            around(f.is_star ? (i ? -2.39 : 2.39) : i * 2 * PI / threads), (f.is_star ? 0.548 : 0.872) * r, 0.184 * r,
+            r * (f.is_star ? 0.107 : 0.021), f.is_star ? ivory : b.accent,
             {.rows = 4, .cols = 2, .curve = 0.093 * r, .axis = axis});
   const V3 column = at + axis * (0.312 * r);
   b.stem(at, column, 0.107 * r, 0.087 * r, ivory);
@@ -144,10 +148,14 @@ void orchids(Brush& b) {
     V3 at = polar(a, 0.078 * b.rng());
     if (has_bulbs) {
       const V3 end = polar(a, 0.133, f == "maxima" ? 0.294 : 0.165);
-      b.bead(at.lerp(end, 0.5), b.width * 0.659, at.distanceTo(end) * 0.534, b.base * 1.24, {.axis = (end - at).normalized()});
+      b.bead(at.lerp(end, 0.5), b.width * 0.659, at.distanceTo(end) * 0.534, b.base * 1.24,
+             {.axis = (end - at).normalized()});
       at = end;
     }
-    b.blade(at, a, (is_falling ? 0.614 : 0.462) * (0.978 - t * 0.552), (0.036 + 0.436 * t) * (hangs ? 1.27 : is_falling ? 0.541 : 1),
+    b.blade(at, a, (is_falling ? 0.614 : 0.462) * (0.978 - t * 0.552),
+            (0.036 + 0.436 * t) * (hangs        ? 1.27
+                                   : is_falling ? 0.541
+                                                : 1),
             b.width, b.base,
             {.rows = 14, .cols = 8, .arch = is_falling ? 0.163 : 0.097, .twist = 0.312 * b.random(), .power = 0.549,
              .flare = has_bulbs ? 0.37 : -0.28, .ripple = has_bulbs ? 0.082 : 0.029});

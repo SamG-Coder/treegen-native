@@ -51,7 +51,8 @@ void addClover(Brush& b, int i, const V3& top, double a) {
   for (int k = 0; k < 31; k++) {
     const double y = k / 16.0 - 1;
     const V3 d = polar(k * golden, sqrt(1 - y * y), y);
-    b.bead(tip + d * 0.07, 0.023, 0.044, b.accent.lerp(Colour("#ca8195"), b.rng() * 0.45), {.axis = d, .rows = 3, .cols = 5});
+    b.bead(tip + d * 0.07, 0.023, 0.044, b.accent.lerp(Colour("#ca8195"), b.rng() * 0.45),
+           {.axis = d, .rows = 3, .cols = 5});
   }
 }
 
@@ -250,8 +251,9 @@ void addHedgeBody(Brush& b) {
     const V3 centre{b.width * (2.0 * k / (b.count - 1) - 1) * 0.79, 0.49, 0};
     b.patch(14, 28, 1, [&](double u, double t) -> Brush::Dot {
       const double r = square(sin(PI * t));
-      return {centre + V3{0.269 * r * square(cos(tau * u)), -0.475 * square(cos(PI * t)), 0.326 * r * square(sin(tau * u))},
-              b.base * (0.59 + 0.34 * t)};
+      return {
+          centre + V3{0.269 * r * square(cos(tau * u)), -0.475 * square(cos(PI * t)), 0.326 * r * square(sin(tau * u))},
+          b.base * (0.59 + 0.34 * t)};
     }, true);
   }
 }

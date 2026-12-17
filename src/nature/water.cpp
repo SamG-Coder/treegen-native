@@ -10,7 +10,8 @@ namespace {
 // Round leaves on the water, or above it for the lotus, and one flower.
 void lilies(Brush& b) {
   const std::string_view f = b.form;
-  const bool is_star = f == "nouchali", is_white = f == "whiteLotus", is_duckweed = f == "duckweed", floats = f != "lotus";
+  const bool is_star = f == "nouchali", is_white = f == "whiteLotus", is_duckweed = f == "duckweed",
+             floats = f != "lotus";
   const double w = b.width;
   const bool is_round = is_duckweed || !floats;  // without a slit
   for (int i = 0; i < b.count; i++) {
@@ -23,7 +24,8 @@ void lilies(Brush& b) {
             [&](double u, double t) -> Brush::Dot {
               const double theta = (is_round ? tau : tau - 0.365) * u + a;
               const double wave = 1 + 0.033 * sin(8 * theta) + (is_white ? 0.033 * sin(19 * theta) : 0);
-              const double rise = (floats ? 0.073 : 0.34) * t * t + (0.03 * sin(7 * theta) + 0.023 * sin(theta * 3)) * t;
+              const double rise =
+                  (floats ? 0.073 : 0.34) * t * t + (0.03 * sin(7 * theta) + 0.023 * sin(theta * 3)) * t;
               return {centre + polar(theta) * (r * (0.006 + 0.994 * t) * wave) + upward * (r * rise),
                       c * (0.87 + 0.23 * t + 0.09 * cos(18 * (theta - a)))};
             }, is_round);
@@ -38,7 +40,8 @@ void lilies(Brush& b) {
 
 // Every blade of wrack forks in two.
 void addWrackFork(Brush& b, const V3& at, double dir, double h, int forks) {
-  const V3 end = b.blade(at, dir, h * 0.51, h, b.width, b.base, {.twist = b.random() * 0.62, .power = 0.27, .ripple = 0.19});
+  const V3 end =
+      b.blade(at, dir, h * 0.51, h, b.width, b.base, {.twist = b.random() * 0.62, .power = 0.27, .ripple = 0.19});
   for (const int sign : {-1, 1})
     if (forks) addWrackFork(b, end, dir + sign * 0.88, h * 0.81, forks - 1);
   for (const int sign : {-1, 1})
@@ -55,7 +58,8 @@ void addHyacinth(Brush& b, int i, double a) {
   const V3 top = polar(a, 0.13, 0.98);
   b.stem({}, top, 0.017, 0.009, b.base);
   for (int k = 0; k < 13; k++)
-    b.bloom(top + upward * (-k * 0.026), 0.086, b.accent, 6, 1, 0.35, {.axis = polar(k * golden, 0.8, 0.6), .is_small = true});
+    b.bloom(top + upward * (-k * 0.026), 0.086, b.accent, 6, 1, 0.35,
+            {.axis = polar(k * golden, 0.8, 0.6), .is_small = true});
 }
 
 void water(Brush& b) {
@@ -168,7 +172,8 @@ void carnivores(Brush& b) {
       addPitcher(b, i, a, l);
       continue;
     }
-    const V3 tip = b.blade({}, a, l, l * (0.39 + 0.63 * b.random()), b.width * 0.87, b.base, {.arch = 0.14, .fold = 0.24});
+    const V3 tip =
+        b.blade({}, a, l, l * (0.39 + 0.63 * b.random()), b.width * 0.87, b.base, {.arch = 0.14, .fold = 0.24});
     if (b.form == "sundew") addSundewPad(b, tip);
     else addTrap(b, tip, a);
   }

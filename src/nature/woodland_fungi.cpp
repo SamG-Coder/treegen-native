@@ -16,7 +16,8 @@ void addCup(Brush& b, const V3& root, double a, double r, double h, bool is_nest
     const double theta = tau * u, k = 1 - abs(2 * t - 1);
     const bool is_outside = t < 0.5;
     const double ripple = is_nest ? 0.039 * cos(19 * theta) : 0.081 * cos(5 * theta + a) + 0.044 * sin(11 * theta - a);
-    const double span = r * (0.006 + pow(k, 0.42) * (0.92 + 0.08 * k + ripple) * (is_outside ? 1 : 1 - wall * pow(1 - k, 0.3)));
+    const double span =
+        r * (0.006 + pow(k, 0.42) * (0.92 + 0.08 * k + ripple) * (is_outside ? 1 : 1 - wall * pow(1 - k, 0.3)));
     const double y = h * (0.69 * pow(k, is_nest ? 1 : 1.63) + (is_outside ? 0 : 0.14 * (1 - k)) + 0.13 * ripple);
     const Colour edge = (is_outside ? b.base : b.accent).lerp(Colour("#f4d4ad"), pow(k, 15) * 0.73);
     return {at + polar(theta) * span + upward * (y + 0.072 * span * cos(a + theta)),
@@ -55,10 +56,11 @@ void addEarthstar(Brush& b, int i, const V3& root, double a, double r) {
              .paint = [&](double, double x, const Colour& c) { return c.lerp(b.accent, 0.56 * pow(x, 4)); }});
   b.bead(middle + upward * (r * 0.925), r, r * 0.898, b.accent,
          {.rows = b.close ? 21 : 14, .cols = b.close ? 28 : 18, .shape = [](double z, double) { return 1 - 0.16 * z; },
-          .paint = [](double t, double x, const Colour& c, const V3&) { return c * (0.71 + 0.32 * t + 0.064 * cos(x * 8)); }});
+          .paint = [](double t, double x, const Colour& c,
+                      const V3&) { return c * (0.71 + 0.32 * t + 0.064 * cos(x * 8)); }});
   const V3 top = middle + upward * (r * 1.77);
-  b.sweep([&](double t) { return top + upward * (r * t * 0.34); }, [&](double t) { return r * (0.374 - 0.213 * t); }, b.base,
-          {.rows = 6, .cols = 19, .tile = 3});
+  b.sweep([&](double t) { return top + upward * (r * t * 0.34); }, [&](double t) { return r * (0.374 - 0.213 * t); },
+          b.base, {.rows = 6, .cols = 19, .tile = 3});
   b.bead(top + upward * (r * 0.345), r * 0.142, r * 0.025, Colour("#382b23"));
 }
 
@@ -81,7 +83,8 @@ void addWavyCap(Brush& b, int i, const V3& at, double r) {
   b.patch(b.close ? 24 : 16, b.close ? 72 : 36, 3, [&](double u, double t) -> Brush::Dot {
     const double d = u * tau, k = 1 - abs(2 * t - 1), rim = 0.097 * cos(d * 5 + i) + 0.049 * sin(d * 11);
     const double gills = t > 0.5 ? 0.054 * sin(d * 17) : 0;
-    return {at + polar(d) * (r * (0.008 + k * (1 + rim))) + upward * (r * (0.34 * k + 0.23 * sin(t * tau) + k * rim + gills)),
+    return {at + polar(d) * (r * (0.008 + k * (1 + rim))) +
+                upward * (r * (0.34 * k + 0.23 * sin(t * tau) + k * rim + gills)),
             (t < 0.5 ? b.accent : b.base) * (0.91 + 0.32 * k + gills * 4)};
   }, true);
 }
@@ -120,6 +123,8 @@ void woodlandFungi(Brush& b) {
 
 }  // namespace
 
-Form woodlandFungusForm(const Row& nature) { return nature.is("collection", "woodlandFungi") ? woodlandFungi : nullptr; }
+Form woodlandFungusForm(const Row& nature) {
+  return nature.is("collection", "woodlandFungi") ? woodlandFungi : nullptr;
+}
 
 }  // namespace treegen

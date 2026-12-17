@@ -15,7 +15,8 @@ const Colour ivory("#fffbea"), pollen("#f6b82e");
 void addStar(Brush& b, const V3& at, double a, double r, double spur) {
   const bool is_erect = b.form == "eburneum", is_warm = b.form == "viguieri", is_small = b.form == "citrata";
   const bool is_broad = b.form == "magdalenae";
-  const V3 axis = polar(a, 1, is_small ? -0.23 : 0.171).normalized(), side = polar(a + PI / 2), vertical = side.cross(axis);
+  const V3 axis = polar(a, 1, is_small ? -0.23 : 0.171).normalized(), side = polar(a + PI / 2),
+           vertical = side.cross(axis);
   constexpr double angles[] = {0, -2.39, 2.39, -1.24, 1.24, PI};
   for (int i = 0; i < 6; i++) {
     const bool is_lip = i == 5, is_petal = i > 2 && !is_lip;
@@ -30,26 +31,38 @@ void addStar(Brush& b, const V3& at, double a, double r, double spur) {
     LeafStyle petal{.tile = 2, .arch = r * (is_lip ? -0.13 : 0.11), .fold = is_lip ? 0.514 : 0.157,
                     .twist = is_lip ? 0 : 0.191 * sin(angle), .power = is_lip || is_small ? 0.582 : 1.16,
                     .flare = is_lip ? 0.71 : is_small ? 0.37 : -0.31, .axis = axis};
-    if (is_lip) petal.paint = [&](double t, double, const Colour& c) { return c.lerp(is_warm ? b.accent : pollen, pow(1 - t, 5)); };
-    b.blade(at, vertical * cos(angle) + side * sin(angle), r * span, r * (is_lip ? 0.483 : is_petal ? 0.124 : -0.121), r * wide,
-            is_lip ? ivory : b.accent, petal);
+    if (is_lip)
+      petal.paint = [&](double t, double, const Colour& c) {
+        return c.lerp(is_warm ? b.accent : pollen, pow(1 - t, 5));
+      };
+    b.blade(at, vertical * cos(angle) + side * sin(angle), r * span,
+            r * (is_lip     ? 0.483
+                 : is_petal ? 0.124
+                            : -0.121),
+            r * wide, is_lip ? ivory : b.accent, petal);
   }
   b.bead(at + axis * (0.143 * r), 0.107 * r, 0.179 * r, ivory, {.axis = axis, .rows = 6, .cols = 8});
-  b.sweep([&](double t) {
-    return at + axis * (-r * 0.521 * sin(PI * t)) + side * (spur * 0.139 * sin(5.92 * t)) + upward * (-spur * pow(t, 1.28));
-  }, [&](double t) { return r * (0.063 - 0.041 * t); }, b.accent.lerp(ivory, 0.61), {.rows = 16, .cols = 5, .tile = 2});
+  b.sweep(
+      [&](double t) {
+        return at + axis * (-r * 0.521 * sin(PI * t)) + side * (spur * 0.139 * sin(5.92 * t)) +
+               upward * (-spur * pow(t, 1.28));
+      },
+      [&](double t) { return r * (0.063 - 0.041 * t); }, b.accent.lerp(ivory, 0.61),
+      {.rows = 16, .cols = 5, .tile = 2});
 }
 
 void starOrchids(Brush& b) {
   const std::string_view f = b.form;
-  const bool is_tiny = f == "citrata", is_chain = is_tiny || f == "fastuosa" || f == "articulata", is_fan = f == "leonis";
+  const bool is_tiny = f == "citrata", is_chain = is_tiny || f == "fastuosa" || f == "articulata",
+             is_fan = f == "leonis";
   const bool is_erect = f == "eburneum", is_low = f == "magdalenae";
   const int leaves = is_fan ? 7 : is_chain ? 6 : is_erect ? 15 : 11;
   const V3 top = upward * (is_chain ? 0.101 : is_fan || is_low ? 0.22 : 0.556);
   b.stem({}, top, 0.031, 0.023, b.base);
   for (int i = 0; i < leaves; i++) {
     const double q = double(i) / leaves;
-    const double dir = b.phase + i % 2 * PI + 0.265 * b.random() + 0.24 * sin(i * 0.7) + (is_erect || f == "articulata" ? 1.09 : 0);
+    const double dir =
+        b.phase + i % 2 * PI + 0.265 * b.random() + 0.24 * sin(i * 0.7) + (is_erect || f == "articulata" ? 1.09 : 0);
     const double length = (is_chain ? 0.381 : is_fan ? 0.424 : 0.562) * (1 - 0.48 * q * q + 0.11 * b.random());
     b.blade(top * (0.126 + 0.874 * q), dir, length, length * (q * (is_fan ? 1.67 : 1.14) - (is_chain ? 0.437 : 0.235)),
             length * (is_chain ? 0.302 : is_fan ? 0.231 : 0.142), b.base,
@@ -90,11 +103,13 @@ void polkaDots(Brush& b) {
     for (int j = 0; j < 6; j++) {
       const double length = b.width * (1 + 0.18 * b.random());
       for (const double side : {0.0, PI})
-        b.blade(end * (0.143 + 0.17 * j), a + side + j * PI / 2, length, length * (0.11 + 0.12 * j), length * 0.318, b.base,
+        b.blade(end * (0.143 + 0.17 * j), a + side + j * PI / 2, length, length * (0.11 + 0.12 * j), length * 0.318,
+                b.base,
                 {.rows = 19, .cols = 20, .arch = 0.048, .twist = 0.37 * b.random(),
                  .paint = [&](double t, double x, const Colour& c) {
                    if (abs(x) < 0.065) return c;
-                   const double spot = cos(t * 33 + 5 * x + sin(x * 13)) * sin(x * 14 + t * 12) + 0.32 * sin(x * 17 + t * 7);
+                   const double spot =
+                       cos(t * 33 + 5 * x + sin(x * 13)) * sin(x * 14 + t * 12) + 0.32 * sin(x * 17 + t * 7);
                    return c.lerp(b.accent, spot > 0.225 ? 0.93 : 0.06);
                  }});
     }
@@ -110,7 +125,8 @@ void crownOfThorns(Brush& b) {
   for (int i = 0; i < stems; i++) {
     const double a = b.phase + i * golden, share = double(i) / stems;
     const auto path = [&](double t) {
-      return polar(a, share * (is_spiny ? 0.558 : 0.423) * t + 0.038 * sin(t * 5.64), t * (0.826 - 0.29 * share + 0.061 * sin(i * 11)));
+      return polar(a, share * (is_spiny ? 0.558 : 0.423) * t + 0.038 * sin(t * 5.64),
+                   t * (0.826 - 0.29 * share + 0.061 * sin(i * 11)));
     };
     const double r = is_jewel ? 0.053 : is_pink ? 0.031 : is_spiny ? 0.021 : 0.013;
     SweepStyle skin{.rows = 21, .cols = 10};
@@ -133,13 +149,18 @@ void crownOfThorns(Brush& b) {
       const double length = b.width * (1 + 0.14 * b.random() - 0.33 * pow(t, 4));
       const V3 at = root + polar(dir, length * 0.239, length * (0.51 * t - 0.16));
       b.stem(root, at, 0.006, 0.004, is_jewel ? wood : b.base);
-      LeafStyle leaf{.rows = is_jewel ? 22 : 10, .cols = is_jewel ? 12 : 6, .arch = 0.172 * length, .power = 0.677, .flare = 0.589};
+      LeafStyle leaf{.rows = is_jewel ? 22 : 10, .cols = is_jewel ? 12 : 6, .arch = 0.172 * length, .power = 0.677,
+                     .flare = 0.589};
       if (is_jewel)
         leaf.paint = [&](double s, double x, const Colour& c) {
           const bool is_vein = abs(x) < 0.068 || cos((s - abs(x) * 0.186) * PI * 16) > 0.86;
           return is_vein ? c.lerp(b.accent, 0.776 - 0.5 * abs(x)) : c;
         };
-      b.blade(at, dir, length, length * (t * 1.318 - 0.517), length * (is_jewel ? 0.184 : is_pink ? 0.162 : 0.296), b.base, leaf);
+      b.blade(at, dir, length, length * (t * 1.318 - 0.517),
+              length * (is_jewel  ? 0.184
+                        : is_pink ? 0.162
+                                  : 0.296),
+              b.base, leaf);
     }
     for (int j = 0; !is_jewel && j < (is_pink ? 12 : 5); j++) {
       const double dir = a + golden * j, reach = 0.065 + 0.036 * b.random();
@@ -147,7 +168,8 @@ void crownOfThorns(Brush& b) {
       b.stem(from, end, 0.005, 0.004, b.base);
       const V3 axis = polar(dir, 0.69, 0.738).normalized();
       for (const int sign : {-1, 1})
-        b.bead(end + polar(dir + PI * 0.5) * (sign * 0.024), 0.035, 0.006, b.accent, {.axis = axis, .rows = 4, .cols = 10, .tile = 2});
+        b.bead(end + polar(dir + PI * 0.5) * (sign * 0.024), 0.035, 0.006, b.accent,
+               {.axis = axis, .rows = 4, .cols = 10, .tile = 2});
       b.bead(end + axis * 0.006, 0.012, 0.012, pollen, {.rows = 4, .cols = 6});
     }
   }

@@ -50,7 +50,8 @@ void addPad(Brush& b, const V3& at, double a, double tilt, double size, int dept
       addPad(b, foot, facing, lean, size * 0.79, depth - 1);
     }
   } else if (is_woody) {
-    if (b.rng() < 0.38) b.bloom(surface(1.49, 0), radius * 0.384, b.accent, 9, 1, 0.617, {.axis = axis, .is_small = true});
+    if (b.rng() < 0.38)
+      b.bloom(surface(1.49, 0), radius * 0.384, b.accent, 9, 1, 0.617, {.axis = axis, .is_small = true});
   } else if (has_flowers) {
     b.bloom(surface(1.48, 0), radius * 0.7, b.accent, 10, 2, 0.53, {.axis = axis});
   } else if (!is_ears && b.rng() > 0.33) {
@@ -178,7 +179,8 @@ void jointedCactus(Brush& b) {
     addColumn(b, arm, w * 0.712, 12);
     if (i % 2) continue;
     const V3 joint = arm(0.484);
-    addColumn(b, [&](double s) { return joint + polar(a + 1.19, 0.099 * (1 - pow(1 - s, 3)), h * s * 0.446); }, w * 0.544, 8);
+    addColumn(
+        b, [&](double s) { return joint + polar(a + 1.19, 0.099 * (1 - pow(1 - s, 3)), h * s * 0.446); }, w * 0.544, 8);
     b.bead(arm(0.814) + polar(a, w * 0.701), w * 0.272, w * 0.48, b.accent);
   }
 }
@@ -199,7 +201,9 @@ void branchedCactus(Brush& b) {
     addColumn(b, arm, w * 0.74, 13);
     if (is_blue && i % 2 == 0) {
       const V3 joint = arm(0.48);
-      addColumn(b, [&](double t) { return joint + polar(a + 0.96, 0.13 * (1 - pow(1 - t, 3)), rise * t * 0.42); }, w * 0.53, 8);
+      addColumn(
+          b, [&](double t) { return joint + polar(a + 0.96, 0.13 * (1 - pow(1 - t, 3)), rise * t * 0.42); }, w * 0.53,
+          8);
     }
     if (i % 3) continue;
     if (is_blue) b.bead(arm(0.894) + polar(a, w * 0.71), w * 0.421, w * 0.61, b.accent);
@@ -210,7 +214,8 @@ void branchedCactus(Brush& b) {
 void saguaro(Brush& b) {
   addColumn(b, [](double t) { return V3{0.013 * sin(5 * t), t, 0}; }, b.width, 28, true);
   for (int i = 0; i < b.count; i++) {
-    const double a = i * golden + b.phase, height = 0.26 + i * 0.105 + 0.04 * b.random(), span = 0.156 + 0.089 * b.rng();
+    const double a = i * golden + b.phase, height = 0.26 + i * 0.105 + 0.04 * b.random(),
+                 span = 0.156 + 0.089 * b.rng();
     const double length = (0.87 - height) * (0.69 + 0.35 * b.rng());
     addColumn(b, [&](double t) {
       return polar(a, span * (1 - pow(1 - t, 5)) + 0.013 * sin(5 * t) + 0.034 * t, height + length * pow(t, 1.7));
@@ -228,9 +233,11 @@ void cactus(Brush& b) {
   if (f == "saguaro") return saguaro(b);
   const double crowd = b.width * sqrt(double(b.count)) * 0.91;
   for (int i = 0; i < b.count; i++) {
-    const double a = i * golden + b.phase, r = sqrt(double(i) / b.count), h = i ? 0.99 - r * 0.24 + b.random() * 0.188 : 1;
-    addColumn(b, [&](double t) { return polar(a, r * (crowd + t * (f == "pipe" ? 0.275 : 0.128)) + 0.026 * t * t, h * t); },
-              b.width * (1 + 0.17 * b.random()), f == "wool" ? 17 : 10, !i);
+    const double a = i * golden + b.phase, r = sqrt(double(i) / b.count),
+                 h = i ? 0.99 - r * 0.24 + b.random() * 0.188 : 1;
+    addColumn(
+        b, [&](double t) { return polar(a, r * (crowd + t * (f == "pipe" ? 0.275 : 0.128)) + 0.026 * t * t, h * t); },
+        b.width * (1 + 0.17 * b.random()), f == "wool" ? 17 : 10, !i);
   }
 }
 
@@ -286,7 +293,8 @@ void trailingBeads(Brush& b) {
     for (int k = 0; k < beads; k++) {
       const V3 dir = polar(k * golden, 0.8, -0.6);
       b.bead(path(k / beads) + dir * (b.width * 0.79), b.width * 0.83, b.width * (is_pearls ? 0.92 : 1.68),
-             b.varied(b.base.lerp(b.accent, b.rng() * 0.44)), {.axis = dir, .rows = b.close ? 6 : 4, .cols = b.close ? 9 : 5});
+             b.varied(b.base.lerp(b.accent, b.rng() * 0.44)),
+             {.axis = dir, .rows = b.close ? 6 : 4, .cols = b.close ? 9 : 5});
     }
   }
 }
@@ -317,7 +325,8 @@ void addJadeBranch(Brush& b, const V3& at, double a, double h, double r, int dep
   const V3 tip = at + polar(a) * (h * 0.52) + upward * h;
   b.stem(at, tip, r, r * 0.56, Colour("#837858"));
   for (int j = 0; depth && j < 3; j++)
-    addJadeBranch(b, at.lerp(tip, 0.6 + 0.2 * j), a + golden * j + 0.39, h * (0.62 + 0.27 * b.rng()), r * 0.57, depth - 1);
+    addJadeBranch(b, at.lerp(tip, 0.6 + 0.2 * j), a + golden * j + 0.39, h * (0.62 + 0.27 * b.rng()), r * 0.57,
+                  depth - 1);
   for (int i = 0; depth < 2 && i < 9; i++) {
     const V3 axis = polar(a + i * 1.62, 0.8, 0.6);
     b.bead(at.lerp(tip, 0.4 + 0.6 * i / 8) + axis * 0.046, b.width, 0.079,
@@ -328,7 +337,8 @@ void addJadeBranch(Brush& b, const V3& at, double a, double h, double r, int dep
 // Agaves, aloes, houseleeks and the like: thick leaves in rosettes.
 void addRosette(Brush& b, int j, const V3& at, double size) {
   const std::string_view f = b.form;
-  const bool is_long = isOneOf(f, {"agave", "aloe", "blueAgave"}), is_wide = isOneOf(f, {"chicks", "aeonium", "echeveria"});
+  const bool is_long = isOneOf(f, {"agave", "aloe", "blueAgave"}),
+             is_wide = isOneOf(f, {"chicks", "aeonium", "echeveria"});
   for (int i = 0; i < b.count; i++) {
     const double t = double(i) / b.count, a = b.phase + i * golden + j;
     const double l = size * (1 - 0.48 * t * t * t) * (0.94 + b.rng() * 0.12);
@@ -336,7 +346,8 @@ void addRosette(Brush& b, int j, const V3& at, double size) {
     const Colour c = b.varied(b.base);
     const V3 out = polar(a), side = polar(a + PI / 2);
     const auto mid = [&](double u) {
-      return at + out * (r * (u + 0.06 * sin(u * PI))) + upward * (h * u + (is_long ? 0.147 : -0.066) * l * sin(PI * u));
+      return at + out * (r * (u + 0.06 * sin(u * PI))) +
+             upward * (h * u + (is_long ? 0.147 : -0.066) * l * sin(PI * u));
     };
     const auto width = [&](double u) {
       return size * b.width * (0.012 + (is_wide ? pow(max(0.0, sin(PI * u)), 0.54) * (0.65 + u)
@@ -354,7 +365,8 @@ void addRosette(Brush& b, int j, const V3& at, double size) {
     for (int k = 1; is_long && b.close && k < 11; k++)
       for (const int sign : {-1, 1}) {
         const V3 from = mid(k / 12.0) + side * (width(k / 12.0) * sign);
-        b.stem(from, from + side * (sign * b.width * 0.15) + out * 0.023, 0.005, 0.0003, Colour("#d6c791"), {.cols = 3});
+        b.stem(from, from + side * (sign * b.width * 0.15) + out * 0.023, 0.005, 0.0003, Colour("#d6c791"),
+               {.cols = 3});
       }
   }
 }

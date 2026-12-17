@@ -33,15 +33,17 @@ void patternedLeaves(Brush& b) {
   for (int i = 0; i < b.count; i++) {
     const double a = i * golden + b.phase + b.random() * 0.16, t = (i + b.rng()) / b.count;
     const V3 at = has_trunk ? trunk * (0.18 + 0.8 * t) : polar(a, (is_net ? 0.471 : 0.094) * sqrt(1 - t));
-    const double lift = has_trunk ? 0.124 : is_net ? 0.154 + 0.323 * t + b.random() * 0.041 : 0.31 + t * 0.47 + b.random() * 0.083;
+    const double lift = has_trunk ? 0.124
+                      : is_net    ? 0.154 + 0.323 * t + b.random() * 0.041
+                                  : 0.31 + t * 0.47 + b.random() * 0.083;
     const V3 root = at + polar(a, reach * (1 - 0.71 * t), lift);
     b.stem(at, root, is_net ? 0.015 : 0.011, 0.006, b.base);
     const double scale = 0.88 + b.rng() * 0.22;
     const double length = (is_net ? 0.393 : is_heart ? 0.586 : 0.501) * scale * (1 - 0.39 * t);
     const double down = is_heart ? -0.277 + 0.21 * t : is_net ? -0.042 + 0.162 * t : -0.103 + 0.432 * t;
-    LeafStyle leaf{.rows = b.close ? 40 : 24, .cols = b.close ? 20 : 12, .arch = is_heart ? 0.034 : 0.087, .fold = 0.236,
-                   .twist = b.random() * 0.21, .power = is_heart ? 0.47 : 0.719, .flare = is_heart ? -1.02 : -0.18,
-                   .ripple = is_heart ? 0.098 : 0.04};
+    LeafStyle leaf{.rows = b.close ? 40 : 24, .cols = b.close ? 20 : 12, .arch = is_heart ? 0.034 : 0.087,
+                   .fold = 0.236, .twist = b.random() * 0.21, .power = is_heart ? 0.47 : 0.719,
+                   .flare = is_heart ? -1.02 : -0.18, .ripple = is_heart ? 0.098 : 0.04};
     leaf.mid = [&](double s) {
       const double back = is_heart ? 0.125 * sin(2 * PI * s) * std::exp(-3 * s) : 0;
       return root + polar(a, length * s - back, down * s + 0.083 * sin(PI * s));
@@ -71,7 +73,9 @@ void heliconia(Brush& b) {
   for (int i = 0; i < 3; i++) {
     const double a = b.phase + golden * i, height = 0.79 + b.random() * 0.122;
     b.sweep([&](double t) { return polar(a, 0.43 * t * t, height * t + 0.075 * sin(PI * t)); }, 0.013, b.base);
-    const auto path = [&](double t) { return polar(a, 0.43, height) + polar(a, 0.129 * t, (is_thin ? 0.29 : is_pink ? -0.623 : -0.539) * t); };
+    const auto path = [&](double t) {
+      return polar(a, 0.43, height) + polar(a, 0.129 * t, (is_thin ? 0.29 : is_pink ? -0.623 : -0.539) * t);
+    };
     b.sweep(path, 0.008, b.accent);
     for (int k = 0; k < bracts; k++) {
       const double s = 1 - 0.29 * k / bracts;
@@ -98,9 +102,11 @@ void spiralFlag(Brush& b) {
     const V3 top = path(1);
     for (int i = 0; i < 21; i++) {
       const double t = i / 21.0, r = 0.047 * (1 - t * t);
-      b.bead(top + upward * (t * 0.134) + polar(a + golden * i, r * 0.6), r * 0.591, 0.041, b.accent, {.rows = 4, .cols = 6});
+      b.bead(top + upward * (t * 0.134) + polar(a + golden * i, r * 0.6), r * 0.591, 0.041, b.accent,
+             {.rows = 4, .cols = 6});
     }
-    for (int i = 0; i < 3; i++) b.blade(top + upward * 0.097, a + i * golden, 0.049, 0.11, 0.019, Colour("#ff751a"), {.fold = 1.2});
+    for (int i = 0; i < 3; i++)
+      b.blade(top + upward * 0.097, a + i * golden, 0.049, 0.11, 0.019, Colour("#ff751a"), {.fold = 1.2});
   }
 }
 

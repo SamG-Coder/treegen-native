@@ -20,7 +20,8 @@ void addBracket(Brush& b, int i, double a, double r, const Colour& cap) {
       const V3 at = centre + polar(angle) * ((0.012 + 0.96 * t) * flute * r) +
                     upward * (r * (0.18 * t + 0.071 * sin(6 * angle) * t + side * (0.08 - 0.07 * t)));
       const double x = t + 0.022 * sin(u * 21 + t);
-      const double ring = b.form == "shelf" ? clamp(0.43 + 0.33 * cos(x * 33) + 0.17 * sin(57 * x) + pow(x, 14)) : pow(t, 6);
+      const double ring =
+          b.form == "shelf" ? clamp(0.43 + 0.33 * cos(x * 33) + 0.17 * sin(57 * x) + pow(x, 14)) : pow(t, 6);
       return {at, (side < 0 ? b.base : cap.lerp(b.base, ring)) * (0.58 + 0.55 * t)};
     });
 }
@@ -83,10 +84,10 @@ void fungi(Brush& b) {
     b.sweep(path, [&](double t) { return thick * (1.25 - 0.58 * t + 0.16 * cos(t * 6)); }, b.base,
             {.rows = 9, .cols = b.close ? 14 : 8});
     if (f == "agaric")  // the ring around its stem
-      b.sweep([&](double t) { return path(0.62 + 0.17 * t); }, [&](double t) { return thick * (2.06 - 1.22 * t); }, b.base,
-              {.rows = 4, .cols = 14, .sculpt = [&](const V3& at, const V3&, double t, double x) {
-                 return at + upward * (0.017 * h * sin(8 * x) * (1 - t));
-               }});
+      b.sweep([&](double t) { return path(0.62 + 0.17 * t); }, [&](double t) { return thick * (2.06 - 1.22 * t); },
+              b.base, {.rows = 4, .cols = 14, .sculpt = [&](const V3& at, const V3&, double t, double x) {
+                         return at + upward * (0.017 * h * sin(8 * x) * (1 - t));
+                       }});
     if (is_tall) addTallCap(b, path(1), h, r, cap);
     else addWideCap(b, i, path(1), h, r, cap);
   }
@@ -144,7 +145,8 @@ void timber(Brush& b) {
     const auto path = [&](double u) {
       return from.lerp(end, u) + across * (0.053 * sin(u * 8) * u) + upward * ((is_root ? 0.087 : 0.06) * sin(u * PI));
     };
-    b.sweep(path, [&](double u) { return radius * (is_root ? 0.56 : 0.28) * (1.03 - 0.96 * u); }, b.varied(b.base), {.rows = 11});
+    b.sweep(path, [&](double u) { return radius * (is_root ? 0.56 : 0.28) * (1.03 - 0.96 * u); }, b.varied(b.base),
+            {.rows = 11});
     if (!is_root && !is_log) continue;
     for (int k = 0; k < 3; k++) {
       const V3 fork = path(0.48 + 0.17 * k);

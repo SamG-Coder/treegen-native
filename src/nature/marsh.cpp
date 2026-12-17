@@ -94,7 +94,8 @@ void saltmarsh(Brush& b) {
                      .flare = is_holly ? 0.14 : 0.74, .ripple = 0.067};
       if (is_holly) leaf.edge = [](double t, double) { return 0.81 + 0.58 * pow(abs(cos(t * PI * 5)), 8); };
       leaf.paint = [](double, double x, const Colour& c) { return c * (1 + 0.58 * pow(x, 6)); };
-      b.blade(path(is_holly ? 0.049 + t * 0.653 : 0.033 * t), a + j * golden, length, 0.21 * length, b.width, b.base, leaf);
+      b.blade(path(is_holly ? 0.049 + t * 0.653 : 0.033 * t), a + j * golden, length, 0.21 * length, b.width, b.base,
+              leaf);
     }
     const int heads = is_holly ? 3 : 9;
     for (int j = 0; j < heads; j++) {
@@ -133,10 +134,12 @@ void dressSedge(Brush& b, const Brush::Path& path, const V3& foot, double a) {
   }
   for (int j = 0; j < 5; j++) {
     const V3 at = path(0.672 + j * 0.081), dir = polar(a + j * golden);
-    b.sweep([&](double t) { return at + dir * (0.103 * sin(t * 1.94)) + upward * (-0.253 * t * t); },
-            [](double t) { return 0.002 + 0.012 * pow(sin(PI * t), 0.69); }, b.accent,
-            {.rows = b.close ? 31 : 19, .cols = 6, .tile = 3,
-             .paint = [](double t, double, const Colour& c, const V3&) { return c * (0.78 + 0.26 * cos(17 * PI * t)); }});
+    b.sweep(
+        [&](double t) { return at + dir * (0.103 * sin(t * 1.94)) + upward * (-0.253 * t * t); },
+        [](double t) { return 0.002 + 0.012 * pow(sin(PI * t), 0.69); }, b.accent,
+        {.rows = b.close ? 31 : 19, .cols = 6, .tile = 3, .paint = [](double t, double, const Colour& c, const V3&) {
+           return c * (0.78 + 0.26 * cos(17 * PI * t));
+         }});
   }
 }
 
@@ -150,7 +153,8 @@ void addSpurs(Brush& b, const Brush::Path& path, double a) {
     b.stem(at, path(t + 0.018), r * 1.34, r * 1.21, b.accent, {.cols = 8});
     for (int k = 0; k < spurs; k++) {
       const double reach = (0.127 + 0.037 * b.random()) * (1 - 0.7 * t), rise = 0.102 + 0.072 * b.rng();
-      b.stem(at, at + polar(tau * k / spurs + 0.36 * j + a) * reach + upward * rise, r * 0.35, r * 0.049, b.base, {.cols = 4});
+      b.stem(at, at + polar(tau * k / spurs + 0.36 * j + a) * reach + upward * rise, r * 0.35, r * 0.049, b.base,
+             {.cols = 4});
     }
   }
 }
@@ -169,7 +173,9 @@ void marshes(Brush& b) {
     const double r = is_papyrus ? 0.0091 : is_sedge ? 0.005 : b.width;
     b.sweep(path, [&](double t) { return r * (1 - (is_rush ? 0.99 * pow(t, 5) : 0.45 * t)); }, b.varied(b.base),
             {.rows = b.close ? 19 : 12, .cols = b.close ? 8 : 5,
-             .paint = [](double t, double x, const Colour& c, const V3&) { return c * (0.58 + t * 0.52 + 0.093 * cos(4 * x)); }});
+             .paint = [](double t, double x, const Colour& c, const V3&) {
+               return c * (0.58 + t * 0.52 + 0.093 * cos(4 * x));
+             }});
     if (is_papyrus) addPapyrusHead(b, path(1), a);
     else if (is_sedge) dressSedge(b, path, foot, a);
     else if (!is_rush) {

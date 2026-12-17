@@ -44,8 +44,9 @@ void addCone(Brush& b) {
   const auto path = [&](double t) { return polar(b.phase, 0.053 * t, t * 0.948); };
   b.sweep(path, 0.016, b.base);
   for (int i = 0; i < 7; i++)
-    b.blade(path(0.54 + 0.036 * i), b.phase + golden * i, is_slim ? 0.073 : 0.227, is_banded ? (i < 4 ? -0.159 : 0.079) : 0.114,
-            0.047, is_slim ? b.base : b.accent, {.fold = 0.663, .power = 0.648});
+    b.blade(path(0.54 + 0.036 * i), b.phase + golden * i, is_slim ? 0.073 : 0.227,
+            is_banded ? (i < 4 ? -0.159 : 0.079) : 0.114, 0.047, is_slim ? b.base : b.accent,
+            {.fold = 0.663, .power = 0.648});
   const int bracts = is_slim ? 42 : is_banded ? 28 : 63;
   for (int j = 0; j < bracts; j++) {
     const double t = double(j) / bracts, a = b.phase + j * golden;
@@ -71,13 +72,16 @@ void bromeliad(Brush& b) {
     LeafStyle leaf{.rows = is_banded ? 30 : 13, .cols = 6, .arch = 0.179 * (1 - 0.816 * t), .fold = 0.464,
                    .twist = b.random() * 0.267, .power = 0.433, .flare = -0.364};
     if (is_banded)
-      leaf.paint = [&](double s, double x, const Colour& c) { return c.lerp(white, cos(44 * s + x * 0.88) > 0.498 ? 0.517 : 0.014); };
+      leaf.paint = [&](double s, double x, const Colour& c) {
+        return c.lerp(white, cos(44 * s + x * 0.88) > 0.498 ? 0.517 : 0.014);
+      };
     if (is_red && !is_inner)
       leaf.paint = [&](double s, double, const Colour& c) { return c.lerp(b.accent, 0.735 * pow(1 - s, 3)); };
     b.blade({}, a, length * cos(tilt), length * sin(tilt), b.width, is_inner ? b.accent : b.base, leaf);
   }
   for (int i = 0; is_red && i < 9; i++)
-    b.bloom(polar(b.phase + i * golden, b.rng() * 0.083, 0.283), 0.022, Colour("#ffc40b"), 4, 1, 0.684, {.is_small = true});
+    b.bloom(polar(b.phase + i * golden, b.rng() * 0.083, 0.283), 0.022, Colour("#ffc40b"), 4, 1, 0.684,
+            {.is_small = true});
   if (is_pendant) addPendants(b);
   else if (!is_red) addCone(b);
 }

@@ -60,9 +60,10 @@ void columns(Brush& b) {
     };
     const double radius = is_whip ? 0.009 : is_upright ? 0.033 : is_small ? 0.025 : 0.02;
     const auto thickness = [&](double t) { return radius * (1.14 - 0.43 * t - 0.67 * pow(t, 16)); };
-    b.sweep(path, thickness, b.base, {.rows = 18, .cols = 9, .paint = [](double t, double angle, const Colour& c, const V3&) {
-              return c * (0.81 + 0.17 * cos(5 * angle + t * 12) + 0.23 * t);
-            }});
+    b.sweep(path, thickness, b.base,
+            {.rows = 18, .cols = 9, .paint = [](double t, double angle, const Colour& c, const V3&) {
+               return c * (0.81 + 0.17 * cos(5 * angle + t * 12) + 0.23 * t);
+             }});
     for (int j = 0; is_whip && j < 6; j++) {
       const V3 root = path(0.27 + j * 0.105);
       b.sweep([&](double t) { return root + polar(a + j * golden, 0.14 * t, 0.28 * t - 0.19 * t * t); },
@@ -72,7 +73,9 @@ void columns(Brush& b) {
     for (int j = 0; j < n; j++) {
       const double t = 0.114 + 0.867 * j / n, angle = a + j * (is_small ? 2.76 : golden);
       const V3 root = path(t) + polar(angle) * (0.85 * thickness(t));
-      const V3 point = root + polar(angle, 1, 0.274 + b.random() * 0.33) * (is_octopus ? 0.061 : is_small ? 0.048 : 0.034);
+      const V3 point = root + polar(angle, 1, 0.274 + b.random() * 0.33) * (is_octopus ? 0.061
+                                                                            : is_small ? 0.048
+                                                                                       : 0.034);
       b.stem(root, point, 0.0039, 0.00023, bone, {.cols = 3});
       if (t < (is_upright ? 0.26 : is_curved ? 0.153 : 0.09)) continue;
       for (const int sign : {-1, 1}) {
@@ -80,7 +83,8 @@ void columns(Brush& b) {
                             (1 + 0.186 * b.random());
         b.blade(root, angle + sign * 0.48, size * 0.721, size * (is_upright ? 0.42 : 0.87),
                 size * (is_octopus || is_trailing ? 0.114 : 0.386), b.accent,
-                {.rows = 4, .cols = 2, .arch = size * 0.135, .twist = sign * 0.6, .power = 0.594, .flare = is_upright ? 0.81 : 0.39});
+                {.rows = 4, .cols = 2, .arch = size * 0.135, .twist = sign * 0.6, .power = 0.594,
+                 .flare = is_upright ? 0.81 : 0.39});
       }
     }
   }
@@ -106,8 +110,9 @@ void pachypodium(Brush& b) {
   const double radius = is_column ? 0.057 : is_tall ? 0.076 : is_flat ? 0.391 : is_red ? 0.096 : 0.241;
   const auto axis = [&](double t) { return polar(b.phase, is_tall ? 0.025 * square(sin(PI * t)) : 0, height * t); };
   if (is_flat) {
-    b.bead(axis(0.59), radius, 0.099, grey,
-           {.rows = 10, .cols = 22, .depth = 0.96, .shape = [](double z, double a) { return 1 + 0.078 * cos(6 * a + z); }});
+    b.bead(axis(0.59), radius, 0.099, grey, {.rows = 10, .cols = 22, .depth = 0.96, .shape = [](double z, double a) {
+                                               return 1 + 0.078 * cos(6 * a + z);
+                                             }});
   } else {
     b.sweep(axis, [&](double t) { return radius * (1.1 - 0.51 * t + 0.157 * sin(t * PI) - 0.58 * pow(t, 12)); }, grey,
             {.rows = 22, .cols = 17, .sculpt = [](const V3& at, const V3& centre, double t, double a) {
@@ -119,18 +124,25 @@ void pachypodium(Brush& b) {
     const double a = b.phase + golden * i, q = (i + 0.15) / b.count;
     const V3 start = axis(0.975 - q * 0.41);
     const double w = is_column ? 0 : is_flat ? 0.32 * (0.26 + q * 0.78) : b.width * (0.17 + 0.841 * pow(q, 0.59));
-    const double h = is_column ? 0.031 : is_flat ? 0.11 : (is_dense ? 0.534 : 0.382) * (1 - 0.67 * q + 0.22 * b.random());
+    const double h = is_column ? 0.031
+                   : is_flat   ? 0.11
+                               : (is_dense ? 0.534 : 0.382) * (1 - 0.67 * q + 0.22 * b.random());
     const double r = is_tall ? 0.033 : is_red ? 0.027 : 0.053;
     const auto path = [&](double t) { return start + polar(a, w * (0.72 * t + 0.28 * sin(t * PI * 0.72)), h * t); };
     if (is_flat) b.bead(path(0.83), 0.14, 0.083, grey, {.rows = 8, .cols = 12, .depth = 0.92});
     else {
-      b.sweep(path, [&](double t) { return r * (1.36 - 0.84 * t + 0.046 * sin(44 * t)); }, grey, {.rows = 14, .cols = 8});
+      b.sweep(path, [&](double t) { return r * (1.36 - 0.84 * t + 0.046 * sin(44 * t)); }, grey,
+              {.rows = 14, .cols = 8});
       addPrickles(b, path, r, is_tall ? 37 : 19);
     }
     const V3 end = is_flat ? path(0.83) + upward * 0.078 : path(1);
     const int leaves = is_column ? 48 : is_tall ? 26 : is_dense ? 7 : 11;
     for (int j = 0; j < leaves; j++) {
-      const double span = (is_tall ? 0.17 : is_flat ? 0.088 : 0.117) * (1 + 0.24 * b.random()), tilt = -0.51 + 1.85 * j / leaves;
+      const double span = (is_tall   ? 0.17
+                           : is_flat ? 0.088
+                                     : 0.117) *
+                          (1 + 0.24 * b.random()),
+                   tilt = -0.51 + 1.85 * j / leaves;
       b.blade(end, a + j * golden, span * cos(tilt), span * sin(tilt),
               span * (is_column ? 0.052 : is_tall ? 0.096 : is_red ? 0.24 : 0.179), b.base,
               {.arch = 0.19 * span, .twist = 0.331 * b.random(), .power = 0.594, .flare = is_column ? 0 : 0.59,
@@ -139,7 +151,11 @@ void pachypodium(Brush& b) {
                }});
     }
     if (is_column || (!is_red && i % 3 == 1)) continue;
-    const V3 spike = end + polar(a + 0.512, 0.069, is_tall ? 0.076 : is_flat ? 0.11 : is_red ? 0.252 : 0.293 + 0.11 * b.random());
+    const V3 spike = end + polar(a + 0.512, 0.069,
+                                 is_tall   ? 0.076
+                                 : is_flat ? 0.11
+                                 : is_red  ? 0.252
+                                           : 0.293 + 0.11 * b.random());
     b.stem(end, spike, 0.007, 0.004, b.base);
     for (int j = 0; j < (is_flat ? 1 : is_red ? 4 : 3); j++) {
       const V3 dir = polar(a + j * golden, 0.83, 0.66).normalized(), hub = spike + dir * 0.052;
@@ -156,7 +172,8 @@ Form thicketForm(const Row& nature) {
   const std::string_view f = nature.text("form");
   if (isOneOf(f, {"stenoclada", "decarya", "comosa"})) return zigzags;
   if (isOneOf(f, {"procera", "ascendens", "montagnacii", "dumosa", "didierea", "trollii"})) return columns;
-  if (isOneOf(f, {"lamerei", "geayi", "rutenbergianum", "rosulatum", "brevicaule", "densiflorum", "horombense", "baronii"}))
+  if (isOneOf(
+          f, {"lamerei", "geayi", "rutenbergianum", "rosulatum", "brevicaule", "densiflorum", "horombense", "baronii"}))
     return pachypodium;
   return nullptr;
 }

@@ -12,13 +12,14 @@ void addTrunk(Brush& b, const V3& top) {
   b.sweep([&](double t) { return top * t; }, [](double t) { return 0.028 + 0.008 * pow(t, 4); }, Colour("#563a28"),
           {.rows = 18, .cols = 12});
   for (int i = 0; i < 122; i++)
-    b.bead(top * (i / 122.0) + polar(b.phase + golden * i, 0.028), 0.008, 0.023, b.accent, {.rows = 4, .cols = 5, .depth = 0.693});
+    b.bead(top * (i / 122.0) + polar(b.phase + golden * i, 0.028), 0.008, 0.023, b.accent,
+           {.rows = 4, .cols = 5, .depth = 0.693});
   for (int i = 0; i < 3; i++) {
     const double a = b.phase + i * golden;
     const V3 end = top + polar(a, 0.07, 0.146 + 0.03 * b.random());
     b.stem(top, end, 0.008, 0.005, b.accent);
-    b.sweep([&](double t) { return end + polar(a, 0.029 * (1 - (1 - t) * cos(8 * t)), 0.029 * (1 - t) * sin(8 * t)); }, 0.004,
-            b.accent, {.rows = 18});
+    b.sweep([&](double t) { return end + polar(a, 0.029 * (1 - (1 - t) * cos(8 * t)), 0.029 * (1 - t) * sin(8 * t)); },
+            0.004, b.accent, {.rows = 18});
   }
 }
 
@@ -27,8 +28,8 @@ void nestFern(Brush& b) {
   for (int i = 0; i < b.count; i++) {
     const double theta = 0.056 + 1.389 * (i + 0.5) / b.count, length = 0.796 * (0.91 + 0.14 * b.rng());
     b.blade({}, b.phase + i * golden, length * cos(theta), length * sin(theta), b.width, b.base,
-            {.rows = 27, .cols = 8, .arch = 0.161, .twist = b.random() * 0.428, .power = 0.548, .flare = 0.482, .ripple = 0.157,
-             .paint = [&](double t, double x, const Colour& c) {
+            {.rows = 27, .cols = 8, .arch = 0.161, .twist = b.random() * 0.428, .power = 0.548, .flare = 0.482,
+             .ripple = 0.157, .paint = [&](double t, double x, const Colour& c) {
                return abs(x) < 0.04 ? c.lerp(b.accent, 0.568) : c * (1 + 0.17 * sin(98 * t - 6 * abs(x)));
              }});
   }
@@ -57,7 +58,9 @@ void fern(Brush& b) {
                       .flare = has_fans ? 0.62 : 0.039};
     if (has_fans) leaflet.edge = [](double s, double x) { return 1 + 0.35 * x * sin(s * PI); };
     else if (!is_red) leaflet.edge = [](double s, double) { return 0.823 + 0.293 * cos(18 * PI * s); };
-    leaflet.paint = [](double s, double x, const Colour& tint) { return tint * (1 + 0.18 * cos(18 * PI * s) - 0.09 * abs(x)); };
+    leaflet.paint = [](double s, double x, const Colour& tint) {
+      return tint * (1 + 0.18 * cos(18 * PI * s) - 0.09 * abs(x));
+    };
     const int pairs = has_fans ? 7 : is_fine ? 19 : 28;
     for (int j = 0; j < pairs; j++)
       for (const int side : {-1, 1}) {

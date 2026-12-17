@@ -43,7 +43,8 @@ void bamboo(Brush& b) {
         const double side = dir + (i % 2 ? -0.76 : 0.76) + 0.36 * b.random();
         b.blade(at.lerp(tip, 0.16 + i * 0.119), side, length, length * (0.51 - i * 0.15),
                 length * (is_fountain ? 0.151 : 0.126), b.accent,
-                {.rows = b.close ? 6 : 4, .cols = 2, .arch = length * 0.19, .fold = 0.23, .curve = b.random() * length * 0.17});
+                {.rows = b.close ? 6 : 4, .cols = 2, .arch = length * 0.19, .fold = 0.23,
+                 .curve = b.random() * length * 0.17});
       }
     }
     const int leaves = is_cane ? 15 : 7;
@@ -176,7 +177,8 @@ void climbers(Brush& b) {
       return V3{(i - (b.count - 1) * 0.5) * 0.068 + 0.077 * sin(9 * t + a) + 0.035 * cos(16 * t + 3 * a), t * h,
                 0.077 * cos(7 * t + a) + 0.021 * sin(23 * t - a)};
     };
-    b.sweep(path, [&](double t) { return (is_liana ? 0.014 : 0.006) * (1 - 0.73 * t); }, Colour("#735037"), {.rows = 38});
+    b.sweep(path, [&](double t) { return (is_liana ? 0.014 : 0.006) * (1 - 0.73 * t); }, Colour("#735037"),
+            {.rows = 38});
     for (int j = 1; j < 24; j++) {
       const double t = j / 24.0, dir = a + j * 2.93, length = b.width * (1.27 + b.rng());
       const V3 at = path(t), tip = at + polar(dir) * (length * 0.43) + upward * (length * 0.19);

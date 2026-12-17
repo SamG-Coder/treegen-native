@@ -9,7 +9,8 @@ namespace {
 
 // Small yellow heads along the end of a stalk.
 void addFlowerStalk(Brush& b, int i, const V3& centre, const Colour& stalk, const Colour& heart) {
-  const double a = b.phase + i * golden + 0.17 * b.random(), reach = 0.165 + 0.207 * b.rng(), height = 0.451 + 0.186 * b.rng();
+  const double a = b.phase + i * golden + 0.17 * b.random(), reach = 0.165 + 0.207 * b.rng(),
+               height = 0.451 + 0.186 * b.rng();
   const auto path = [&](double t) { return centre + upward * (height * t) + polar(a, reach * t * (1.36 - 0.36 * t)); };
   b.sweep(path, [](double t) { return 0.0055 - 0.0026 * t; }, stalk, {.rows = 9, .cols = 6});
   for (int j = 0; j < 6; j++) {
@@ -19,7 +20,8 @@ void addFlowerStalk(Brush& b, int i, const V3& centre, const Colour& stalk, cons
     b.stem(from, end, 0.0032, 0.0023, stalk);
     const V3 facing = polar(dir, 0.8, 0.47 + 0.62 * b.rng()).normalized();
     const double radius = 0.022 + 0.008 * b.rng();
-    b.bloom(end, radius, b.varied(b.accent), b.close ? 15 : 10, 1, 0.21, {.axis = facing, .heart = heart, .is_small = !b.close});
+    b.bloom(end, radius, b.varied(b.accent), b.close ? 15 : 10, 1, 0.21,
+            {.axis = facing, .heart = heart, .is_small = !b.close});
     b.bead(end + facing * (radius * 0.13), radius * 0.48, radius * 0.22, heart, {.axis = facing, .rows = 4, .cols = 8});
   }
 }
@@ -33,7 +35,8 @@ void frailejon(Brush& b) {
   centre.x = 0.035 * b.random();
   centre.y = (is_tall ? 1.164 : 0.376) + 0.035 * b.random();
   centre.z = 0.031 * b.random();
-  b.sweep([&](double t) { return centre * t; }, [](double t) { return 0.073 + 0.023 * t; }, dry, {.rows = 10, .cols = 12});
+  b.sweep([&](double t) { return centre * t; }, [](double t) { return 0.073 + 0.023 * t; }, dry,
+          {.rows = 10, .cols = 12});
   const int skirt = is_tall ? 343 : 195;
   for (int i = 0; i < skirt; i++) {
     const double t = 0.12 + 0.88 * i / skirt, a = b.phase + i * golden;
@@ -48,14 +51,17 @@ void frailejon(Brush& b) {
     b.blade(start, a, length, rise, wide, c, leaf);
   }
   for (int i = 0; i < b.count; i++) {
-    const double t = (i + 0.5) / b.count, a = b.phase + i * golden + 0.09 * b.random(), tilt = 1.54 - t * 2.16 + 0.15 * b.random();
+    const double t = (i + 0.5) / b.count, a = b.phase + i * golden + 0.09 * b.random(),
+                 tilt = 1.54 - t * 2.16 + 0.15 * b.random();
     const double length = (0.33 + 0.146 * sin(2.86 * t)) * (0.86 + 0.24 * b.rng());
     const Colour tint = b.base.lerp(pale, 0.06 + 0.54 * b.rng());
     const double wide = b.width * (0.72 + 0.53 * b.rng());
     LeafStyle leaf{.arch = 0.032 * t, .fold = 0.42, .power = 0.66, .flare = 0.63, .ripple = 0.053};
     leaf.twist = 0.39 * b.random();
     leaf.curve = 0.037 * b.random();
-    leaf.paint = [](double, double x, const Colour& c) { return c * (1 + 0.2 * pow(abs(x), 5) + 0.15 * pow(cos(x * 13), 16)); };
+    leaf.paint = [](double, double x, const Colour& c) {
+      return c * (1 + 0.2 * pow(abs(x), 5) + 0.15 * pow(cos(x * 13), 16));
+    };
     b.blade(centre + upward * ((0.5 - t) * 0.073), a, length * cos(tilt), length * sin(tilt), wide, tint, leaf);
   }
   const int stems = 4 + int(2 * b.rng());
@@ -102,7 +108,8 @@ void paramoBamboo(Brush& b) {
     b.stem(tip, tip + axis, 0.0025, 0.0004, spike);
     for (int k = 0; k < 23; k++) {
       const double t = 0.17 + k * 0.035;
-      b.blade(tip + axis * t, a + k * golden, 0.018 * (1 - t), 0.022, 0.0029, b.varied(spike), {.rows = 3, .cols = 2, .fold = 0.6});
+      b.blade(tip + axis * t, a + k * golden, 0.018 * (1 - t), 0.022, 0.0029, b.varied(spike),
+              {.rows = 3, .cols = 2, .fold = 0.6});
     }
   }
 }

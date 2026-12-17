@@ -20,31 +20,31 @@ constexpr bool isOneOf(std::string_view word, std::initializer_list<std::string_
 
 // Any number that is missing stands for "as usual", which depends on how close the plant is seen.
 struct SweepStyle {
-  std::optional<int> rows, cols;  // 6 rows, and 10 columns from close by or 7 otherwise
+  std::optional<int> rows{}, cols{};  // 6 rows, and 10 columns from close by or 7 otherwise
   int tile = 0;                   // of the picture: 0 stem, 1 leaf, 2 petal, 3 fruit
   // Moves a point of the surface: (point, centre, t, angle).
-  std::function<V3(const V3&, const V3&, double, double)> sculpt;
+  std::function<V3(const V3&, const V3&, double, double)> sculpt{};
   // Colours it: (t, angle, colour, point). Without it the colour grows lighter along the stem.
-  std::function<Colour(double, double, const Colour&, const V3&)> paint;
+  std::function<Colour(double, double, const Colour&, const V3&)> paint{};
 };
 
 struct BeadStyle {
   V3 axis = upward;
-  std::optional<int> rows, cols;  // 7 and 11 from close by, 5 and 8 otherwise
+  std::optional<int> rows{}, cols{};  // 7 and 11 from close by, 5 and 8 otherwise
   double depth = 1, angle = 0;
   int tile = 3;
-  std::function<double(double, double)> shape;  // (z, angle): the radius as a share of the usual one
-  std::function<Colour(double, double, const Colour&, const V3&)> paint;
+  std::function<double(double, double)> shape{};  // (z, angle): the radius as a share of the usual one
+  std::function<Colour(double, double, const Colour&, const V3&)> paint{};
 };
 
 struct LeafStyle {
-  std::optional<int> rows, cols;  // 12 and 6 from close by, 7 and 4 otherwise
+  std::optional<int> rows{}, cols{};  // 12 and 6 from close by, 7 and 4 otherwise
   int tile = 1;
-  std::optional<double> arch;  // a tenth of the length
+  std::optional<double> arch{};  // a tenth of the length
   double fold = 0.18, curve = 0, twist = 0, power = 0.72, flare = 0, ripple = 0;
-  std::function<double(double, double)> edge;                       // (t, x): the width as a share
-  std::function<Colour(double, double, const Colour&)> paint;       // (t, x, colour)
-  std::function<V3(double)> mid;                                    // the midvein
+  std::function<double(double, double)> edge{};                  // (t, x): the width as a share
+  std::function<Colour(double, double, const Colour&)> paint{};  // (t, x, colour)
+  std::function<V3(double)> mid{};                               // the midvein
   V3 axis = upward;
 };
 
@@ -78,11 +78,14 @@ class Brush {
   void stem(const V3& from, const V3& to, double radius, double tip, const Colour& colour, SweepStyle style = {});
   void bead(const V3& at, double w, double h, const Colour& colour, const BeadStyle& style = {});
   // Returns its tip. Draws one number from `rng` for its colour.
-  V3 blade(const V3& at, const V3& direction, double length, double rise, double w, const Colour& colour, const LeafStyle& style = {});
-  V3 blade(const V3& at, double angle, double length, double rise, double w, const Colour& colour, const LeafStyle& style = {}) {
+  V3 blade(const V3& at, const V3& direction, double length, double rise, double w, const Colour& colour,
+           const LeafStyle& style = {});
+  V3 blade(const V3& at, double angle, double length, double rise, double w, const Colour& colour,
+           const LeafStyle& style = {}) {
     return blade(at, polar(angle), length, rise, w, colour, style);
   }
-  void bloom(const V3& at, double radius, const Colour& colour, int petals = 8, int layers = 1, double cup = 0.2, const BloomStyle& style = {});
+  void bloom(const V3& at, double radius, const Colour& colour, int petals = 8, int layers = 1, double cup = 0.2,
+             const BloomStyle& style = {});
 
   // Brings the plant to its size and joins the normals where a circle closes.
   Mesh finish();

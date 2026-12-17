@@ -38,7 +38,8 @@ void addFruit(Brush& b, const V3& at, double r) {
   }
   if (!seeds) return b.bead(centre - upward * h, r * 0.17, r * 0.12, Colour("#593328"), {.rows = 3, .cols = 5});
   for (int j = 0; j < 5; j++)
-    b.blade(at, j * tau / 5 + b.phase, 0.81 * r, dir * r * 0.32, 0.225 * r, b.base, {.rows = 4, .cols = 2, .arch = r * 0.19});
+    b.blade(at, j * tau / 5 + b.phase, 0.81 * r, dir * r * 0.32, 0.225 * r, b.base,
+            {.rows = 4, .cols = 2, .arch = r * 0.19});
 }
 
 void berries(Brush& b) {
@@ -67,7 +68,11 @@ void berries(Brush& b) {
       b.stem(from, at, 0.0048, 0.0036, b.base);
       const int side = is_cane || is_woodberry ? 1 : 0;  // three leaflets or one leaf
       for (int k = -side; k <= side; k++) {
-        const double size = w * (is_cane ? 0.76 : is_cranberry ? 1.41 : 1) * (1 - 0.15 * abs(k)) * (0.81 + 0.33 * b.rng());
+        const double size = w *
+                            (is_cane        ? 0.76
+                             : is_cranberry ? 1.41
+                                            : 1) *
+                            (1 - 0.15 * abs(k)) * (0.81 + 0.33 * b.rng());
         const double rise = size * (0.42 + 0.96 * b.random());
         LeafStyle leaf{.rows = b.close ? 18 : 10, .cols = b.close ? 6 : 4, .arch = 0.44 * size, .fold = 0.21,
                        .twist = b.random() * 0.46, .power = is_lobed ? 0.49 : 0.68, .flare = is_woodberry ? 0.64 : 0,
@@ -138,15 +143,15 @@ void addCutLeaves(Brush& b, const Brush::Path& path, double a) {
     if (is_dill) {
       for (const int side : {-1, 1})
         for (int k = 0; k < 9; k++)
-          b.blade(from.lerp(end, (k + 1) / 10.0), dir + side * (0.92 - k * 0.04), 0.133 - 0.006 * k, 0.065, b.width, b.base,
-                  {.rows = 4, .cols = 2, .arch = 0.014, .twist = side * 0.63});
+          b.blade(from.lerp(end, (k + 1) / 10.0), dir + side * (0.92 - k * 0.04), 0.133 - 0.006 * k, 0.065, b.width,
+                  b.base, {.rows = 4, .cols = 2, .arch = 0.014, .twist = side * 0.63});
       continue;
     }
     for (int k = -1; k <= 1; k++) {
       const double size = b.width * (1 - 0.181 * abs(k));
       b.blade(end, dir + k * 1.31, 2.22 * size, 0.49 * size, size, b.base,
-              {.rows = b.close ? 21 : 14, .cols = 4, .fold = 0.36, .twist = b.random() * 0.61, .power = 0.57, .flare = 0.51,
-               .ripple = 0.114,
+              {.rows = b.close ? 21 : 14, .cols = 4, .fold = 0.36, .twist = b.random() * 0.61, .power = 0.57,
+               .flare = 0.51, .ripple = 0.114,
                .edge = [](double t, double) { return (0.67 + 0.39 * cos(t * 6 * PI - 1.47)) * notch(t, 8); }});
     }
   }
@@ -161,18 +166,30 @@ void addPairedLeaves(Brush& b, int i, const Brush::Path& path, double a) {
     const double t = (j + 0.89) / (pairs + (has_spike ? 2 : 0)), size = b.width * (0.63 + 0.54 * sin(t * PI));
     for (const double side : {0.0, PI}) {
       const double rise = size * (1.13 - t + b.random() * 0.59);
-      LeafStyle leaf{.rows = b.close ? 18 : 12, .cols = 6, .arch = size * (is_sage ? 0.49 : 0.95), .fold = is_mint ? 0.29 : -0.19,
-                     .twist = b.random() * 0.37, .power = is_sage ? 0.44 : 0.72, .flare = is_sage ? 0.45 : is_mint ? -0.69 : 0,
-                     .ripple = is_mint ? 0.078 : is_sage ? 0.049 : 0.033};
+      LeafStyle leaf{.rows = b.close ? 18 : 12, .cols = 6, .arch = size * (is_sage ? 0.49 : 0.95),
+                     .fold = is_mint ? 0.29 : -0.19, .twist = b.random() * 0.37, .power = is_sage ? 0.44 : 0.72,
+                     .flare = is_sage ? 0.45
+                            : is_mint ? -0.69
+                                      : 0,
+                     .ripple = is_mint ? 0.078
+                             : is_sage ? 0.049
+                                       : 0.033};
       if (is_mint) leaf.edge = [](double along, double) { return notch(along, 8); };
-      leaf.paint = [&](double, double x, const Colour& c) { return c.lerp(b.base * 1.63, clamp(0.21 - 0.54 * abs(x))); };
-      b.blade(path(t), a + side + PI * j / 2, size * (is_sage ? 4.12 : is_thyme ? 2.53 : 2.92), rise, size, b.base, leaf);
+      leaf.paint = [&](double, double x, const Colour& c) {
+        return c.lerp(b.base * 1.63, clamp(0.21 - 0.54 * abs(x)));
+      };
+      b.blade(path(t), a + side + PI * j / 2,
+              size * (is_sage    ? 4.12
+                      : is_thyme ? 2.53
+                                 : 2.92),
+              rise, size, b.base, leaf);
     }
   }
   for (int j = 0; has_spike && j < (is_thyme ? 9 : 29); j++) {
     const V3 d = polar(a + j * golden, 0.86, 0.51);
     const double size = is_sage ? 0.016 : is_thyme ? 0.014 : 0.01;
-    b.bead(path(1 - (is_thyme ? 0.006 : 0.0065) * j) + d * (size * 0.79), size, size * (is_sage ? 2 : 1.26), b.varied(b.accent),
+    b.bead(path(1 - (is_thyme ? 0.006 : 0.0065) * j) + d * (size * 0.79), size, size * (is_sage ? 2 : 1.26),
+           b.varied(b.accent),
            {.axis = d, .rows = 4, .cols = 5, .shape = [](double z, double) { return 1 + 0.37 * z; }});
   }
 }
@@ -186,7 +203,8 @@ void kitchen(Brush& b) {
     const double h = (1 - q * (is_thyme ? 0.57 : 0.38)) * (0.79 + 0.36 * b.rng());
     const double reach = q * (is_thyme ? 0.98 : is_chives ? 0.52 : is_umbel ? 0.624 : is_dill ? 0.26 : 0.5);
     const Brush::Path path = [&](double t) {
-      return polar(a + 0.16 * sin(t * 5 + i), reach * (0.19 + 0.81 * pow(t, 1.56)), h * t * (is_chives ? 1 - 0.42 * q * t : 1));
+      return polar(a + 0.16 * sin(t * 5 + i), reach * (0.19 + 0.81 * pow(t, 1.56)),
+                   h * t * (is_chives ? 1 - 0.42 * q * t : 1));
     };
     const double girth = is_chives ? b.width : is_umbel ? 0.009 : is_thyme ? 0.006 : 0.012;
     b.sweep(path, [&](double t) { return girth * (1 - (is_chives ? 0.995 * pow(t, 7) : 0.7 * t)); },

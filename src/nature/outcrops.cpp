@@ -12,8 +12,12 @@ namespace {
 void addBell(Brush& b, const V3& at, double a, double size, const Colour& colour, double tilt, double flare) {
   const V3 dir = polar(a, cos(tilt), sin(tilt));
   SweepStyle skin{.rows = 7, .cols = 10, .tile = 2};
-  skin.sculpt = [&](const V3& place, const V3&, double t, double x) { return place + dir * (size * 0.093 * sin(5 * x) * pow(t, 5)); };
-  skin.paint = [](double t, double x, const Colour& c, const V3&) { return c * (0.78 + 0.44 * t + 0.065 * cos(5 * x)); };
+  skin.sculpt = [&](const V3& place, const V3&, double t, double x) {
+    return place + dir * (size * 0.093 * sin(5 * x) * pow(t, 5));
+  };
+  skin.paint = [](double t, double x, const Colour& c, const V3&) {
+    return c * (0.78 + 0.44 * t + 0.065 * cos(5 * x));
+  };
   b.sweep([&](double t) { return at + dir * (t * size) + upward * (0.27 * size * sin(PI * t)); },
           [&](double t) { return size * (0.074 + 0.076 * sin(PI * t) + flare * pow(t, 5)); }, colour, skin);
 }
@@ -48,7 +52,8 @@ void addAloeLeaf(Brush& b, const Aloe& kind, int k, int j, int count, const V3& 
   leaf.edge = [](double t, double x) { return 1 + (abs(x) > 0.85 ? 0.059 * cos(22 * PI * t) : 0); };
   leaf.paint = [&](double t, double x, const Colour& c) {
     if (abs(x) > 0.93) return c.lerp(is_single || is_branched ? bark : cream, 0.65);
-    if ((is_snowy || is_narrow || is_bristly) && sin(t * 49 + x * 13.7) * cos(x * 36 + t * 71) > (is_snowy ? 0.24 : 0.67))
+    if ((is_snowy || is_narrow || is_bristly) &&
+        sin(t * 49 + x * 13.7) * cos(x * 36 + t * 71) > (is_snowy ? 0.24 : 0.67))
       return c.lerp(cream, is_snowy ? 0.87 : 0.67);
     return is_single ? c.lerp(bark, t * t * t * (1 - q)) : c;
   };
@@ -59,7 +64,8 @@ void addAloeLeaf(Brush& b, const Aloe& kind, int k, int j, int count, const V3& 
     for (int i = 2; i < 11; i++) {
       const double t = i / 11.0, w = wide * (0.012 + pow(sin(PI * t), 0.646) * (1 - 1.05 * (t - 0.5)));
       const V3 root = mid(t) + dir * (0.971 * w) + upward * (0.43 * w);
-      b.stem(root, root + dir * (length * (is_bristly ? 0.088 : 0.023)) + upward * (length * (is_bristly ? 0.112 : 0.017)),
+      b.stem(root,
+             root + dir * (length * (is_bristly ? 0.088 : 0.023)) + upward * (length * (is_bristly ? 0.112 : 0.017)),
              length * 0.009, 0.0002, is_bristly ? cream : bark, {.cols = 3});
     }
   }
@@ -97,7 +103,8 @@ void aloe(Brush& b) {
                         is_tree ? 0.638 : is_branched ? 0.59 - 0.089 * k : 0.052);
     if (is_tree || is_branched)
       b.sweep([&](double t) { return at * t; },
-              [&](double t) { return (is_tree ? 0.061 : 0.042) * (1 + 0.17 * cos(53 * t) - 0.26 * t); }, bark, {.rows = 36});
+              [&](double t) { return (is_tree ? 0.061 : 0.042) * (1 + 0.17 * cos(53 * t) - 0.26 * t); }, bark,
+              {.rows = 36});
     else b.stem({}, at, 0.067, 0.049, b.base);
     for (int j = 0; j < count; j++) addAloeLeaf(b, kind, k, j, count, at);
     if (!is_bristly) addAloeFlowers(b, kind, at);
@@ -122,7 +129,11 @@ void addKalanchoeLeaf(Brush& b, const Kalanchoe& kind, const V3& start, double d
   const double arch = size * (is_mother ? 0.15 : has_tubes ? 0.026 : 0.093);
   const auto mid = [&](double t) { return start + polar(dir, t * size, t * rise + 4 * arch * t * (1 - t)); };
   const auto edge = [&](double t, double) {
-    return 1 + (is_felt ? 0.15 : is_walking || is_scalloped ? 0.089 : is_mother ? 0.067 : 0.039) * cos((is_felt ? 9 : 16) * PI * t);
+    return 1 + (is_felt                      ? 0.15
+                : is_walking || is_scalloped ? 0.089
+                : is_mother                  ? 0.067
+                                             : 0.039) *
+                   cos((is_felt ? 9 : 16) * PI * t);
   };
   LeafStyle leaf{.rows = 24, .cols = 8, .fold = is_mother ? 0.514 : 0.243, .power = has_tubes ? 0.147 : 0.57,
                  .flare = is_mother || is_felt ? -0.714 : has_tubes ? 0 : 0.871, .ripple = is_felt ? 0.273 : 0.041,
@@ -150,7 +161,10 @@ void addKalanchoeLeaf(Brush& b, const Kalanchoe& kind, const V3& start, double d
 void kalanchoe(Brush& b) {
   const Kalanchoe kind{b.form};
   const bool is_felt = kind.is_felt, has_tubes = kind.has_tubes, is_walking = kind.is_walking, is_katy = kind.is_katy;
-  const int clusters = kind.is_mother || has_tubes ? 1 : is_katy || kind.is_scalloped ? 6 : is_walking || kind.is_copper ? 3 : 4;
+  const int clusters = kind.is_mother || has_tubes  ? 1
+                     : is_katy || kind.is_scalloped ? 6
+                     : is_walking || kind.is_copper ? 3
+                                                    : 4;
   for (int k = 0; k < clusters; k++) {
     const double a = b.phase + k * golden;
     const bool is_runner = is_walking && k;
@@ -177,7 +191,8 @@ void kalanchoe(Brush& b) {
       const double dir = a + golden * j, r = 0.033 * sqrt(double(j));
       const V3 at = centre + polar(dir, r, 0.092 - 0.5 * r);
       b.stem(centre, at, 0.005, 0.008, b.base);
-      if (is_katy) b.bloom(at, 0.038, b.accent, 4, 1, 0.188, {.axis = polar(dir, r * 4, 1).normalized(), .is_small = true});
+      if (is_katy)
+        b.bloom(at, 0.038, b.accent, 4, 1, 0.188, {.axis = polar(dir, r * 4, 1).normalized(), .is_small = true});
       else addBell(b, at, dir, 0.078, b.accent, -1.12, 0.227);
     }
   }
@@ -187,10 +202,11 @@ void kalanchoe(Brush& b) {
 
 Form outcropForm(const Row& nature) {
   const std::string_view f = nature.text("form");
-  if (isOneOf(f, {"vaombe", "macroclada", "capitata", "haworthioides", "bellatula", "rauhii", "albiflora", "divaricata"}))
+  if (isOneOf(f,
+              {"vaombe", "macroclada", "capitata", "haworthioides", "bellatula", "rauhii", "albiflora", "divaricata"}))
     return aloe;
-  if (isOneOf(f, {"beharensis", "tomentosa", "daigremontiana", "delagoensis", "fedtschenkoi", "blossfeldiana", "synsepala",
-                  "orgyalis"}))
+  if (isOneOf(f, {"beharensis", "tomentosa", "daigremontiana", "delagoensis", "fedtschenkoi", "blossfeldiana",
+                  "synsepala", "orgyalis"}))
     return kalanchoe;
   return nullptr;
 }

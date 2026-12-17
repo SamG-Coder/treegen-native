@@ -27,7 +27,8 @@ void puya(Brush& b) {
   b.stem(root, top, 0.012, 0.006, dry);
   const int bracts = is_narrow ? 116 : 93;
   for (int i = 0; i < bracts; i++) {
-    const double a = b.phase + i * golden, t = double(i) / bracts, r = (is_narrow ? 0.032 : 0.052) * (0.93 - 0.5 * pow(t, 6));
+    const double a = b.phase + i * golden, t = double(i) / bracts,
+                 r = (is_narrow ? 0.032 : 0.052) * (0.93 - 0.5 * pow(t, 6));
     const V3 start = root.lerp(top, 1 - (1 - t) * (is_narrow ? 0.445 : 0.413));
     b.blade(start, a, r, r * 0.762, r * 0.263, dry, {.rows = 4, .cols = 2, .fold = 0.78});
     b.bead(start + polar(a, r * 0.76, 0.007), r * 0.247, r * 0.53, b.accent,
@@ -61,7 +62,8 @@ void creeper(Brush& b) {
       const V3 petiole = at + polar(dir, 0.064, 0.068 + 0.064 * b.rng());
       b.stem(at, petiole, 0.008, 0.005, b.base);
       for (const int side : {-1, 1})
-        b.blade(petiole, dir + 0.349 * side, 0.177, 0.014, b.width * 0.449, b.base, {.fold = 0.07, .power = 0.459, .flare = 0.488});
+        b.blade(petiole, dir + 0.349 * side, 0.177, 0.014, b.width * 0.449, b.base,
+                {.fold = 0.07, .power = 0.459, .flare = 0.488});
       if (b.rng() >= 0.245) continue;
       const V3 tip = at + upward * (0.162 + b.rng() * 0.113);
       b.stem(at, tip, 0.006, 0.005, b.base);

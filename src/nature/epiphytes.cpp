@@ -34,7 +34,8 @@ void addOrchid(Brush& b, const V3& at, double angle, double radius) {
                     .flare = is_lip ? 1.43 : 0.61, .ripple = is_corsage ? 0.162 : 0.052, .axis = axis};
     if (is_lip) petal.edge = [](double t, double x) { return 1 - 0.48 * sin(t * 2 * PI) * abs(x); };
     petal.paint = [&](double t, double x, const Colour& c) {
-      return is_lip ? c.lerp(throat, clamp(1.35 - t * 2 - abs(x))) : c * (1 - 0.39 * square(1 - t) + 0.073 * cos(16 * x));
+      return is_lip ? c.lerp(throat, clamp(1.35 - t * 2 - abs(x)))
+                    : c * (1 - 0.39 * square(1 - t) + 0.073 * cos(16 * x));
     };
     b.blade(at + axis * (j * 0.033 * r), dir, size, (is_lip ? 0.48 : 0.17) * r, size * wide,
             is_lip ? lip : is_sepal ? b.accent * 0.84 : b.accent, petal);

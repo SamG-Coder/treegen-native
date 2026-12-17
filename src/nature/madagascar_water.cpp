@@ -35,7 +35,8 @@ void lacePlant(Brush& b) {
 void addUmbrella(Brush& b, const V3& at, double a) {
   for (int j = 0; j < 17; j++) {
     const double dir = a + golden * j, length = b.width * (0.841 + 0.2 * b.random());
-    b.blade(at, dir, length, 0.038 + 0.097 * b.random(), 0.012, b.base, {.arch = 0.04, .power = 0.664, .flare = -0.876});
+    b.blade(at, dir, length, 0.038 + 0.097 * b.random(), 0.012, b.base,
+            {.arch = 0.04, .power = 0.664, .flare = -0.876});
     if (j % 2) continue;
     const V3 tip = at + polar(dir, 0.059, 0.053 + 0.021 * b.random());
     b.stem(at, tip, 0.002, 0.002, b.base);
@@ -112,11 +113,12 @@ void pitchers(Brush& b) {
   b.stem({}, top, 0.024, 0.012, b.base);
   for (int i = 0; i < b.count; i++) {
     const double a = b.phase + i * golden, q = double(i) / b.count;
-    const V3 d = polar(a), tip = b.blade(top * (0.168 + 0.832 * q), a, 0.286 + 0.102 * b.random(), q * 0.253, 0.069, b.base,
-                                         {.arch = 0.103, .fold = 0.31, .power = 0.646, .flare = 0.122});
+    const V3 d = polar(a), tip = b.blade(top * (0.168 + 0.832 * q), a, 0.286 + 0.102 * b.random(), q * 0.253, 0.069,
+                                         b.base, {.arch = 0.103, .fold = 0.31, .power = 0.646, .flare = 0.122});
     V3 foot = tip + d * 0.158;
     foot.y = max(0.017, tip.y - 0.229);
-    b.sweep([&](double t) { return tip.lerp(foot, t) + upward * (-0.077 * sin(PI * t)); }, 0.004, b.base, {.rows = 10, .cols = 5});
+    b.sweep([&](double t) { return tip.lerp(foot, t) + upward * (-0.077 * sin(PI * t)); }, 0.004, b.base,
+            {.rows = 10, .cols = 5});
     const double h = is_red ? 0.243 : 0.303;
     const auto mid = [&](double t) { return foot + polar(a, (is_red ? 0.055 : 0.041) * sin(t * PI * 0.5), h * t); };
     const auto radius = [&](double t) {
@@ -136,7 +138,8 @@ void pitchers(Brush& b) {
       const V3 at = mouth + polar(tau * u) * (w * (1 + 0.109 * sin(t * tau))) + upward * (w * 0.126 * cos(t * tau));
       return {tilt(at, mouth, 1, 0), rim * (0.923 + 0.12 * sin(17 * tau * u))};
     }, true);
-    b.blade(mouth + polar(a, -w, w * 0.29), a, 1.48 * w, 1.24 * w, 0.921 * w, b.accent, {.arch = w * 0.345, .fold = -0.262});
+    b.blade(mouth + polar(a, -w, w * 0.29), a, 1.48 * w, 1.24 * w, 0.921 * w, b.accent,
+            {.arch = w * 0.345, .fold = -0.262});
   }
 }
 

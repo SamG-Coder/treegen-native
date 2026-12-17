@@ -3,7 +3,7 @@
 
 namespace treegen {
 
-using std::abs, std::cos, std::max, std::pow, std::sin, std::sqrt;
+using std::cos, std::max, std::pow, std::sin, std::sqrt;
 
 namespace {
 
@@ -51,7 +51,8 @@ void addSpiral(Brush& b, const V3& foot, double a, double r, bool is_long) {
                     upward * (r * (is_long ? 0.068 : 1.04));
     const double ridge = is_long ? 0.032 * cos(14 * theta) : 0.014 * sin(41 * theta);
     const double span = (is_long ? 0.627 : 0.693) * r * growth * (1 + 0.16 * pow(t, 33) + ridge) * inner;
-    return path + out * (r * growth * (0.748 + ridge) + span * cos(u)) + axis * (sin(u) * span * (is_long ? 0.89 : 1.059));
+    return path + out * (r * growth * (0.748 + ridge) + span * cos(u)) +
+           axis * (sin(u) * span * (is_long ? 0.89 : 1.059));
   };
   const int cols = b.close ? 32 : 18;
   b.patch(is_long ? (b.close ? 289 : 180) : b.close ? 146 : 94, cols, 3, [&](double u, double t) -> Brush::Dot {
@@ -102,7 +103,8 @@ void driftwood(Brush& b) {
     b.sweep(branch, [&](double t) { return w * (0.73 - 0.69 * t); }, b.accent, grain);
     if (j % 2) continue;
     const V3 from = branch(0.56), tip = from + polar(a - 0.67) * (length * 0.45) + upward * 0.143;
-    b.sweep([&](double t) { return from.lerp(tip, t); }, [&](double t) { return w * (0.38 - 0.36 * t); }, b.accent, fine);
+    b.sweep([&](double t) { return from.lerp(tip, t); }, [&](double t) { return w * (0.38 - 0.36 * t); }, b.accent,
+            fine);
   }
 }
 

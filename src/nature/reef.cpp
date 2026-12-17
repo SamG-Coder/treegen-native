@@ -20,7 +20,8 @@ void chimneys(Brush& b) {
     // `inner` goes from 0 on the outside to 1 on the inside.
     const auto point = [&](double t, double u, double inner) {
       const double theta = u * tau;
-      const double ripple = is_barrel ? 0.12 * cos(17 * theta + 2 * t) + 0.041 * sin(39 * theta + t) : 0.028 * cos(7 * theta + 2 * t);
+      const double ripple =
+          is_barrel ? 0.12 * cos(17 * theta + 2 * t) + 0.041 * sin(39 * theta + t) : 0.028 * cos(7 * theta + 2 * t);
       const double k = t * (1 + 0.027 * cos(theta * 3 + i) + 0.013 * sin(theta * 5 + b.phase));
       const double wide = r * (is_barrel ? 0.81 + 0.29 * sin(PI * t) : 0.942 + 0.13 * cos(5 * t));
       return root + lean * k + polar(theta) * (wide * (1 + ripple - inner * lip * (1 + 1.18 * (1 - t))));
@@ -31,7 +32,9 @@ void chimneys(Brush& b) {
         return {point(t, u, is_inside), b.base.lerp(b.accent, clamp(pow(t, 5) + 0.26 * t + vein)) *
                                             (is_inside ? 0.094 + 0.52 * pow(t, 6) : 0.45 + 0.65 * sqrt(t))};
       }, true);
-    b.patch(4, cols, 3, [&](double u, double t) -> Brush::Dot { return {point(1, u, t), b.accent * (1 - 0.39 * t)}; }, true);
+    b.patch(
+        4, cols, 3, [&](double u, double t) -> Brush::Dot { return {point(1, u, t), b.accent * (1 - 0.39 * t)}; },
+        true);
     b.bead(root, r * 0.81, r * 0.071, b.base * 0.109);
   }
 }
@@ -40,7 +43,8 @@ void brain(Brush& b) {
   const CoralChannels channels(b.p.seed, b.count);
   b.patch(b.close ? 168 : 96, b.close ? 352 : 220, 3, [&](double u, double t) -> Brush::Dot {
     const double a = u * tau + b.phase, latitude = t * PI * 0.582, k = channels(u, t);
-    const double r = b.width * (1 + 0.061 * k + 0.072 * cos(5 * a) * sin(latitude) + 0.043 * cos(9 * a + 10 * t) * sin(latitude));
+    const double r =
+        b.width * (1 + 0.061 * k + 0.072 * cos(5 * a) * sin(latitude) + 0.043 * cos(9 * a + 10 * t) * sin(latitude));
     return {polar(a, r * (sin(latitude) + 0.001), (0.28 + cos(latitude)) * r * 0.87),
             b.base.lerp(b.accent, k) * (0.73 + 0.29 * cos(latitude) + 0.12 * k)};
   }, true);
@@ -85,7 +89,8 @@ void tableCoral(Brush& b) {
       const double dir = a + golden * j, reach = (0.24 + 0.284 * b.rng()) * (0.76 + 0.21 * cos(dir - a));
       const V3 end = tip + polar(dir) * reach + upward * 0.056;
       b.stem(tip, end, w * 0.86, w * 0.47, b.base);
-      for (int s = 1; s < 7; s++) addBranch(b, tip.lerp(end, s / 6.0), polar(dir, 0.31, 1), 0.061 + 0.058 * b.rng(), w * 0.469, 0);
+      for (int s = 1; s < 7; s++)
+        addBranch(b, tip.lerp(end, s / 6.0), polar(dir, 0.31, 1), 0.061 + 0.058 * b.rng(), w * 0.469, 0);
     }
   }
 }
@@ -102,10 +107,12 @@ void seaFan(Brush& b) {
     for (int i = 0; i < n; i++) {
       const double u = (i + 0.21 * b.random()) / (n - 1), a = (u - 0.5) * 2.368;
       const double h = (j + 0.38 * b.random()) / 21 * (0.975 + 0.063 * sin(17 * u + b.phase) + 0.057 * cos(23 * u));
-      const V3 at = root + plane * (sin(a) * h * 0.773) + upward * (h * cos(a)) + side * (h * 0.081 * sin(11 * u + 3 * h));
+      const V3 at =
+          root + plane * (sin(a) * h * 0.773) + upward * (h * cos(a)) + side * (h * 0.081 * sin(11 * u + 3 * h));
       const Colour tint = b.base.lerp(b.accent, 0.72 * h * h + 0.19 * b.rng());
       const double r = b.width * (0.17 + 0.37 * pow(1 - h, 4)), thick = i % 7 ? r : 1.26 * r;
-      b.stem(last[size_t(rounded(clamp(u) * double(last.size() - 1)))], at, thick, thick * 0.87, tint, {.cols = b.close ? 7 : 4});
+      b.stem(last[size_t(rounded(clamp(u) * double(last.size() - 1)))], at, thick, thick * 0.87, tint,
+             {.cols = b.close ? 7 : 4});
       if (i > 0 && b.rng() > 0.31) b.stem(row.back(), at, r * 0.63, r * 0.54, tint, {.cols = 4});
       if (j == 21) b.stem(at, at + upward * (0.027 + 0.056 * b.rng()), r, r * 0.11, b.accent, {.cols = 5});
       row.push_back(at);
@@ -138,8 +145,9 @@ void lettuceCoral(Brush& b) {
     b.patch(b.close ? 21 : 14, b.close ? 48 : 29, 3, [&](double u, double t) -> Brush::Dot {
       const double ripple = 0.131 * sin(21 * u + i) + 0.062 * sin(45 * u + 3 * t);
       const double reach = r * (0.031 + t * (0.34 + 0.799 * k) + t * ripple);
-      return {root + polar(a + (u - 0.5) * 2.136) * reach + upward * (r * (1.33 - k * 0.91 + ripple) * t * t + 0.127 * t),
-              b.base.lerp(b.accent, pow(t, 7)) * (0.57 + 0.43 * t)};
+      return {
+          root + polar(a + (u - 0.5) * 2.136) * reach + upward * (r * (1.33 - k * 0.91 + ripple) * t * t + 0.127 * t),
+          b.base.lerp(b.accent, pow(t, 7)) * (0.57 + 0.43 * t)};
     });
   }
 }

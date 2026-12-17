@@ -84,7 +84,8 @@ Canvas paintNature(const Recipe& p, const Row& m, int n) {
         elevation += 0.22 * grain;
         shade += 0.11 * grain;
       }
-      if (tile == 2 && collection == "epiphytes") shade -= max(0.0, field.noise(u, v, 34, 31) - 0.61) * square(1 - v) * 1.27;
+      if (tile == 2 && collection == "epiphytes")
+        shade -= max(0.0, field.noise(u, v, 34, 31) - 0.61) * square(1 - v) * 1.27;
       const auto at = size_t(k);
       canvas.height[at] = float(clamp(0.5 + (elevation - 0.5) * (p.veins / 0.74)));
       const double height = canvas.height[at];
@@ -106,7 +107,7 @@ Plant growNature(const Recipe& recipe) {
   Form draw = nullptr;
   for (const auto& family : families)
     if (!draw) draw = family(nature);
-  if (!draw) throw std::logic_error(recipe.species + " is not ported yet");
+  if (!draw) throw std::logic_error("Nobody knows how to draw " + recipe.species);
   Brush brush(recipe, nature);
   draw(brush);
   Part part;

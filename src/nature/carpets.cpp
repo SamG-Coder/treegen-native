@@ -14,7 +14,9 @@ void addTuft(Brush& b, const V3& root, double a, double length, double r, int de
   };
   b.sweep(path, [&](double t) { return r * (1 - (depth ? 0.38 : 0.95 * t * t) * t); }, tint,
           {.rows = b.close ? 6 : 4, .cols = b.close ? 7 : 5, .tile = 3,
-           .paint = [&](double t, double, const Colour&, const V3&) { return tint.lerp(b.accent, t * (depth ? 0.28 : 0.93)); }});
+           .paint = [&](double t, double, const Colour&, const V3&) {
+             return tint.lerp(b.accent, t * (depth ? 0.28 : 0.93));
+           }});
   if (!depth) return;
   for (int i = 0; i < (depth == 2 ? 3 : 2); i++) {
     const double angle = a + golden * i + 0.57 * b.random();
@@ -56,8 +58,8 @@ void addLiverwort(Brush& b, int i, const V3& foot, double a, double r, double h,
   for (int j = -1; j <= 1; j++)
     b.blade(foot, a + j * 1.17, r * 2.7, 0.056, r * 0.86, tint,
             {.rows = b.close ? 18 : 11, .arch = 0.07, .fold = 0.26, .power = 0.42, .flare = 0.69, .ripple = 0.13,
-             .edge = [](double t, double) { return 1 + 0.21 * sin(6 * PI * t); },
-             .paint = [&](double, double x, const Colour& c) { return c.lerp(b.accent, 0.49 * max(0.0, 1 - 4 * abs(x))); }});
+             .edge = [](double t, double) { return 1 + 0.21 * sin(6 * PI * t); }, .paint = [&](double, double x,
+                          const Colour& c) { return c.lerp(b.accent, 0.49 * max(0.0, 1 - 4 * abs(x))); }});
   if (i % 3) return;
   const V3 top = foot + polar(a) * 0.18 + upward * h;
   b.stem(foot, top, 0.021, 0.014, b.accent);
@@ -78,18 +80,24 @@ void addFeather(Brush& b, int i, const V3& foot, double a, double h, const Colou
   b.sweep(path, [](double t) { return 0.024 * (1 - 0.9 * t); }, tint, {.rows = 11, .cols = 5});
   for (int j = 0; j < 29; j++) {
     const double t = (j + 0.8) / 30, size = 0.36 * (1 - t * t);
-    b.blade(path(t), a + (j % 2 ? 1 : -1) * 1.06, size, 0.071, 0.064 * (1 - 0.62 * t), tint.lerp(b.accent, 0.23 + 0.59 * t),
-            {.rows = b.close ? 15 : 9, .cols = 2, .arch = size * 0.29, .fold = 0.51,
-             .edge = [](double v, double) { return 0.64 + 0.37 * sin(9 * PI * v); }});
+    b.blade(path(t), a + (j % 2 ? 1 : -1) * 1.06, size, 0.071, 0.064 * (1 - 0.62 * t),
+            tint.lerp(b.accent, 0.23 + 0.59 * t),
+            {.rows = b.close ? 15 : 9, .cols = 2, .arch = size * 0.29, .fold = 0.51, .edge = [](double v, double) {
+               return 0.64 + 0.37 * sin(9 * PI * v);
+             }});
   }
 }
 
 // Stalks with red fruit on top.
 void addSoldier(Brush& b, int i, const V3& foot, double a, double r, double h, const Colour& tint) {
-  const auto path = [&](double t) { return foot + polar(a) * (t * (0.087 + 0.07 * sin(t * 4 + i))) + upward * (t * h); };
-  b.sweep(path, [&](double t) { return r * (0.76 - 0.26 * sin(t * PI) + 0.41 * pow(t, 6)); }, tint, {.rows = 9, .cols = 8});
+  const auto path = [&](double t) {
+    return foot + polar(a) * (t * (0.087 + 0.07 * sin(t * 4 + i))) + upward * (t * h);
+  };
+  b.sweep(path, [&](double t) { return r * (0.76 - 0.26 * sin(t * PI) + 0.41 * pow(t, 6)); }, tint,
+          {.rows = 9, .cols = 8});
   for (int j = 0; j < 5; j++)
-    b.bead(path(1) + polar(a + j * golden) * (r * 0.79), r * 0.594, r * (0.43 + 0.31 * b.rng()), b.accent, {.rows = 4, .cols = 7});
+    b.bead(path(1) + polar(a + j * golden) * (r * 0.79), r * 0.594, r * (0.43 + 0.31 * b.rng()), b.accent,
+           {.rows = 4, .cols = 7});
   for (int j = 0; j < 9; j++)
     b.blade(path(0.15 * b.rng()), a + j * golden, 0.256, 0.118, 0.065, tint, {.rows = 5, .cols = 2, .fold = 0.52});
 }
@@ -120,7 +128,8 @@ void addCushion(Brush& b, int i, const V3& foot, double a, double r, double h, c
 
 void carpets(Brush& b) {
   const std::string_view f = b.form;
-  const bool is_lobed = f == "lungwort", is_shield = f == "shield", is_feather = f == "feather", is_tuft = f == "reindeer";
+  const bool is_lobed = f == "lungwort", is_shield = f == "shield", is_feather = f == "feather",
+             is_tuft = f == "reindeer";
   for (int i = 0; i < b.count; i++) {
     const double a = i * golden + b.phase, q = sqrt(double(i) / b.count), r = b.width * (1 + 0.24 * b.random());
     const V3 foot = polar(a, q * (is_shield ? 1.1 : is_feather ? 0.579 : is_lobed ? 0.937 : is_tuft ? 0.72 : 1.01));

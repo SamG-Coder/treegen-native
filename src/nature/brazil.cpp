@@ -19,8 +19,9 @@ void giantLily(Brush& b) {
     b.patch(b.close ? 24 : 12, b.close ? 60 : 36, 1, [&](double u, double t) -> Brush::Dot {
       const double theta = tau * u + a, edge = clamp((t - 5.0 / 6) * 6);
       const double radius = r * (0.004 + 0.996 * clamp(t * 6 / 5) - 0.018 * edge * edge * edge);
-      return {centre + polar(theta) * radius + upward * (r * (0.038 * t * t + 0.153 * edge + 0.01 * sin(theta * 9) * t)),
-              c.lerp(wall, edge * 0.76) * (0.86 + 0.22 * t + 0.083 * cos(18 * (theta - a)))};
+      return {
+          centre + polar(theta) * radius + upward * (r * (0.038 * t * t + 0.153 * edge + 0.01 * sin(theta * 9) * t)),
+          c.lerp(wall, edge * 0.76) * (0.86 + 0.22 * t + 0.083 * cos(18 * (theta - a)))};
     }, true);
   }
   const V3 flower = upward * 0.077;
@@ -101,7 +102,9 @@ void bromeliad(Brush& b) {
     const Colour c = b.base.lerp(b.accent, is_blushing ? clamp(4.6 * (t - 0.56)) : is_giant ? 0.34 * t : 0.117 * t);
     b.blade(polar(a, 0.056 * (1 - t), 0.102 * t), a, length, rise, b.width, c,
             {.arch = 0.32 * length, .fold = 0.391, .twist = 0.273 * b.random(), .power = 0.29, .flare = -0.25,
-             .paint = [](double s, double x, const Colour& tint) { return tint * (0.97 + 0.062 * cos(13 * x) + 0.17 * (1 - s)); }});
+             .paint = [](double s, double x, const Colour& tint) {
+               return tint * (0.97 + 0.062 * cos(13 * x) + 0.17 * (1 - s));
+             }});
   }
   if (is_blushing) return;
   const V3 end = upward * (is_flat ? 0.76 : 1);
@@ -114,7 +117,8 @@ void bromeliad(Brush& b) {
   for (int i = 0; i < (is_giant ? 21 : 14); i++) {
     const double d = b.phase + i * golden;
     const V3 foot = end + upward * (-0.025 * i);
-    const V3 tip = foot + polar(d, 0.064 + i * (is_giant ? 0.004 : 0.018), is_giant ? 0.117 : 0.11 + 0.092 * b.random());
+    const V3 tip =
+        foot + polar(d, 0.064 + i * (is_giant ? 0.004 : 0.018), is_giant ? 0.117 : 0.11 + 0.092 * b.random());
     b.stem(foot, tip, is_giant ? 0.01 : 0.005, 0.003, b.accent);
     b.blade(foot, d, 0.055, 0.096, is_giant ? 0.039 : 0.02, b.accent, {.fold = 0.6});
     for (int j = 0; j < 10; j++) {
@@ -168,7 +172,8 @@ void gloxinia(Brush& b) {
     b.patch(12, 30, 2, [&](double u, double t) -> Brush::Dot {
       const double angle = tau * u, scallop = cos(5 * angle);
       const double radius = 0.022 + 0.061 * t + 0.091 * pow(t, 5) * (1 + 0.12 * scallop);
-      return {foot + axis * (0.211 * t + 0.021 * pow(t, 4) * scallop) + side * (radius * cos(angle)) + other * (radius * sin(angle)),
+      return {foot + axis * (0.211 * t + 0.021 * pow(t, 4) * scallop) + side * (radius * cos(angle)) +
+                  other * (radius * sin(angle)),
               Colour("#ffddf5").lerp(b.accent, clamp((t - 0.29) * 2.2))};
     }, true);
   }
@@ -211,7 +216,8 @@ void dryRosette(Brush& b) {
     const double t = double(i) / b.count, rise = 0.045 + 0.46 * t + 0.087 * b.random();
     LeafStyle leaf{.arch = 0.273 - 0.15 * t, .fold = 0.461, .twist = 0.31 * b.random(), .power = 0.457};
     leaf.edge = [](double u, double) { return 1 + 0.115 * sin(51 * u); };
-    if (is_banded) leaf.paint = [](double u, double x, const Colour& c) { return c * (1 + 0.438 * sin(47 * u + 1.6 * x)); };
+    if (is_banded)
+      leaf.paint = [](double u, double x, const Colour& c) { return c * (1 + 0.438 * sin(47 * u + 1.6 * x)); };
     b.blade({}, b.phase + i * golden, (is_banded ? 0.94 : 0.783) * (0.97 - 0.79 * t), rise, b.width,
             is_banded ? b.base : b.base.lerp(b.accent, clamp((t - 0.57) * 3)), leaf);
   }
@@ -242,10 +248,12 @@ void addWetlandFlowers(Brush& b, const V3& tip, double d) {
   } else {
     for (int j = 0; j < 6; j++) {
       const double a = d + j * golden;
-      const V3 at = tip + upward * (-0.013 * j), joint = at + polar(a, 0.037, 0.014), end = joint + polar(a, 0.055, -0.106);
+      const V3 at = tip + upward * (-0.013 * j), joint = at + polar(a, 0.037, 0.014),
+               end = joint + polar(a, 0.055, -0.106);
       b.stem(at, joint, 0.003, 0.002, b.base);
       b.stem(joint, end, 0.003, 0.002, b.base);
-      for (int k = 0; k < 6; k++) b.bead(joint.lerp(end, k / 5.0), 0.009, 0.016, k % 3 ? b.base : b.accent, {.rows = 4, .cols = 5});
+      for (int k = 0; k < 6; k++)
+        b.bead(joint.lerp(end, k / 5.0), 0.009, 0.016, k % 3 ? b.base : b.accent, {.rows = 4, .cols = 5});
     }
   }
 }
@@ -254,7 +262,8 @@ void wetland(Brush& b) {
   const bool is_arrow = b.form == "sagittaria", is_spike = b.form == "pontederia";
   for (int i = 0; i < b.count; i++) {
     const double d = b.phase + i * golden, reach = 0.196 * b.rng();
-    const V3 start = polar(d, 0.107 * sqrt(double(i) / b.count)), node = start + polar(d, reach, 0.247 + 0.251 * b.rng());
+    const V3 start = polar(d, 0.107 * sqrt(double(i) / b.count)),
+             node = start + polar(d, reach, 0.247 + 0.251 * b.rng());
     b.stem(start, node, is_spike ? 0.011 : 0.007, 0.005, b.base);
     const double lift = 0.149 + 0.135 * b.random();
     b.blade(node, d, is_spike ? 0.291 : is_arrow ? 0.238 : 0.382, lift, b.width, b.base,
@@ -262,8 +271,8 @@ void wetland(Brush& b) {
              .flare = is_arrow ? -1.18 : is_spike ? -0.56 : 0.12});
     for (const int side : {-1, 1})  // the basal lobes of arrow shaped leaves
       if (is_arrow || is_spike)
-        b.blade(node, d + side * (is_arrow ? 2.41 : 2.03), is_arrow ? 0.11 : 0.069, is_arrow ? -0.068 : -0.011, b.width * 0.56,
-                b.base, {.power = is_arrow ? 0.91 : 0.52});
+        b.blade(node, d + side * (is_arrow ? 2.41 : 2.03), is_arrow ? 0.11 : 0.069, is_arrow ? -0.068 : -0.011,
+                b.width * 0.56, b.base, {.power = is_arrow ? 0.91 : 0.52});
     if (i % 4) continue;
     const V3 tip{node.x, 0.924 + 0.156 * b.random(), node.z};
     b.stem(node, tip, 0.006, 0.004, b.base);
