@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <future>
 
+#include "../bands.hpp"
 #include "../plant.hpp"
 #include "../plants/surfaces.hpp"
 #include "branches.hpp"
@@ -353,7 +354,7 @@ Plant Tree::grow() {
 
 Plant growTree(const Recipe& recipe) {
   if (!recipe.resolution) return Tree(recipe).grow();
-  auto pictures = std::async(std::launch::async, [&] { return paintTree(recipe); });
+  auto pictures = std::async(threadsPerPlant() > 1 ? std::launch::async : std::launch::deferred, [&] { return paintTree(recipe); });
   Plant plant = Tree(recipe).grow();
   TreeMaps maps = pictures.get();
   plant[0].maps = std::move(maps.bark);

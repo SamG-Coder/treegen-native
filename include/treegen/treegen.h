@@ -64,6 +64,10 @@ TG_API const char* tg_last_error(void);
 /* The version of the library that was loaded, to compare with TG_VERSION. */
 TG_API uint32_t tg_version(void);
 
+/* How many threads a single plant may use. Zero, the usual setting, stands for all cores. Programs that grow several
+ * plants at the same time are better off with 1. It changes nothing but the time that plants take. */
+TG_API void tg_set_threads_per_plant(uint32_t count);
+
 /* --- Species ------------------------------------------------------------------------------------ */
 
 /* More than 1,500 of them, numbered from zero. Both return NULL beyond the last one. */
@@ -104,7 +108,7 @@ TG_API tg_result tg_recipe_get_text(const tg_recipe* recipe, const char* setting
 
 typedef struct tg_plant tg_plant;
 
-/* Takes from a few milliseconds for a flower to half a second for a large tree from close by. */
+/* Takes from a few milliseconds for a small plant to a few tenths of a second for a large tree from close by. */
 TG_API tg_result tg_grow(const tg_recipe* recipe, tg_plant** out);
 TG_API void tg_plant_destroy(tg_plant* plant);
 

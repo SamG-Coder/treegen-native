@@ -6,6 +6,7 @@
 #include <span>
 #include <stdexcept>
 
+#include "bands.hpp"
 #include "plant.hpp"
 #include "table.hpp"
 
@@ -119,6 +120,7 @@ Ground readGround(const tg_ground* given) {
 
 const char* tg_last_error(void) { return last_error.c_str(); }
 uint32_t tg_version(void) { return TG_VERSION; }
+void tg_set_threads_per_plant(uint32_t count) { threads_per_plant = count; }
 
 uint32_t tg_species_count(void) { return uint32_t(allSpecies().size()); }
 
