@@ -9,7 +9,7 @@ browser. It grows the same plants: the tests compare every corner and every texe
 makes. An English oak with all its leaves takes a tenth of a second on 16 threads, where JavaScript takes one and a
 half.
 
-It grows the world of [iso-rpg-engine](https://github.com/SamG-Coder/iso-rpg-engine).
+It grows the world of [iso-native](https://github.com/SamG-Coder/iso-native), a path traced game engine on Vulkan.
 
 ## Use it
 
