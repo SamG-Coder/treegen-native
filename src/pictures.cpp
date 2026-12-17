@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 
+#include "bands.hpp"
 #include "maths.hpp"
 
 namespace treegen {
@@ -113,16 +114,18 @@ void bakeCavities(const std::vector<float>& height, Bytes& orm, int n) {
   const int mask = n - 1;
   const int steps[] = {1, std::max(2, n >> 8), std::max(4, n >> 6)};
   const auto at = [&](int x, int y) { return double(height[size_t(y & mask) * size_t(n) + size_t(x & mask)]); };
-  for (int y = 0, i = 0; y < n; y++)
-    for (int x = 0; x < n; x++, i++) {
-      double occlusion = 0;
-      for (const int d : steps) {
-        const double near = (at(x - d, y) + at(x + d, y) + at(x, y - d) + at(x, y + d)) * 0.25;
-        occlusion += clamp((near - at(x, y)) * n * 0.013 / d) * 0.22;
+  inBands(0, n, [&](int from, int to) {
+    for (int y = from, i = from * n; y < to; y++)
+      for (int x = 0; x < n; x++, i++) {
+        double occlusion = 0;
+        for (const int d : steps) {
+          const double near = (at(x - d, y) + at(x + d, y) + at(x, y - d) + at(x, y + d)) * 0.25;
+          occlusion += clamp((near - at(x, y)) * n * 0.013 / d) * 0.22;
+        }
+        uint8_t& open = orm[size_t(i) * 4];
+        open = toByte(open * (1 - occlusion));
       }
-      uint8_t& open = orm[size_t(i) * 4];
-      open = toByte(open * (1 - occlusion));
-    }
+  });
 }
 
 }  // namespace
@@ -149,16 +152,18 @@ Maps finishMaps(Canvas canvas, Surface surface, bool is_tree) {
   const double relief = is_wood ? 0.008 : 0.009;
   const auto at = [&](int x, int y) { return double(canvas.height[size_t(y) * n + x]); };
   Bytes normal(size_t(n) * n * 4);
-  for (int y = 0, i = 0; y < n; y++)
-    for (int x = 0; x < n; x++, i += 4) {
-      const double dx = (at((x + n - 1) % n, y) - at((x + 1) % n, y)) * n * relief;
-      const double dy = (at(x, (y + n - 1) % n) - at(x, (y + 1) % n)) * n * relief;
-      const double f = 127 / std::sqrt(dx * dx + dy * dy + 1);
-      normal[size_t(i)] = toByte(128 + dx * f);
-      normal[size_t(i) + 1] = toByte(128 + dy * f);
-      normal[size_t(i) + 2] = toByte(128 + f);
-      normal[size_t(i) + 3] = 255;
-    }
+  inBands(0, n, [&](int from, int to) {
+    for (int y = from, i = from * n * 4; y < to; y++)
+      for (int x = 0; x < n; x++, i += 4) {
+        const double dx = (at((x + n - 1) % n, y) - at((x + 1) % n, y)) * n * relief;
+        const double dy = (at(x, (y + n - 1) % n) - at(x, (y + 1) % n)) * n * relief;
+        const double f = 127 / std::sqrt(dx * dx + dy * dy + 1);
+        normal[size_t(i)] = toByte(128 + dx * f);
+        normal[size_t(i) + 1] = toByte(128 + dy * f);
+        normal[size_t(i) + 2] = toByte(128 + f);
+        normal[size_t(i) + 3] = 255;
+      }
+  });
   if (is_wood) bakeCavities(canvas.height, canvas.orm, n);
   // Alpha carries the height, whatever is cut out of the leaf.
   else

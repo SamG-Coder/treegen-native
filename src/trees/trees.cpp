@@ -1,5 +1,6 @@
 // Trees and shrubs, from the roots to the last leaf. Ported from `growBase` in grow.js and from height.js.
 #include <algorithm>
+#include <future>
 
 #include "../plant.hpp"
 #include "../plants/surfaces.hpp"
@@ -351,9 +352,10 @@ Plant Tree::grow() {
 }  // namespace
 
 Plant growTree(const Recipe& recipe) {
+  if (!recipe.resolution) return Tree(recipe).grow();
+  auto pictures = std::async(std::launch::async, [&] { return paintTree(recipe); });
   Plant plant = Tree(recipe).grow();
-  if (!recipe.resolution) return plant;
-  TreeMaps maps = paintTree(recipe);
+  TreeMaps maps = pictures.get();
   plant[0].maps = std::move(maps.bark);
   plant[1].maps = std::move(maps.leaves);
   return plant;

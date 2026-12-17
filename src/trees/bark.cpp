@@ -1,6 +1,7 @@
 // The field of the bark with the scars of lost branches, and its pictures. Ported from bark.js.
 #include "bark.hpp"
 
+#include "../bands.hpp"
 #include "bark_patterns.hpp"
 #include "pictures.hpp"
 
@@ -125,7 +126,7 @@ constexpr LayerTint layer_tints[] = {
 class BarkPainter {
  public:
   BarkPainter(Canvas& canvas, const Recipe& recipe);
-  void paint();
+  void paint(int first_row, int last_row);
 
  private:
   // One texel: its place, what the field says, and the fine noise that only pictures show.
@@ -200,10 +201,12 @@ BarkPainter::Painter BarkPainter::painterOf(std::string_view type) const {
   return &BarkPainter::plain;
 }
 
-void BarkPainter::paint() {
+void BarkPainter::paint(int first_row, int last_row) {
   const int n = canvas_.n;
   Random random(p_.seed);
-  for (int j = 0, i = 0; j < n; j++)
+  size_t i = size_t(first_row) * size_t(n);
+  random.skip(i);
+  for (int j = first_row; j < last_row; j++)
     for (int k = 0; k < n; k++, i++) {
       const double u = (k + 0.5) / n, v = (j + 0.5) / n;
       const BarkSample& bark = field_(u, v);
@@ -218,7 +221,7 @@ void BarkPainter::paint() {
                       .pore = noise_.noise(x, y, 213, 237) - 0.5,
                       .streak = noise_.noise(x, y, 42, 7) - 0.5,
                       .mottling = noise_.noise(u, v, 7, 10) - 0.5};
-      finish(spot, (this->*painter_)(spot), size_t(i));
+      finish(spot, (this->*painter_)(spot), i);
     }
 }
 
@@ -382,6 +385,8 @@ void BarkPainter::finish(const Spot& t, Look look, size_t i) {
 
 }  // namespace
 
-void paintBark(Canvas& canvas, const Recipe& recipe) { BarkPainter(canvas, recipe).paint(); }
+void paintBark(Canvas& canvas, const Recipe& recipe) {
+  inBands(0, canvas.n, [&](int from, int to) { BarkPainter(canvas, recipe).paint(from, to); });
+}
 
 }  // namespace treegen

@@ -1,5 +1,6 @@
 // The pictures of leaves, with a different one in every quarter. If a tree flowers or bears fruit, that fills the two
 // upper ones. Ported from `paintLeaves` and `bladeContours` in maps.js.
+#include "../bands.hpp"
 #include "leaf_blades.hpp"
 #include "leaf_organs.hpp"
 #include "pictures.hpp"
@@ -27,13 +28,13 @@ class Painter {
         has_calm_leaves_((organs.areThere() || !design.profile.axillary.empty()) && !organs.areChosen()),
         is_glossy_(design.recipe.species == "Black Chokeberry" || design.recipe.species == "Black Cherry") {}
 
-  void paint(int first_row) {
+  void paint(int first_row, int last_row) {
     const int n = canvas_.n, half = n / 2;
     const Noise noise(recipe_.seed + 13);
     Random random(recipe_.seed);
-    size_t texel = 0;
-    for (; texel < size_t(first_row) * size_t(n); texel++) random();
-    for (int j = first_row; j < n; j++) {
+    size_t texel = size_t(first_row) * size_t(n);
+    random.skip(texel);
+    for (int j = first_row; j < last_row; j++) {
       const double v = (j + 0.5) / n, along = (std::fmod(v * 2, 1) - 0.021) / 0.958;
       for (int column = 0; column < 2; column++) {
         const int variant = column + (j < half ? 0 : 2);
@@ -163,7 +164,8 @@ void paintTreeLeaves(Canvas& canvas, const Recipe& p) {
     paintConifer(canvas, p, design.profile, tint, tip, organs.areThere() ? 2 : isTreeMesh(p) ? 3 : 4);
     if (!organs.areThere()) return;
   }
-  leaf::Painter(canvas, design, organs, tint, tip).paint(is_conifer ? canvas.n / 2 : 0);
+  inBands(is_conifer ? canvas.n / 2 : 0, canvas.n,
+          [&](int from, int to) { leaf::Painter(canvas, design, organs, tint, tip).paint(from, to); });
 }
 
 std::array<Contour, 3> bladeContours(const Recipe& p, int rows) {

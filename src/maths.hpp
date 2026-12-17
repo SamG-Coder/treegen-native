@@ -109,6 +109,8 @@ class Random {
     t ^= t + (t ^ t >> 7) * (t | 61);
     return (t ^ t >> 14) / 4294967296.0;
   }
+  // Leaves out so many numbers.
+  void skip(uint64_t count) { state_ += uint32_t(count) * 0x6d2b79f5u; }
 
  private:
   uint32_t state_;

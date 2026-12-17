@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 
+#include "bands.hpp"
 #include "plant.hpp"
 #include "rocks/field.hpp"
 
@@ -222,49 +223,51 @@ Canvas paintStone(const Recipe& p, int n) {
   const double smoothness = p.roundness * p.roundness * p.roundness;
   const double wear = p.variant == "worn" ? 0.64 : is_polished ? 0.19 : 1;
   constexpr double lichen[] = {0.53, 0.55, 0.35};
-  for (int j = 0, i = 0; j < n; j++)
-    for (int k = 0; k < n; k++, i++) {
-      const double u = 3 * (k + 0.5) / n, v = 2 * (j + 0.5) / n;
-      const double column = std::floor(u), row = std::floor(v);
-      const V3 d = project(int(column + 3 * row), (u - column - 0.5) / (0.5 - inset), (v - row - 0.5) / (0.5 - inset));
-      const auto s = field.sample(d);
-      const auto &x = s.x, &y = s.y, &z = s.z, &warp = s.warp, &macro = s.macro;
-      Grains g;
-      g.grain = field.noise(x, y, z, freq);
-      g.chips = field.noise(x, y, z, 32 * p.grain);
-      g.wash = field.noise(x + warp, y, z, 7);
-      g.fine = field.noise(x, y, z, freq * 2.16);
-      g.vein = x * 0.87 - y * 0.49 + z * 0.38 + warp * 1.46 + g.wash * 0.046 + g.chips * 0.014;
-      g.dust = field.noise(x + 5.6, y + warp, z, 2.98) + 0.44 * g.wash + 0.21 * g.chips + 0.14 * g.grain;
-      Look look;
-      look.shade = 0.96 + 0.115 * macro + 0.11 * g.wash + 0.078 * g.chips + 0.1 * g.grain + 0.075 * g.fine;
-      look.cavity = s.pit * 0.47 + p.pores * clamp((-g.chips - 0.36) * 3.2);
-      addPattern(look, p, field, s, g);
+  inBands(0, n, [&](int from, int to) {
+    for (int j = from, i = from * n; j < to; j++)
+      for (int k = 0; k < n; k++, i++) {
+        const double u = 3 * (k + 0.5) / n, v = 2 * (j + 0.5) / n;
+        const double column = std::floor(u), row = std::floor(v);
+        const V3 d = project(int(column + 3 * row), (u - column - 0.5) / (0.5 - inset), (v - row - 0.5) / (0.5 - inset));
+        const auto s = field.sample(d);
+        const auto &x = s.x, &y = s.y, &z = s.z, &warp = s.warp, &macro = s.macro;
+        Grains g;
+        g.grain = field.noise(x, y, z, freq);
+        g.chips = field.noise(x, y, z, 32 * p.grain);
+        g.wash = field.noise(x + warp, y, z, 7);
+        g.fine = field.noise(x, y, z, freq * 2.16);
+        g.vein = x * 0.87 - y * 0.49 + z * 0.38 + warp * 1.46 + g.wash * 0.046 + g.chips * 0.014;
+        g.dust = field.noise(x + 5.6, y + warp, z, 2.98) + 0.44 * g.wash + 0.21 * g.chips + 0.14 * g.grain;
+        Look look;
+        look.shade = 0.96 + 0.115 * macro + 0.11 * g.wash + 0.078 * g.chips + 0.1 * g.grain + 0.075 * g.fine;
+        look.cavity = s.pit * 0.47 + p.pores * clamp((-g.chips - 0.36) * 3.2);
+        addPattern(look, p, field, s, g);
 
-      const double colony = field.noise(x + 4, y, z, 4.9) + 0.29 * g.chips + 0.24 * g.grain + 0.16 * g.fine + 0.23 * d.y;
-      const double bloom = clamp((colony - 0.28) * 7) * p.lichen;
-      const double rim = clamp(1 - abs(colony - 0.38) * 11) * bloom;
-      const double stain = clamp(g.dust + 0.05 + 0.39 * s.cut - 0.19 * y);
-      const double occlusion = clamp(wear * (0.29 * s.cut + 0.63 * s.crack + 0.19 * s.lip + 0.52 * look.cavity));
-      const double rough = (1 - 0.72 * smoothness) * (p.pattern == "glass" ? 0.14 : 1);
-      const double height =
-          clamp(0.55 + wear * p.relief * rough *
-                           (look.texture + g.grain * 0.031 + g.fine * 0.017 + g.chips * 0.042 + g.wash * 0.044 -
-                            0.14 * s.cut - 0.16 * s.crack - 0.23 * look.cavity + 0.075 * bloom + 0.04 * rim));
-      canvas.height[size_t(i)] = float(height);
-      const auto at = size_t(i) * 4;
-      for (int c = 0; c < 3; c++) {
-        const double stone = mix(matrix[c], mineral[c], clamp(look.inclusion));
-        const double oxide = stone * (1 - stain * (0.057 + 0.056 * c));
-        const double colour = mix(oxide, lichen[c] * (0.99 + 0.38 * g.chips + 0.21 * g.fine + 0.5 * rim), bloom);
-        canvas.albedo[at + size_t(c)] = toByte(255 * colour * look.shade * (1 - occlusion * 0.73));
+        const double colony = field.noise(x + 4, y, z, 4.9) + 0.29 * g.chips + 0.24 * g.grain + 0.16 * g.fine + 0.23 * d.y;
+        const double bloom = clamp((colony - 0.28) * 7) * p.lichen;
+        const double rim = clamp(1 - abs(colony - 0.38) * 11) * bloom;
+        const double stain = clamp(g.dust + 0.05 + 0.39 * s.cut - 0.19 * y);
+        const double occlusion = clamp(wear * (0.29 * s.cut + 0.63 * s.crack + 0.19 * s.lip + 0.52 * look.cavity));
+        const double rough = (1 - 0.72 * smoothness) * (p.pattern == "glass" ? 0.14 : 1);
+        const double height =
+            clamp(0.55 + wear * p.relief * rough *
+                             (look.texture + g.grain * 0.031 + g.fine * 0.017 + g.chips * 0.042 + g.wash * 0.044 -
+                              0.14 * s.cut - 0.16 * s.crack - 0.23 * look.cavity + 0.075 * bloom + 0.04 * rim));
+        canvas.height[size_t(i)] = float(height);
+        const auto at = size_t(i) * 4;
+        for (int c = 0; c < 3; c++) {
+          const double stone = mix(matrix[c], mineral[c], clamp(look.inclusion));
+          const double oxide = stone * (1 - stain * (0.057 + 0.056 * c));
+          const double colour = mix(oxide, lichen[c] * (0.99 + 0.38 * g.chips + 0.21 * g.fine + 0.5 * rim), bloom);
+          canvas.albedo[at + size_t(c)] = toByte(255 * colour * look.shade * (1 - occlusion * 0.73));
+        }
+        canvas.albedo[at + 3] = 255;
+        canvas.orm[at] = toByte(255 * (1 - occlusion));
+        canvas.orm[at + 1] = toByte(255 * clamp((is_polished ? 0.42 : 1) * max(0.12, p.roughness - look.gloss + g.grain * 0.095 +
+                                                                                        0.18 * bloom + 0.22 * look.cavity)));
+        canvas.orm[at + 3] = toByte(255 * height);
       }
-      canvas.albedo[at + 3] = 255;
-      canvas.orm[at] = toByte(255 * (1 - occlusion));
-      canvas.orm[at + 1] = toByte(255 * clamp((is_polished ? 0.42 : 1) * max(0.12, p.roughness - look.gloss + g.grain * 0.095 +
-                                                                                      0.18 * bloom + 0.22 * look.cavity)));
-      canvas.orm[at + 3] = toByte(255 * height);
-    }
+  });
   return canvas;
 }
 

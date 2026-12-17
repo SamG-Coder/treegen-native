@@ -4,7 +4,7 @@ Grows trees, shrubs, flowers, ferns, crops, grasses, fungi, water plants and roc
 recipe. You get triangles with normals and colours, and painted pictures for bark and leaves. Nothing is scanned or
 downloaded. The same recipe grows the same plant on every computer.
 
-This is the C++ version of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), several times as fast, for
+This is the C++ version of [ProcThreeTree](https://github.com/SamG-Coder/ProcThreeTree), about three times as fast on one core, for
 programs that have no browser. It grows the same plants: the tests compare every corner and every texel with what the
 JavaScript version makes.
 
