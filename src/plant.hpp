@@ -20,7 +20,7 @@ Plant grow(const Recipe& recipe);
 
 Plant growRock(const Recipe& recipe);    // rocks/
 Plant growNature(const Recipe& recipe);  // nature/: water plants, fungi, logs, shells
-Plant growPatch(const Recipe& recipe);   // plants/: flowers, ferns, crops and tall grasses, modelled leaf by leaf
+Plant growPatch(const Recipe& recipe);   // plants/: flowers, ferns, crops and tall grasses, leaf by leaf or as cards
 Plant growTree(const Recipe& recipe);    // trees/: trees and shrubs
 
 // --- Ground -------------------------------------------------------------------

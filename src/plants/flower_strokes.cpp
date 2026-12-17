@@ -2,6 +2,7 @@
 // from `flowers` and `flowerHead` in plants/paint.js.
 #include "plants/flower_parts.hpp"
 #include "plants/flowers.hpp"
+#include "plants/kinds.hpp"
 #include "plants/paint.hpp"
 
 namespace treegen {
@@ -301,7 +302,7 @@ void FlowerPainter::open(const Bloom& b) {
 }  // namespace
 
 void strokeFlowers(const Recipe& recipe, Canvas& canvas) {
-  for (int quarter = 0; quarter < 3; quarter++) FlowerPainter(canvas, recipe, quarter).draw();
+  for (int quarter = 0; quarter < viewsOf(recipe); quarter++) FlowerPainter(canvas, recipe, quarter).draw();
 }
 
 }  // namespace treegen

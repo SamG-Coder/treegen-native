@@ -421,11 +421,12 @@ void Fern::frond(int i, int count, double start) {
 
 double ridge(double phase, double power) { return pow(abs(cos(phase * PI)), power); }
 
-// Fills the upper right quarter with three pictures of leaves and, in the third place, one of fibrous stalks.
-void paintSurfaces(Canvas& canvas, const Recipe& p) {
+// Three pictures of leaves and, in the third place, one of fibrous stalks, each `size` wide. The first starts at
+// `origin` on both sides.
+void paintSurfaces(Canvas& canvas, const Recipe& p, int origin, int size) {
   const Noise field(p.seed + 13);
   const Form form = formOf(p);
-  const int n = canvas.n, size = n / 4;
+  const int n = canvas.n;
   const bool is_fan = form == delta || form == pedatum, is_strap = form == nest || form == tongue;
   const bool is_broad = is_strap || form == blue || form == paw, is_waxy = is_strap || form == paw || form == leather;
   const bool is_dry = p.variant == "dry";
@@ -461,7 +462,8 @@ void paintSurfaces(Canvas& canvas, const Recipe& p) {
         const double shade = 0.87 + 0.18 * pigment + 0.12 * patches + 0.056 * grain + (is_broad ? 0.21 : 0.14) * vein +
                              (form == nest ? -0.53 : 0.26) * lift - 0.046 * edge;
         const double warmth = 0.074 * pigment + 0.056 * patches + 0.05 * vein;
-        const size_t pixel = size_t(n / 2 + (panel >> 1) * size + j) * size_t(n) + size_t(n / 2 + panel % 2 * size + i);
+        const int column = origin + panel % 2 * size + i, row = origin + (panel >> 1) * size + j;
+        const size_t pixel = size_t(row) * size_t(n) + size_t(column);
         const size_t k = 4 * pixel;
         canvas.albedo[k] = toByte(255 * (shade + warmth + 0.12 * wear));
         canvas.albedo[k + 1] = toByte(255 * (shade - 0.34 * wear));
@@ -503,9 +505,13 @@ Mesh model(const Recipe& p) {
 Canvas paint(const Recipe& p) {
   Canvas canvas(int(p.resolution));
   if (p.density == 0) return canvas;
-  paintSurfaces(canvas, p);
-  const Cloth cloth{canvas.albedo, canvas.orm, canvas.n, canvas.n / 2.0, double(canvas.n)};
-  ProjectedAtlas atlas(canvas, p, tables::cover(p.species).number("spread"), 3, &cloth);
+  // From close by the surfaces stay in the picture, for the model. From afar they only lend their colours.
+  const int n = canvas.n, size = p.isCloseup() ? n / 4 : min(64, n / 4), origin = p.isCloseup() ? n / 2 : 0;
+  Canvas swatch(p.isCloseup() ? 0 : 2 * size);
+  Canvas& surfaces = p.isCloseup() ? canvas : swatch;
+  paintSurfaces(surfaces, p, origin, size);
+  const Cloth cloth{surfaces.albedo, surfaces.orm, surfaces.n, double(origin), size * 4.0};
+  ProjectedAtlas atlas(canvas, p, tables::cover(p.species).number("spread"), viewsOf(p), &cloth);
   Fern(atlas, p).draw();
   padCutouts(canvas, false);
   return canvas;
@@ -514,8 +520,9 @@ Canvas paint(const Recipe& p) {
 }  // namespace
 
 Plant growFern(const Recipe& recipe) {
+  Mesh mesh = recipe.isCloseup() ? model(recipe) : growCards(recipe);
   Plant plant;
-  plant.push_back({model(recipe), finishMaps(paint(recipe), Surface::leaf, false), true});
+  plant.push_back({std::move(mesh), finishMaps(paint(recipe), Surface::leaf, false), true});
   return plant;
 }
 

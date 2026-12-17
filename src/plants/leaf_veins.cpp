@@ -39,9 +39,10 @@ Spot looped(double x, double y, double pixel) {
 
 }  // namespace
 
-const LeafVeins* leafVeins(std::string_view species) {
+const LeafVeins* leafVeins(const Recipe& recipe) {
   static constexpr LeafVeins milkweed{false, 0.93}, geranium{true, 0.8};
-  return species == "Common Milkweed" ? &milkweed : species == "Wild Geranium" ? &geranium : nullptr;
+  if (!recipe.isCloseup()) return nullptr;
+  return recipe.species == "Common Milkweed" ? &milkweed : recipe.species == "Wild Geranium" ? &geranium : nullptr;
 }
 
 void paintLeafVeins(Canvas& canvas, const LeafVeins& veins) {

@@ -22,12 +22,14 @@ class WindsweptAtlas : public ProjectedAtlas {
   }
 };
 
-// The whole plant from three sides.
+// The whole plant from all sides that there is room for.
 void paintPlant(Canvas& canvas, const Recipe& recipe, const Row& cover, bool is_grass) {
-  constexpr int views = 3;
+  const int views = viewsOf(recipe);
   const double spread = cover.number("spread");
   Random random(recipe.seed);
   if (is_grass && !isHerb(cover)) {
+    // From afar, some species are still painted as they were before they had a model.
+    if (!recipe.isCloseup() && !cover.has("panicle") && !cover.is("form", "paramo")) return strokeGrass(recipe, canvas);
     if (recipe.variant == "windswept") {
       WindsweptAtlas atlas(canvas, recipe, spread, views);
       return drawTussock(recipe, atlas, random);
@@ -53,48 +55,56 @@ Maps paintCover(const Recipe& recipe, const Row& cover, bool is_grass) {
   if (recipe.density) {
     paintPlant(canvas, recipe, cover, is_grass);
     padCutouts(canvas, cover.has("arrangement") && cover.number("stems", cover.number("count")) <= 5);
-    paintFlowerSurface(canvas, recipe, cover.text("form"), is_grass);
+    if (recipe.isCloseup()) paintFlowerSurface(canvas, recipe, cover.text("form"), is_grass);
   }
-  if (const LeafVeins* veins = leafVeins(recipe.species)) paintLeafVeins(canvas, *veins);
+  if (const LeafVeins* veins = leafVeins(recipe)) paintLeafVeins(canvas, *veins);
   return finishMaps(std::move(canvas), Surface::leaf, false);
 }
 
-Plant finished(Mesh mesh, Maps maps) {
-  mesh.computeNormals();
+Plant leafy(Mesh mesh, Maps maps) {
   Plant plant;
   plant.push_back({std::move(mesh), std::move(maps), true});
   return plant;
+}
+
+Mesh flowerModel(const Recipe& recipe, const Row& cover) {
+  Batch batch;
+  Random random(recipe.seed);
+  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
+  else drawFlowers(recipe, batch, random);
+  Mesh mesh = std::move(batch).geometry();
+  mesh.computeNormals();
+  return mesh;
+}
+
+Mesh grassModel(const Recipe& recipe, const Row& cover) {
+  if (isHerb(cover)) return flowerModel(recipe, cover);
+  Batch batch;
+  Random random(recipe.seed);
+  drawTussock(recipe, batch, random);
+  Mesh mesh = std::move(batch).geometry();
+  const double height = recipe.height * (recipe.variant == "short" ? 0.58 : 1);
+  const double width = height * recipe.spread / cover.number("spread");
+  const double lean = recipe.lean + (recipe.variant == "windswept" ? 0.3 : 0);
+  for (size_t i = 0; i < mesh.corners(); i++) {
+    const V3 p = mesh.position(i);
+    const double y = p.y * height;
+    mesh.setPosition(i, {p.x * width + y * lean, y, p.z * width});
+  }
+  mesh.computeNormals();
+  return mesh;
 }
 
 }  // namespace
 
 Plant growFlower(const Recipe& recipe) {
   const Row& cover = tables::cover(recipe.species);
-  Batch batch;
-  Random random(recipe.seed);
-  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
-  else drawFlowers(recipe, batch, random);
-  return finished(std::move(batch).geometry(), paintCover(recipe, cover, false));
+  return leafy(recipe.isCloseup() ? flowerModel(recipe, cover) : growCards(recipe), paintCover(recipe, cover, false));
 }
 
 Plant growGrass(const Recipe& recipe) {
   const Row& cover = tables::cover(recipe.species);
-  Batch batch;
-  Random random(recipe.seed);
-  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
-  else drawTussock(recipe, batch, random);
-  Mesh mesh = std::move(batch).geometry();
-  if (!isHerb(cover)) {
-    const double height = recipe.height * (recipe.variant == "short" ? 0.58 : 1);
-    const double width = height * recipe.spread / cover.number("spread");
-    const double lean = recipe.lean + (recipe.variant == "windswept" ? 0.3 : 0);
-    for (size_t i = 0; i < mesh.corners(); i++) {
-      const V3 p = mesh.position(i);
-      const double y = p.y * height;
-      mesh.setPosition(i, {p.x * width + y * lean, y, p.z * width});
-    }
-  }
-  return finished(std::move(mesh), paintCover(recipe, cover, true));
+  return leafy(recipe.isCloseup() ? grassModel(recipe, cover) : growCards(recipe), paintCover(recipe, cover, true));
 }
 
 }  // namespace treegen

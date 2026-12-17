@@ -701,9 +701,10 @@ Canvas paint(const Recipe& p) {
   const Row& cover = tables::cover(p.species);
   Recipe unit = p;
   unit.height = 1;
-  ProjectedAtlas atlas(canvas, p, cover.number("spread"), 3);
+  ProjectedAtlas atlas(canvas, p, cover.number("spread"), viewsOf(p));
   Crop(CropSurfaces(atlas, unit), p).draw();
   padCutouts(canvas, false);
+  if (!p.isCloseup()) return canvas;
   paintFlowerSurface(canvas, p, cover.text("form"));
   paintCropSkins(canvas, p, cover.text("form"));
   return canvas;
@@ -712,8 +713,9 @@ Canvas paint(const Recipe& p) {
 }  // namespace
 
 Plant growCrop(const Recipe& recipe) {
+  Mesh mesh = recipe.isCloseup() ? model(recipe) : growCards(recipe);
   Plant plant;
-  plant.push_back({model(recipe), finishMaps(paint(recipe), Surface::leaf, false), true});
+  plant.push_back({std::move(mesh), finishMaps(paint(recipe), Surface::leaf, false), true});
   return plant;
 }
 

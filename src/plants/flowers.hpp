@@ -1,5 +1,5 @@
-// The ways in which flowers and grasses are drawn. All but the last go into a model or a picture, whichever the sink
-// is, and the same seed gives the same plant in both.
+// The ways in which flowers and grasses are drawn. Those with a sink make a model or a picture, whichever it is, and
+// the same seed gives the same plant in both. The others make pictures with strokes of a brush.
 #pragma once
 #include "mesh.hpp"
 #include "pictures.hpp"
@@ -10,6 +10,7 @@ namespace treegen {
 void drawFlowers(const Recipe& recipe, Sink& sink, Random& random);                // flowers.cpp
 void drawHerb(const Recipe& recipe, Sink& sink, Random& random, bool is_picture);  // herb.cpp
 void drawTussock(const Recipe& recipe, Sink& sink, Random& random);                // tussock.cpp: one unit high
-void strokeFlowers(const Recipe& recipe, Canvas& canvas);  // flower_strokes.cpp: a picture made with a brush
+void strokeFlowers(const Recipe& recipe, Canvas& canvas);                          // flower_strokes.cpp
+void strokeGrass(const Recipe& recipe, Canvas& canvas);                            // grass_strokes.cpp: from afar
 
 }  // namespace treegen
