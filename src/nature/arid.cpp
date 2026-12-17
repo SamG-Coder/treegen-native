@@ -344,11 +344,10 @@ void addRosette(Brush& b, int j, const V3& at, double size) {
     };
     b.patch(b.close ? 16 : 10, b.close ? 12 : 8, 1, [&](double x, double u) -> Brush::Dot {
       const double q = cos(x * tau), y = sin(x * tau), w = width(u);
-      const double amount = f == "aeonium"    ? 0.63 * pow(t, 5)
-                            : f == "zebra"    ? 0.81 * pow(max(0.0, cos(53 * u + 5 * q)), 6)
-                            : f == "victoria" ? pow(q, 16) * 0.91
-                            : is_wide         ? clamp(pow(u, 5) + 0.39 * pow(q, 8))
-                                              : 0.25 * u;
+      const double amount = f == "aeonium" ? 0.63 * pow(t, 5)
+                            : f == "zebra" ? 0.81 * pow(max(0.0, cos(53 * u + 5 * q)), 6)
+                            : is_wide      ? clamp(pow(u, 5) + 0.39 * pow(q, 8))
+                                           : 0.25 * u;
       return {mid(u) + side * (w * q) + upward * (w * (0.27 * q * q + 0.27 * y)) + out * (-w * 0.27 * y * t),
               c.lerp(b.accent, amount) * (0.62 + 0.49 * u + 0.12 * y)};
     }, true);

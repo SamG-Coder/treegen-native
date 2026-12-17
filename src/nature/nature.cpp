@@ -1,5 +1,6 @@
 #include <stdexcept>
 
+#include "nature/coral.hpp"
 #include "nature/forms.hpp"
 #include "plant.hpp"
 
@@ -9,35 +10,12 @@ using std::abs, std::cos, std::exp, std::max, std::min, std::pow, std::sin;
 
 namespace {
 
-// Whoever knows a form better goes first.
+// Whoever knows a form better goes first: those that go by the form, then by the collection, then by the kind.
 constexpr Form (*families[])(const Row&) = {
-    tidelineForm, marshForm, edibleForm, aridForm, canopyForm, forestFloorForm, gardenForm, waterForm,
-};
-
-// Quarter circles that join into channels: nature/coral-pattern.js.
-class CoralChannels {
- public:
-  CoralChannels(double seed, int count) : columns_(count * 2), count_(count), phase_(seed * 0.013) {
-    for (int i = 0; i < columns_ * count; i++) maze_.push_back(sin(i * 124.71 + seed) > 0);
-  }
-  double operator()(double u, double t) const {
-    const double a = u * PI * 2 + phase_;
-    const double x = u * columns_ + 0.17 * cos(29 * t + sin(6 * a));
-    const double y = t * (count_ - 1) + 0.23 * cos(5 * a + sin(t * 16)) + 0.37;
-    const double fx = std::floor(x), fy = std::floor(y);
-    const double at = fy * columns_ + std::fmod(fx + columns_, columns_);
-    const bool flip = at >= 0 && at < double(maze_.size()) && maze_[size_t(at)];
-    const double dx = x - fx, dy = flip ? y - fy : 1 - y + fy;
-    const double distance = min(std::hypot(dx, dy), std::hypot(1 - dx, 1 - dy));
-    const double ridge = 0.5 + 0.5 * cos((distance - 0.5) * PI * 2.5);
-    const double groove = 1 - 0.56 * max(0.0, 1 - abs(distance - 0.5) * 13);
-    return ridge * groove * clamp(7 * t);
-  }
-
- private:
-  int columns_, count_;
-  double phase_;
-  std::vector<bool> maze_;
+    paramoForm, brazilForm, thicketForm, outcropForm, madagascarFlowerForm, madagascarWaterForm, understoryForm,
+    ecuadorGroundForm, ecuadorOrchidForm, ecuadorEpiphyteForm, ecuadorFernForm,
+    reefForm, tidelineForm, marshForm, woodlandFungusForm, carpetForm, epiphyteForm, edibleForm,
+    aridForm, canopyForm, forestFloorForm, gardenForm, waterForm,
 };
 
 // Colours are in the mesh, so that stems, margins and flowers share one picture of four reliefs: stem, leaf, petal
