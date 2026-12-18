@@ -61,6 +61,7 @@ From another CMake project: `add_subdirectory(vendor/treegen)` and `target_link_
 | `src/plants/countries` | Species-specific drawings used for both close-up models and pictures on cards |
 | `samples` | Small programs that use the library |
 | `tests`, `tools` | The comparison with the JavaScript version, see [PORTING.md](PORTING.md) |
+| `pbr` | Physically based materials from what TreeGen grows, and tiles of the sea: a library apart from the port, see [pbr/README.md](pbr/README.md) |
 
 Not in here are the parts of TreeGen that belong to its editor: drawn branches, growth over years, seasons by date,
 roots on a terrain, plants that grow on trees, shader graphs, and levels of detail.
