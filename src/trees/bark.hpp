@@ -35,6 +35,8 @@ class BarkField {
 
   // The sample is written over by the next call.
   const BarkSample& operator()(double u, double v);
+  // The painter already has the four layers of noise for a whole row.
+  const BarkSample& sample(double u, double v, double drift, double grain, double chip, double grit);
 
   // Whether a pattern cuts this bark. If not, only its pictures show what it is like.
   bool isCut() const { return bool(pattern_); }
