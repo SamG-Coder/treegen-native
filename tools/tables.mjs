@@ -87,14 +87,26 @@ write('country_flowers', Object.fromEntries(generic.map(([name, { form }]) => [n
 const { rockPresets } = await import(TREEGEN + 'rocks/catalog.js')
 const { props } = await import(TREEGEN + 'nature/catalog.js')
 const { limits, plantLimits } = await import(TREEGEN + 'rules.js')
+const { assetCatalog } = await import(TREEGEN + 'index.js')
+// The first native release enumerated plants, props and rocks separately. Keep its numbers,
+// then append new releases in catalog order, regardless of the kind of asset.
+const original = new Set(assetCatalog.filter(asset => asset.id < 1536).map(asset => asset.name))
+const names = [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)]
 const rows = {}
-for (const species of [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)]) rows[species] ??= rules({ species })
+for (const species of names) if (original.has(species)) rows[species] ??= rules({ species })
+if (Object.keys(rows).length !== 1536) throw new Error('Incomplete original native catalog')
+for (const { name, id } of assetCatalog) {
+  if (original.has(name)) continue
+  if (id !== Object.keys(rows).length) throw new Error(`Unexpected catalog id ${id} for ${name}`)
+  rows[name] = rules({ species: name })
+}
 // Woody plants have many settings, most of which are the same for all. Only the others are written down.
 const usual = {}
 const woody = Object.values(rows).filter((row) => !row.asset && !row.planes)
 for (const key of Object.keys(woody[0])) {
   const counts = new Map()
-  for (const row of woody) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1)
+  // Keep the compression defaults stable as new woody species are added.
+  for (const row of woody) if (original.has(row.species)) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1)
   usual[key] = [...counts].sort((a, b) => b[1] - a[1])[0][0]
 }
 for (const row of woody) {

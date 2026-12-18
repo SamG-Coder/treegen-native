@@ -77,6 +77,11 @@ class Bloom {
 void Bloom::grow() {
   const std::string_view form = p_.shape, name = p_.species;
   const bool is_bloom = form == "bloom", is_elder = name == "American Elderberry", is_choke = name == "Black Chokeberry";
+  if (form == "longstalk") {
+    const V3 centre = along(base_, 0.86);
+    tube(base_, centre, 0.012, 0.009, green_, is_compact_ ? 3 : 6);
+    return bead(centre, dir_, 0.093, 0.097, colour_, is_compact_ ? 6 : 14, is_compact_ ? 4 : 9);
+  }
   tube(base_, start_, 0.018, 0.012, green_);
   if (form == "ulmo") return ulmo();
   if (is_bloom && name == "Staghorn Sumac") return sumac();
@@ -289,7 +294,8 @@ void Bloom::corolla() {
     if (is_cherry) colour = colour.lerp({1, 1, 1}, 0.12 * whorl);
     blade(out(hub, ray, is_fire ? 0.06 : throat * 0.26), dir_, ray, spread, width * (is_cherry ? 1 - 0.13 * whorl : 1),
           rise + (is_cherry ? 0.084 * whorl : 0) + 0.055 * std::sin(phase_ + i * 23), is_fire ? 0.081 : is_trumpet ? 0.02 : -0.089, colour,
-          {.panel = 1, .shape = is_magnolia ? 0.59 : 0.77, .fold = 0.28, .flare = 1.15, .ripple = is_magnolia ? 0.039 : 0.103, .rows = 10, .cols = 6, .phase = phase_ + i});
+          {.panel = 1, .notch = name == "Fuji Cherry" ? 0.073 : 0, .shape = is_magnolia ? 0.59 : 0.77,
+           .fold = 0.28, .flare = 1.15, .ripple = is_magnolia ? 0.039 : 0.103, .rows = 10, .cols = 6, .phase = phase_ + i});
   }
   bead(hub, dir_, is_trumpet ? 0.165 : 0.088, is_magnolia ? 0.28 : 0.121, is_magnolia ? Colour("#d8bf92") : colour_);
   if (form == "floss") {
@@ -319,7 +325,8 @@ void drawSimple(Batch& batch, const Recipe& p) {
   const std::string_view form = p.shape, name = p.species;
   const bool is_bloom = form == "bloom";
   const bool is_woody = isOne(name, {"Serviceberry", "Common Ninebark", "American Elderberry", "Winterberry", "Black Chokeberry", "Staghorn Sumac", "Black Cherry"});
-  if (isFruitShape(form) || form == "cone" || form == "ulmo" || (is_bloom && is_woody) || isGumBlossom(p) || (is_bloom && name == "Flame of the Forest")) {
+  if (isFruitShape(form) || form == "cone" || form == "ulmo" || form == "longstalk" || (is_bloom && is_woody) ||
+      isGumBlossom(p) || (is_bloom && name == "Flame of the Forest")) {
     const LeafCard card{.base = base, .dir = dir, .length = 1, .green = green};
     return growBloom(brush, p, card, true);
   }

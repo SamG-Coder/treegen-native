@@ -107,6 +107,7 @@ void Painter::write(size_t texel, const Spot& p, bool is_edge) {
   double rough = roughness_ - 0.12 * vein + 0.12 * p.grain + 0.15 * freckles;
   Colour colour = tint_.lerp(tip_, tone);
   if (is_organ) {
+    mark.vein = vein;
     colour = organs_.colourOf(p, mark, colour, tint_, tip_);
     if (organs_.areRound()) {
       const double radius = clamp(std::hypot(p.across, (f - 0.54) * 2.19)), bulge = sqrt(1 - radius * radius);

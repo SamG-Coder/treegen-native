@@ -148,9 +148,13 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   int variant = is_mixed || has_plumes || is_axillary_ ? (is_blossom ? 2 + tile : leaves % 2) : leaves % 4;
   if (kind_.has_canes) variant = is_blossom ? 2 : leaves % 2;
   if (is_bloom_ && !kind_.bush && !is_axillary_ && !kind_.has_canes) {
-    const bool is_flower = random() < profile.bloom.value_or(0.7);
+    const double chance = profile.bloomScale ? organ_random_() : random();
+    const bool is_flower = chance < profile.bloom.value_or(0.7);
     variant = (is_flower ? 2 : 0) + leaves % 2;
-    if (is_flower) w = 0.52;
+    if (is_flower) {
+      w = 0.52;
+      size *= profile.bloomScale.value_or(1);
+    }
   }
   if (p.organ == "native" && has_flower_shape_) {
     // Blossom sits on the outer shoots in the sun.
@@ -314,7 +318,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
     blade(base, dir, side, size, cluster, local_tint);
     // Single flowers share a node with the upper leaves.
     if (is_axillary_ && i % group == 0 && t > 0.46 && organ_random_() < p.organ_density) {
-      const V3 facing = (dir + tangent * 0.68 + up * 0.34).normalized();
+      const V3 facing = (profile.axillary == "longstalk" ? dir * 0.27 - up : dir + tangent * 0.68 + up * 0.34).normalized();
       blade(base, facing, (side + facing * -side.dot(facing)).normalized(), size * p.organ_size, cluster, local_tint, 0.5, true);
     }
   }
