@@ -44,6 +44,10 @@ extern "C" {
 /* What went wrong last on this thread in this module. Never NULL. */
 TG_PBR_API const char* tg_pbr_last_error(void);
 
+/* How many threads finishing a single material may use. Zero, the usual setting, stands for all cores. Programs
+ * that finish several materials at the same time are better off with 1, as with tg_set_threads_per_plant. */
+TG_PBR_API void tg_pbr_set_threads_per_material(uint32_t count);
+
 typedef enum tg_pbr_surface {
   TG_PBR_AUTO = 0,  /* leaves for parts that are leaves, bark for the others */
   TG_PBR_BARK = 1,
@@ -53,6 +57,19 @@ typedef enum tg_pbr_surface {
   TG_PBR_WATER = 5
 } tg_pbr_surface;
 
+/* How maps are handed out. Blocks can go to a graphics card as they are: they are made level by level straight
+ * from the material, so a full-size copy of plain bytes never exists. */
+typedef enum tg_pbr_encoding {
+  TG_PBR_RGBA8 = 0,   /* red, green, blue, alpha bytes */
+  TG_PBR_BLOCKS = 1   /* BC5 for normals, BC3 for the other maps */
+} tg_pbr_encoding;
+
+typedef enum tg_pbr_format {
+  TG_PBR_FORMAT_RGBA8 = 0,
+  TG_PBR_FORMAT_BC3 = 1,  /* 16 bytes for each block of 4 x 4 texels: colour, and alpha apart */
+  TG_PBR_FORMAT_BC5 = 2   /* 16 bytes for each block: red and green, each apart. Blue follows from a unit normal */
+} tg_pbr_format;
+
 typedef struct tg_pbr_options {
   uint32_t size;
   uint32_t surface;     /* TG_PBR_... */
@@ -60,14 +77,17 @@ typedef struct tg_pbr_options {
   float roughness;      /* times the painted roughness, within what the surface allows. 0 counts as 1 */
   float delight;        /* 0 to 1, how much of the shade painted into the colour to take out again. 0 counts as 1;
                            a negative value keeps the colour as painted */
+  uint32_t encoding;    /* TG_PBR_RGBA8 or TG_PBR_BLOCKS */
 } tg_pbr_options;
 
-/* A picture with all its levels: red, green, blue, alpha, row by row, the widest level first and then each one half
- * as wide, down to one texel. */
+/* A picture with all its levels, the widest first and then each one half as wide, down to one texel: as red,
+ * green, blue, alpha bytes row by row, or as rows of blocks. */
 typedef struct tg_pbr_map {
   const uint8_t* texels;
   uint32_t width, height; /* of the widest level */
   uint32_t levels;        /* all of them, the widest included */
+  uint32_t format;        /* TG_PBR_FORMAT_... */
+  uint64_t bytes;         /* of all levels together */
 } tg_pbr_map;
 
 /* Each map means this, by surface:
@@ -105,6 +125,7 @@ typedef struct tg_pbr_water_desc {
   double direction;     /* of the wind, radians from +u towards +v */
   double choppiness;    /* 0 to 2: how far crests lean and how soon they break into foam */
   double seed;
+  uint32_t encoding;    /* TG_PBR_RGBA8 or TG_PBR_BLOCKS */
 } tg_pbr_water_desc;
 
 /* What is usual for a moderate breeze over a 32 metre tile. */

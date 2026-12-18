@@ -240,6 +240,72 @@ void testWater() {
   tg_pbr_destroy(again);
 }
 
+// One channel of a BC3 alpha or BC5 block, decoded: two endpoints and a three-bit index for each texel.
+uint8_t channelOf(const uint8_t* block, int texel) {
+  const uint8_t a = block[0], b = block[1];
+  uint64_t bits = 0;
+  for (int k = 0; k < 6; k++) bits |= uint64_t(block[2 + k]) << (8 * k);
+  const int index = int(bits >> (3 * texel)) & 7;
+  if (index == 0) return a;
+  if (index == 1) return b;
+  if (a > b) return uint8_t(((8 - index) * a + (index - 1) * b) / 7);
+  if (index == 6) return 0;
+  if (index == 7) return 255;
+  return uint8_t(((6 - index) * a + (index - 1) * b) / 5);
+}
+
+uint8_t blockChannel(const tg_pbr_map& map, uint32_t x, uint32_t y, int offset) {
+  const uint32_t blocks_wide = (map.width + 3) / 4;
+  const uint8_t* block = map.texels + (size_t(y / 4) * blocks_wide + x / 4) * 16 + offset;
+  return channelOf(block, int((y % 4) * 4 + x % 4));
+}
+
+// Blocks hold what the plain bytes hold: the same coverage of leaves, unit normals, and a quarter of the memory.
+void testBlocks(const char* species) {
+  const std::string name = std::string(species) + " blocks";
+  tg_recipe* recipe = nullptr;
+  tg_recipe_create(species, &recipe);
+  tg_recipe_set_text(recipe, "detail", "closeup");
+  tg_recipe_set_number(recipe, "resolution", 1024);
+  tg_plant* plant = nullptr;
+  tg_grow(recipe, &plant);
+  tg_recipe_destroy(recipe);
+  for (uint32_t k = 0; plant && k < tg_plant_part_count(plant); k++) {
+    tg_part part = TG_INIT(tg_part);
+    tg_plant_part(plant, k, &part);
+    if (!part.colour.width || !part.is_leaf) continue;
+    tg_pbr_options options = TG_INIT(tg_pbr_options);
+    tg_pbr_material *plain = nullptr, *packed = nullptr;
+    tg_pbr_from_part(&part, &options, &plain);
+    options.encoding = TG_PBR_BLOCKS;
+    if (tg_pbr_from_part(&part, &options, &packed) != TG_OK) {
+      check(false, tg_pbr_last_error(), name);
+      continue;
+    }
+    check(packed->base_colour.format == TG_PBR_FORMAT_BC3 && packed->normal.format == TG_PBR_FORMAT_BC5,
+          "maps are not in blocks", name);
+    uint64_t expected = 0;
+    for (uint32_t level = 0, w = packed->normal.width; level < packed->normal.levels; level++, w = w > 1 ? w / 2 : 1)
+      expected += uint64_t((w + 3) / 4) * ((w + 3) / 4) * 16;
+    check(packed->normal.bytes == expected && packed->base_colour.bytes == expected, "blocks have the wrong size", name);
+    check(packed->base_colour.bytes * 3 < plain->base_colour.bytes, "blocks are not smaller", name);
+    const uint32_t n = packed->base_colour.width;
+    size_t same = 0, unit = 0;
+    for (uint32_t y = 0; y < n; y++)
+      for (uint32_t x = 0; x < n; x++) {
+        const bool kept_plain = plain->base_colour.texels[(size_t(y) * n + x) * 4 + 3] >= 128;
+        same += kept_plain == (blockChannel(packed->base_colour, x, y, 0) >= 128);
+        const float nx = blockChannel(packed->normal, x, y, 0) / 127.5f - 1, ny = blockChannel(packed->normal, x, y, 8) / 127.5f - 1;
+        unit += nx * nx + ny * ny <= 1.03f;
+      }
+    check(same * 100 >= size_t(n) * n * 99, "blocks cut leaves differently", name);
+    check(unit * 100 >= size_t(n) * n * 99, "normals in blocks are longer than one", name);
+    tg_pbr_destroy(plain);
+    tg_pbr_destroy(packed);
+  }
+  tg_plant_destroy(plant);
+}
+
 }  // namespace
 
 int main(int count, char** names) {
@@ -268,9 +334,14 @@ int main(int count, char** names) {
       testSoil(soil);
       std::printf("soil %s: %s\n", soil, failures == before ? "ok" : "FAILED");
     }
-    const int before = failures;
+    int before = failures;
     testWater();
     std::printf("water: %s\n", failures == before ? "ok" : "FAILED");
+    for (const char* species : {"Coconut Palm", "Breadfruit"}) {
+      before = failures;
+      testBlocks(species);
+      std::printf("%s in blocks: %s\n", species, failures == before ? "ok" : "FAILED");
+    }
   }
   std::printf(failures ? "%d problems\n" : "all ok\n", failures);
   return failures ? 1 : 0;

@@ -50,13 +50,9 @@ Material finish(const Painted& painted, tg_pbr_surface surface, const tg_pbr_opt
   if (options.resolution && (!isPowerOfTwo(options.resolution) || options.resolution > painted.size))
     throw std::invalid_argument("The resolution has to be a power of two no larger than the pictures");
 
-  Material material;
+  Material material(n);
   material.surface = surface;
   material.has_alpha = surface == TG_PBR_LEAF;
-  material.colour.emplace_back(n);
-  material.normal.emplace_back(n);
-  material.mask.emplace_back(n);
-  material.scatter.emplace_back(n);
   const Range range = rangeOf(surface);
   const float roughness_scale = options.roughness > 0 ? options.roughness : 1.0f;
   const float delight = options.delight < 0 ? 0.0f : options.delight > 0 ? std::min(options.delight, 1.0f) : 1.0f;
@@ -86,7 +82,7 @@ Material finish(const Painted& painted, tg_pbr_surface surface, const tg_pbr_opt
       const uint8_t* pn = &painted.normal[i * 4];
       const uint8_t* po = &painted.orm[i * 4];
       const float occlusion = std::max(po[0] / 255.0f, 0.05f);
-      float* c = &material.colour[0].values[i * 4];
+      float* c = &material.colour.values[i * 4];
       for (int k = 0; k < 3; k++) c[k] = toLinear(pc[k]) / std::pow(occlusion, shade);
       c[3] = pc[3] / 255.0f;
       // Brighter or darker than such a surface can be: scaled back, keeping its hue.
@@ -97,21 +93,21 @@ Material finish(const Painted& painted, tg_pbr_surface surface, const tg_pbr_opt
       else
         for (int k = 0; k < 3; k++) c[k] = range.darkest;
 
-      float* v = &material.normal[0].values[i * 4];
+      float* v = &material.normal.values[i * 4];
       float x = pn[0] / 127.5f - 1, y = pn[1] / 127.5f - 1, z = pn[2] / 127.5f - 1;
       const float length = std::sqrt(x * x + y * y + z * z);
       if (length < 1e-4f || z <= 0) x = 0, y = 0, z = 1;
       else x /= length, y /= length, z /= length;
       v[0] = x, v[1] = y, v[2] = z, v[3] = 0;
 
-      float* m = &material.mask[0].values[i * 4];
+      float* m = &material.mask.values[i * 4];
       const float rough = std::clamp(po[1] / 255.0f * roughness_scale, range.smoothest, range.roughest);
       m[0] = rough * rough * rough * rough;  // averaged as the variance of slopes, see Material
       m[1] = po[0] / 255.0f;
       m[2] = po[2] / 255.0f;
       m[3] = po[3] / 255.0f;
 
-      float* s = &material.scatter[0].values[i * 4];
+      float* s = &material.scatter.values[i * 4];
       if (surface == TG_PBR_LEAF) {
         // Light through a leaf is more saturated and brighter than light off it, and weaker over veins.
         const float lc = luminance(c);
@@ -130,7 +126,7 @@ Material finish(const Painted& painted, tg_pbr_surface surface, const tg_pbr_opt
     }
   });
 
-  addLevels(material, painted.alpha_levels);
+  material.alpha_levels = painted.alpha_levels;
   return material;
 }
 

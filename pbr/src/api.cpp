@@ -55,17 +55,18 @@ struct Owned {
   Encoded encoded;
 };
 
-tg_pbr_material* handOut(const Material& made, uint32_t resolution) {
+tg_pbr_material* handOut(Material&& made, uint32_t resolution, uint32_t encoding) {
+  if (encoding > TG_PBR_BLOCKS) throw std::invalid_argument("No such encoding");
   auto owned = std::make_unique<Owned>();
-  owned->encoded = encode(made, resolution);
   tg_pbr_material& out = owned->material;
   out.size = sizeof out;
   out.surface = made.surface;
   out.specular = made.specular;
   out.ior = made.ior;
+  owned->encoded = finishLevels(std::move(made), resolution, encoding == TG_PBR_BLOCKS);
+  const Encoded& e = owned->encoded;
   tg_pbr_map* maps[4] = {&out.base_colour, &out.normal, &out.mask, &out.scatter};
-  for (int i = 0; i < 4; i++)
-    *maps[i] = {owned->encoded.maps[i].data(), owned->encoded.size, owned->encoded.size, owned->encoded.levels};
+  for (int i = 0; i < 4; i++) *maps[i] = {e.maps[i].data(), e.size, e.size, e.levels, e.formats[i], e.maps[i].size()};
   return &owned.release()->material;
 }
 
@@ -94,6 +95,8 @@ Painted paintedOf(const tg_part& part) {
 
 const char* tg_pbr_last_error(void) { return last_error.c_str(); }
 
+void tg_pbr_set_threads_per_material(uint32_t count) { threads_per_material = count; }
+
 tg_result tg_pbr_from_part(const tg_part* part, const tg_pbr_options* options, tg_pbr_material** out) {
   return guard([&] {
     need(part, out);
@@ -103,7 +106,7 @@ tg_result tg_pbr_from_part(const tg_part* part, const tg_pbr_options* options, t
     if (chosen.surface == TG_PBR_WATER) throw std::invalid_argument("Water is made by tg_pbr_water");
     const auto surface = chosen.surface == TG_PBR_AUTO ? (part->is_leaf ? TG_PBR_LEAF : TG_PBR_BARK)
                                                        : tg_pbr_surface(chosen.surface);
-    *out = handOut(finish(paintedOf(*part), surface, chosen), chosen.resolution);
+    *out = handOut(finish(paintedOf(*part), surface, chosen), chosen.resolution, chosen.encoding);
   });
 }
 
@@ -118,7 +121,7 @@ tg_result tg_pbr_soil(const tg_ground* ground, uint32_t texels, const tg_pbr_opt
     if (tg_plant_part(soil, 0, &part) != TG_OK) throw std::runtime_error(tg_last_error());
     tg_pbr_options chosen = readSized(options);
     chosen.surface = TG_PBR_SOIL;
-    *out = handOut(finish(paintedOf(part), TG_PBR_SOIL, chosen, ground->soil), chosen.resolution);
+    *out = handOut(finish(paintedOf(part), TG_PBR_SOIL, chosen, ground->soil), chosen.resolution, chosen.encoding);
   });
 }
 
@@ -145,7 +148,7 @@ tg_result tg_pbr_water(const tg_pbr_water_desc* desc, tg_pbr_material** out) {
     need(desc, out);
     *out = nullptr;
     const tg_pbr_water_desc chosen = readSized(desc);
-    *out = handOut(makeWater(chosen), 0);
+    *out = handOut(makeWater(chosen), 0, chosen.encoding);
   });
 }
 

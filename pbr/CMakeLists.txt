@@ -1,6 +1,6 @@
 # PBR materials for what TreeGen grows: a library of its own that uses only treegen.h. See README.md.
-add_library(treegen_pbr SHARED src/api.cpp src/finish.cpp src/material.cpp src/water.cpp src/finish.hpp
-                               src/material.hpp include/treegen/pbr.h)
+add_library(treegen_pbr SHARED src/api.cpp src/blocks.cpp src/finish.cpp src/material.cpp src/water.cpp src/blocks.hpp
+                               src/finish.hpp src/material.hpp include/treegen/pbr.h)
 target_include_directories(treegen_pbr PUBLIC include)
 target_compile_definitions(treegen_pbr PRIVATE TG_PBR_BUILD)
 set_target_properties(treegen_pbr PROPERTIES CXX_VISIBILITY_PRESET hidden)

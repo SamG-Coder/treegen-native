@@ -2,6 +2,8 @@
 // as the larger one did: the spread of normals that a level can no longer show becomes roughness (Toksvig 2005).
 #include "material.hpp"
 
+#include "blocks.hpp"
+
 #include <array>
 #include <cmath>
 
@@ -60,24 +62,6 @@ Layer halve(const Layer& from, bool weigh_by_alpha) {
 
 }  // namespace
 
-void addLevels(Material& material, const std::vector<std::vector<uint8_t>>& alpha_levels) {
-  const double first_coverage = material.has_alpha ? coverage(material.colour[0], 1) : 1;
-  while (material.colour.back().size > 1) {
-    const size_t level = material.colour.size();
-    material.colour.push_back(halve(material.colour.back(), material.has_alpha));
-    material.normal.push_back(halve(material.normal.back(), false));
-    material.mask.push_back(halve(material.mask.back(), false));
-    material.scatter.push_back(halve(material.scatter.back(), false));
-    Layer& colour = material.colour.back();
-    if (!material.has_alpha) continue;
-    const size_t texels = size_t(colour.size) * colour.size;
-    if (level - 1 < alpha_levels.size() && alpha_levels[level - 1].size() == texels * 4)
-      for (size_t i = 0; i < texels; i++) colour.values[i * 4 + 3] = alpha_levels[level - 1][i * 4 + 3] / 255.0f;
-    else
-      keepCoverage(colour, first_coverage);
-  }
-}
-
 float toLinear(uint8_t byte) {
   static const std::array<float, 256> table = [] {
     std::array<float, 256> t{};
@@ -97,51 +81,77 @@ uint8_t linearToByte(float value) {
 
 uint8_t unitToByte(float value) { return uint8_t(std::lround(255 * std::clamp(double(value), 0.0, 1.0))); }
 
-Encoded encode(const Material& material, uint32_t resolution) {
-  size_t first = 0;
-  if (resolution)
-    while (first + 1 < material.colour.size() && uint32_t(material.colour[first].size) > resolution) first++;
+namespace {
+
+// One level of the four maps as plain bytes, in the order of tg_pbr_material.
+void writeLevel(const Material& m, const Layer& colour, const Layer& normal, const Layer& mask, const Layer& scatter,
+                std::vector<uint8_t> (&bytes)[4]) {
+  const bool tinted = m.surface == TG_PBR_LEAF || m.surface == TG_PBR_SOIL || m.surface == TG_PBR_WATER;
+  const int n = colour.size;
+  for (auto& map : bytes) map.resize(size_t(n) * n * 4);
+  inBands(n, [&](int from, int to) {
+    for (size_t i = size_t(from) * n * 4; i < size_t(to) * n * 4; i += 4) {
+      uint8_t* c = &bytes[0][i];
+      for (int k = 0; k < 3; k++) c[k] = linearToByte(colour.values[i + k]);
+      c[3] = unitToByte(colour.values[i + 3]);
+      // The mean normal is shorter than one by as much as the normals under it disagree.
+      const float* v = &normal.values[i];
+      const float length = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      const float unit = length > 1e-6f ? 1 / length : 0;
+      const float nz = length > 1e-6f ? v[2] * unit : 1;
+      uint8_t* nb = &bytes[1][i];
+      nb[0] = unitToByte(v[0] * unit * 0.5f + 0.5f);
+      nb[1] = unitToByte(v[1] * unit * 0.5f + 0.5f);
+      nb[2] = unitToByte(nz * 0.5f + 0.5f);
+      nb[3] = 255;
+      const float spread = length > 1e-3f ? std::max(0.0f, (1 - length) / length) : 1;
+      const float* mk = &mask.values[i];
+      uint8_t* mb = &bytes[2][i];
+      mb[0] = unitToByte(std::pow(std::min(1.0f, mk[0] + spread), 0.25f));
+      mb[1] = unitToByte(mk[1]);
+      mb[2] = unitToByte(mk[2]);
+      mb[3] = unitToByte(mk[3]);
+      const float* s = &scatter.values[i];
+      uint8_t* sb = &bytes[3][i];
+      for (int k = 0; k < 3; k++) sb[k] = tinted ? linearToByte(s[k]) : 0;
+      sb[3] = tinted ? unitToByte(s[3]) : 0;
+    }
+  });
+}
+
+}  // namespace
+
+Encoded finishLevels(Material&& m, uint32_t resolution, bool blocks) {
   Encoded out;
-  out.size = uint32_t(material.colour[first].size);
-  out.levels = uint32_t(material.colour.size() - first);
-  size_t bytes = 0;
-  for (size_t level = first; level < material.colour.size(); level++) bytes += material.colour[level].values.size();
-  for (auto& map : out.maps) map.resize(bytes);
-  const bool tinted = material.surface == TG_PBR_LEAF || material.surface == TG_PBR_SOIL || material.surface == TG_PBR_WATER;
-  size_t offset = 0;
-  for (size_t level = first; level < material.colour.size(); level++) {
-    const Layer &colour = material.colour[level], &normal = material.normal[level], &mask = material.mask[level],
-                &scatter = material.scatter[level];
-    const int n = colour.size;
-    inBands(n, [&](int from, int to) {
-      for (size_t i = size_t(from) * n * 4; i < size_t(to) * n * 4; i += 4) {
-        uint8_t* c = &out.maps[0][offset + i];
-        for (int k = 0; k < 3; k++) c[k] = linearToByte(colour.values[i + k]);
-        c[3] = unitToByte(colour.values[i + 3]);
-        // The mean normal is shorter than one by as much as the normals under it disagree.
-        const float* v = &normal.values[i];
-        const float length = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        const float unit = length > 1e-6f ? 1 / length : 0;
-        const float nz = length > 1e-6f ? v[2] * unit : 1;
-        uint8_t* nb = &out.maps[1][offset + i];
-        nb[0] = unitToByte(v[0] * unit * 0.5f + 0.5f);
-        nb[1] = unitToByte(v[1] * unit * 0.5f + 0.5f);
-        nb[2] = unitToByte(nz * 0.5f + 0.5f);
-        nb[3] = 255;
-        const float spread = length > 1e-3f ? std::max(0.0f, (1 - length) / length) : 1;
-        const float* m = &mask.values[i];
-        uint8_t* mb = &out.maps[2][offset + i];
-        mb[0] = unitToByte(std::pow(std::min(1.0f, m[0] + spread), 0.25f));
-        mb[1] = unitToByte(m[1]);
-        mb[2] = unitToByte(m[2]);
-        mb[3] = unitToByte(m[3]);
-        const float* s = &scatter.values[i];
-        uint8_t* sb = &out.maps[3][offset + i];
-        for (int k = 0; k < 3; k++) sb[k] = tinted ? linearToByte(s[k]) : 0;
-        sb[3] = tinted ? unitToByte(s[3]) : 0;
+  out.formats[0] = out.formats[2] = out.formats[3] = blocks ? TG_PBR_FORMAT_BC3 : TG_PBR_FORMAT_RGBA8;
+  out.formats[1] = blocks ? TG_PBR_FORMAT_BC5 : TG_PBR_FORMAT_RGBA8;
+  const double first_coverage = m.has_alpha ? coverage(m.colour, 1) : 1;
+  Layer colour = std::move(m.colour), normal = std::move(m.normal), mask = std::move(m.mask), scatter = std::move(m.scatter);
+  std::vector<uint8_t> bytes[4];
+  for (size_t level = 0;; level++) {
+    if (!resolution || uint32_t(colour.size) <= resolution) {
+      if (!out.size) out.size = uint32_t(colour.size);
+      writeLevel(m, colour, normal, mask, scatter, bytes);
+      const auto n = uint32_t(colour.size);
+      for (int k = 0; k < 4; k++) {
+        if (!blocks) out.maps[k].insert(out.maps[k].end(), bytes[k].begin(), bytes[k].end());
+        else if (k == 1) compressBc5(bytes[k].data(), n, n, out.maps[k]);
+        else compressBc3(bytes[k].data(), n, n, out.maps[k]);
       }
-    });
-    offset += colour.values.size();
+      out.levels++;
+    }
+    if (colour.size == 1) break;
+    // The next level replaces this one: only two are ever held at once.
+    colour = halve(colour, m.has_alpha);
+    normal = halve(normal, false);
+    mask = halve(mask, false);
+    scatter = halve(scatter, false);
+    if (!m.has_alpha) continue;
+    const size_t texels = size_t(colour.size) * colour.size;
+    if (level < m.alpha_levels.size() && m.alpha_levels[level].size() == texels * 4)
+      for (size_t i = 0; i < texels; i++) colour.values[i * 4 + 3] = m.alpha_levels[level][i * 4 + 3] / 255.0f;
+    else
+      keepCoverage(colour, first_coverage);
   }
   return out;
 }

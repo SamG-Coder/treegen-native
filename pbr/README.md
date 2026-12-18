@@ -14,7 +14,9 @@ are made to match the JavaScript version texel for texel, and they stay that way
 | `mask` | Roughness, occlusion, metal, height. Where bumps grow too small for a level to show, roughness grows instead (Toksvig), so that bark, sand and the sea do not sparkle from afar |
 | `scatter` | Leaves: colour and amount of light that shines through. Soils: colour when wet and how much water they hold. Water: light scattered under thin crests |
 
-Every map comes with all its levels down to one texel.
+Every map comes with all its levels down to one texel, as plain bytes or, with `TG_PBR_BLOCKS`, compressed as BC3
+and BC5 straight from the material, level by level: a graphics card takes them as they are, and no full-size copy of
+plain bytes is ever made.
 
 ```c
 tg_part part = TG_INIT(tg_part);

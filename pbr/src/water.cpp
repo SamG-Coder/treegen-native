@@ -134,14 +134,10 @@ Material makeWater(const tg_pbr_water_desc& desc) {
     highest = std::max(highest, height[i].real());
   }
 
-  Material material;
+  Material material(n);
   material.surface = TG_PBR_WATER;
   material.specular = 0.02f;
   material.ior = 1.333f;
-  material.colour.emplace_back(n);
-  material.normal.emplace_back(n);
-  material.mask.emplace_back(n);
-  material.scatter.emplace_back(n);
   std::vector<float> foam(texels);
   for (size_t i = 0; i < texels; i++) {
     const double jx = 1 + chop * dxx[i].real() * scale, jz = 1 + chop * dzz[i].real() * scale, jxz = chop * dxz[i].real() * scale;
@@ -161,18 +157,17 @@ Material makeWater(const tg_pbr_water_desc& desc) {
   for (size_t i = 0; i < texels; i++) {
     const double sx = slope_x[i].real() * scale, sz = slope_z[i].real() * scale;
     const double length = std::sqrt(sx * sx + sz * sz + 1);
-    float* c = &material.colour[0].values[i * 4];
+    float* c = &material.colour.values[i * 4];
     c[0] = 0.78f, c[1] = 0.8f, c[2] = 0.8f, c[3] = soft[i];
-    float* v = &material.normal[0].values[i * 4];
+    float* v = &material.normal.values[i * 4];
     v[0] = float(-sx / length), v[1] = float(-sz / length), v[2] = float(1 / length), v[3] = 0;
     const float h = float((height[i].real() - lowest) / std::max(highest - lowest, 1e-12));
-    float* m = &material.mask[0].values[i * 4];
+    float* m = &material.mask.values[i * 4];
     m[0] = std::pow(base_roughness, 4.0f), m[1] = 1, m[2] = 0, m[3] = h;
     // Light scattered in the water shows through where crests stand high and thin.
-    float* s = &material.scatter[0].values[i * 4];
+    float* s = &material.scatter.values[i * 4];
     s[0] = 0.02f, s[1] = 0.22f, s[2] = 0.2f, s[3] = std::clamp((h - 0.55f) * 2.5f, 0.0f, 1.0f);
   }
-  addLevels(material, {});
   return material;
 }
 
