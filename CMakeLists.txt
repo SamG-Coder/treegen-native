@@ -48,3 +48,9 @@ if(TREEGEN_TESTS)
     add_test(NAME catalog COMMAND test_catalog)
   endif()
 endif()
+
+# Physically based materials from what TreeGen grows, apart from the port: see pbr/README.md.
+option(TREEGEN_PBR "Build the PBR material module" ON)
+if(TREEGEN_PBR)
+  add_subdirectory(pbr)
+endif()
