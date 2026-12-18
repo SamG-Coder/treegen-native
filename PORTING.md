@@ -19,6 +19,21 @@ it can write: plants from afar, only the pictures or the shape of all trees, and
 
 Set `TREEGEN` to the folder `src` of a copy of ProcThreeTree to work with another version than the one on GitHub.
 
+The C test runs without JavaScript: `ctest --test-dir build -C Release --output-on-failure`. It opens a recipe for
+every species, then checks the new plants at both detail settings for repeatable meshes, indices and pictures.
+
+To compare all 301 additions with the pinned JavaScript release, use a fresh golden folder: existing files are reused.
+On a single-configuration build such as Ninja:
+
+```
+node tools/golden.mjs since:1536 "River Red Gum" "Snow Gum"
+build/test_treegen 'catalog-*' "River Red Gum" "Snow Gum"
+```
+
+`since:` uses JavaScript catalog IDs. It writes close-up, balanced and alternate-seed cases. A custom `draw` in
+`plants/countries` needs a matching function in `src/plants/countries`. The same function draws into a mesh or
+projects onto a card. Run `node tools/tables.mjs` to regenerate the dispatch table as well as the recipes.
+
 ## What to watch for
 
 - **Random numbers.** Their order decides the whole plant. C++ does not say in which order the arguments of a call are

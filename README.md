@@ -1,6 +1,6 @@
 # TreeGen, native
 
-Grows trees, shrubs, flowers, ferns, crops, grasses, fungi, water plants and rocks: 1,536 species, each from a short
+Grows trees, shrubs, flowers, ferns, crops, grasses, fungi, water plants and rocks: 1,837 species, each from a short
 recipe. You get triangles with normals and colours, and painted pictures for bark and leaves. Nothing is scanned or
 downloaded. The same recipe grows the same plant on every computer.
 
@@ -10,6 +10,11 @@ makes. An English oak with all its leaves takes a tenth of a second on 16 thread
 half.
 
 It grows the world of [iso-native](https://github.com/SamG-Coder/iso-native), a path traced game engine on Vulkan.
+
+The catalog matches [ProcThreeTree v2.19.0](https://github.com/SamG-Coder/ProcThreeTree/releases/tag/v2.19.0).
+The first 1,536 native numbers are unchanged. Fuji Cherry and Longstalk Holly are 1536–1537, the UK wildlife farm
+plants are 1538–1736 and the Bohemian plants are 1737–1836. Use names to exchange older recipes with JavaScript:
+the earlier catalogs used different orders.
 
 ## Use it
 
@@ -38,6 +43,7 @@ It needs CMake and a C++ 23 compiler, and nothing else.
 ```
 cmake -S . -B build
 cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
 ```
 
 From another CMake project: `add_subdirectory(vendor/treegen)` and `target_link_libraries(my_game PRIVATE treegen)`.
@@ -49,6 +55,7 @@ From another CMake project: `add_subdirectory(vendor/treegen)` and `target_link_
 | `include/treegen` | The C interface |
 | `src` | One folder for each family: `trees`, `plants` (flowers, ferns, crops, grasses), `nature`, `rocks`, `ground` |
 | `src/data` | Tables of all species, written by `tools/tables.mjs` |
+| `src/plants/countries` | Species-specific drawings used for both close-up models and pictures on cards |
 | `samples` | Small programs that use the library |
 | `tests`, `tools` | The comparison with the JavaScript version, see [PORTING.md](PORTING.md) |
 
