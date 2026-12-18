@@ -161,7 +161,7 @@ void testPart(const char* species, const char* detail, tg_pbr_surface surface) {
               hashOf(a->mask.texels, bytesOf(a->mask)) == hashOf(b->mask.texels, bytesOf(b->mask)),
           "two runs differ", part_name);
     if (part.is_leaf) {
-      checkMaterial(*a, part_name, 0.025f, 0.45f, 0.28f, 0.8f);
+      checkMaterial(*a, part_name, 0.02f, 0.25f, 0.28f, 0.8f);
       checkCoverage(*a, part_name);
     } else if (surface == TG_PBR_STONE) {
       checkMaterial(*a, part_name, 0.03f, 0.6f, 0.45f, 0.95f);

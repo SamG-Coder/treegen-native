@@ -18,7 +18,9 @@ struct Range {
 
 Range rangeOf(tg_pbr_surface surface) {
   switch (surface) {
-    case TG_PBR_LEAF: return {0.025f, 0.45f, 0.28f, 0.8f};
+    // Green leaves reflect 5 to 15 percent of visible light, peaking near 20 percent in green; dry and
+    // pale ones a little more (leaf spectra, e.g. the LOPEX dataset).
+    case TG_PBR_LEAF: return {0.02f, 0.25f, 0.28f, 0.8f};
     case TG_PBR_STONE: return {0.03f, 0.6f, 0.45f, 0.95f};
     case TG_PBR_SOIL: return {0.03f, 0.7f, 0.7f, 1.0f};
     case TG_PBR_WATER: return {0.0f, 1.0f, 0.02f, 0.2f};
@@ -113,7 +115,8 @@ Material finish(const Painted& painted, tg_pbr_surface surface, const tg_pbr_opt
       if (surface == TG_PBR_LEAF) {
         // Light through a leaf is more saturated and brighter than light off it, and weaker over veins.
         const float lc = luminance(c);
-        for (int k = 0; k < 3; k++) s[k] = std::clamp((lc + (c[k] - lc) * 1.5f) * 1.7f, 0.0f, 1.0f);
+        // Leaves pass about as much light as they reflect, deeper in colour.
+        for (int k = 0; k < 3; k++) s[k] = std::clamp((lc + (c[k] - lc) * 1.4f) * 1.25f, 0.0f, 1.0f);
         s[3] = 0.55f * (1 - 0.7f * m[3] / tallest);
       } else if (surface == TG_PBR_SOIL) {
         // Water fills the pores, more of it in hollows: darker, and a little more saturated.
