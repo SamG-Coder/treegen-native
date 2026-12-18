@@ -89,7 +89,11 @@ std::vector<V3> Curve::points(int divisions) const {
 
 // --- Noise ------------------------------------------------------------------
 
-static int wrapped(int i, int size) { return i >= 0 && i < size ? i : i - int(std::floor(double(i) / size)) * size; }
+static int wrapped(int i, int size) {
+  if (unsigned(i) < unsigned(size)) return i;
+  const int rest = i % size;
+  return rest < 0 ? rest + size : rest;
+}
 
 Noise::Noise(double seed) : data_(65536) {
   Random random(seed);
@@ -104,6 +108,30 @@ double Noise::noise(double u, double v, int w, int h) const {
   const int d = wrapped(int(j), h) * 256, t = d + 256 == h * 256 ? 0 : d + 256;
   const auto at = [&](int k) { return double(data_[size_t(k)]); };
   return mix(mix(at(d + l), at(d + r), a), mix(at(t + l), at(t + r), a), b);
+}
+
+Noise::Rows::Rows(const Noise& noise, int size, Period period)
+    : noise_(noise), size_(size), w_(period.w), h_(period.h), lower_(size), upper_(size) {}
+
+void Noise::Rows::fill(std::vector<double>& line, int row) const {
+  const float* data = noise_.data_.data() + row * 256;
+  for (int x = 0; x < size_; x++) {
+    const double u = (x + 0.5) / size_ * w_;
+    const int left = int(u), right = left + 1 == w_ ? 0 : left + 1;
+    line[size_t(x)] = mix(data[left], data[right], smooth(u - left));
+  }
+}
+
+void Noise::Rows::setRow(int y) {
+  const double v = (y + 0.5) / size_ * h_;
+  const int row = int(v);
+  weight_ = smooth(v - row);
+  if (row == row_) return;
+  // Each worker starts at its own band, and a small picture can skip whole grid lines.
+  if (row == row_ + 1) lower_.swap(upper_);
+  else fill(lower_, row);
+  fill(upper_, row + 1 == h_ ? 0 : row + 1);
+  row_ = row;
 }
 
 // The offsets of the nine middles around every cell. A picture asks for the same few millions of times.

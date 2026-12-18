@@ -79,13 +79,16 @@ void BarkField::healSocket(double u, double v) {
   s.scar = 0.41 * s.collar - 0.39 * s.wound - 0.32 * s.core;
 }
 
+constexpr Noise::Period drift_scale{5, 3}, grain_scale{15, 8}, chip_scale{47, 31}, grit_scale{133, 119};
+
 const BarkSample& BarkField::operator()(double u, double v) {
+  return sample(u, v, noise_->noise(u, v, drift_scale), noise_->noise(u, v, grain_scale),
+                noise_->noise(u, v, chip_scale), noise_->noise(u, v, grit_scale));
+}
+
+const BarkSample& BarkField::sample(double u, double v, double drift, double grain, double chip, double grit) {
   BarkSample& s = sample_;
-  s = {};
-  s.drift = noise_->noise(u, v, 5, 3) - 0.5;
-  s.grain = noise_->noise(u, v, 15, 8) - 0.5;
-  s.chip = noise_->noise(u, v, 47, 31) - 0.5;
-  s.grit = noise_->noise(u, v, 133, 119) - 0.5;
+  s = {.drift = drift - 0.5, .grain = grain - 0.5, .chip = chip - 0.5, .grit = grit - 0.5};
   s.x = u + 0.061 * s.drift + 0.024 * s.grain + 0.009 * s.chip + 0.003 * s.grit;
   if (lean_ != 0) s.x += lean_ * sin(2 * PI * v) / 6.283185;
   s.y = v + 0.058 * s.grain + 0.016 * s.chip + 0.005 * s.grit;
@@ -133,7 +136,7 @@ class BarkPainter {
   struct Spot {
     double u, v;
     const BarkSample& bark;
-    double dust, fibre, thread, flake, pore, streak, mottling;
+    double dust, fibre, thread, flake, pore, streak, mottling, island;
   };
   // What it looks like before weather and lichen come over it. Ash is bark that faded to grey.
   struct Look {
@@ -206,10 +209,16 @@ void BarkPainter::paint(int first_row, int last_row) {
   Random random(p_.seed);
   size_t i = size_t(first_row) * size_t(n);
   random.skip(i);
-  for (int j = first_row; j < last_row; j++)
+  // Only noise at (u, v) follows the grid. Fibres and pores follow the bent grain instead.
+  Noise::Rows drift(noise_, n, drift_scale), grain(noise_, n, grain_scale);
+  Noise::Rows chip(noise_, n, chip_scale), grit(noise_, n, grit_scale), mottling(noise_, n, {7, 10});
+  Noise::Rows broad(noise_, n, {11, 13}), medium(noise_, n, {34, 39}), fine(noise_, n, {71, 85});
+  for (int j = first_row; j < last_row; j++) {
+    const double v = (j + 0.5) / n;
+    for (auto* layer : {&drift, &grain, &chip, &grit, &mottling, &broad, &medium, &fine}) layer->setRow(j);
     for (int k = 0; k < n; k++, i++) {
-      const double u = (k + 0.5) / n, v = (j + 0.5) / n;
-      const BarkSample& bark = field_(u, v);
+      const double u = (k + 0.5) / n;
+      const BarkSample& bark = field_.sample(u, v, drift[k], grain[k], chip[k], grit[k]);
       const double x = bark.x, y = bark.y;
       const Spot spot{.u = u,
                       .v = v,
@@ -220,9 +229,11 @@ void BarkPainter::paint(int first_row, int last_row) {
                       .flake = noise_.noise(x, y, 86, 93) - 0.5,
                       .pore = noise_.noise(x, y, 213, 237) - 0.5,
                       .streak = noise_.noise(x, y, 42, 7) - 0.5,
-                      .mottling = noise_.noise(u, v, 7, 10) - 0.5};
+                      .mottling = mottling[k] - 0.5,
+                      .island = 0.61 * broad[k] + 0.24 * medium[k] + 0.15 * fine[k]};
       finish(spot, (this->*painter_)(spot), i);
     }
+  }
 }
 
 // Pale new skin, grey older sheets and warm streaks between them.
@@ -348,9 +359,7 @@ void BarkPainter::finish(const Spot& t, Look look, size_t i) {
 
   // Pale crusts around smaller islands of green. Their broken margins are raised, and the pores and cracks of the
   // bark survive in between.
-  const double island = 0.61 * noise_.noise(t.u, t.v, 11, 13) + 0.24 * noise_.noise(t.u, t.v, 34, 39) +
-                        0.15 * noise_.noise(t.u, t.v, 71, 85);
-  const double border = island + 0.14 * s.grit + 0.11 * fine + 0.05 * t.pore - (0.83 - p_.lichen * 0.39);
+  const double border = t.island + 0.14 * s.grit + 0.11 * fine + 0.05 * t.pore - (0.83 - p_.lichen * 0.39);
   const double spread = min(1.0, p_.lichen * 4) * (1 - 0.78 * cavity);
   const double colony = eased(border * 28) * spread, margin = (1 - eased(abs(border - 0.022) * 29)) * spread;
   const double chalk = clamp(0.41 + 0.9 * t.flake + 0.42 * t.pore + 0.6 * t.mottling + 0.43 * margin + 0.7 * fine);

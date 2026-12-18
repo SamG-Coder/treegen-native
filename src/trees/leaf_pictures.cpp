@@ -31,27 +31,31 @@ class Painter {
   void paint(int first_row, int last_row) {
     const int n = canvas_.n, half = n / 2;
     const Noise noise(recipe_.seed + 13);
+    Noise::Rows specks(noise, n, {151, 167}), patches(noise, n, {25, 28}), mottling(noise, n, {64, 51});
     Random random(recipe_.seed);
     size_t texel = size_t(first_row) * size_t(n);
     random.skip(texel);
     for (int j = first_row; j < last_row; j++) {
-      const double v = (j + 0.5) / n, along = (std::fmod(v * 2, 1) - 0.021) / 0.958;
+      specks.setRow(j);
+      patches.setRow(j);
+      mottling.setRow(j);
+      const double along = ((j % half + 0.5) / half - 0.021) / 0.958;
       for (int column = 0; column < 2; column++) {
         const int variant = column + (j < half ? 0 : 2);
         const Strand strands[] = {design_.strandAt(variant, -1, along), design_.strandAt(variant, 0, along),
                                   design_.strandAt(variant, 1, along)};
         const double shift = shiftAt(variant, along);
         for (int k = column * half; k < (column + 1) * half; k++, texel++) {
-          const double grain = random() - 0.5, u = (k + 0.5) / n, place = std::fmod(u * 2, 1);
-          const double across = 2 * place - 1 + shift, x = abs(across), speck = noise.noise(u, v, 151, 167);
+          const double grain = random() - 0.5, place = (k - column * half + 0.5) / half;
+          const double across = 2 * place - 1 + shift, x = abs(across), speck = specks[k];
           const Strand& strand = strands[across < 0 ? 0 : across > 0 ? 2 : 1];
           const Spot spot{.strand = strand,
                           .across = across,
                           .x = x,
                           .grain = grain,
-                          .mottled = noise.noise(u, v, 25, 28),
+                          .mottled = patches[k],
                           .speck = speck,
-                          .mottling = noise.noise(u, v, 64, 51),
+                          .mottling = mottling[k],
                           .serration = strand.serration + 0.014 * (speck - 0.5),
                           .is_stem = x < (design_.petiole ? 0.022 : 0.029) && along >= 0 && along < 0.49};
           // Air along all edges keeps the neighbours in the picture out of sight, however small it gets.

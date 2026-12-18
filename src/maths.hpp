@@ -122,6 +122,27 @@ class Noise {
   explicit Noise(double seed);
   // Smooth, from 0 to 1. `w` and `h` count its bumps along both sides of the picture.
   double noise(double u, double v, int w, int h) const;
+  struct Period {
+    int w, h;
+  };
+  double noise(double u, double v, Period period) const { return noise(u, v, period.w, period.h); }
+
+  // The same noise at the centres of texels. Neighbouring rows usually lie between the same two
+  // lines of the grid, so they can share the interpolation along those lines.
+  class Rows {
+   public:
+    Rows(const Noise& noise, int size, Period period);
+    void setRow(int y);
+    double operator[](int x) const { return mix(lower_[size_t(x)], upper_[size_t(x)], weight_); }
+
+   private:
+    void fill(std::vector<double>& line, int row) const;
+    const Noise& noise_;
+    int size_, w_, h_, row_ = -2;
+    double weight_ = 0;
+    std::vector<double> lower_, upper_;
+  };
+
   // The second smallest distance to the middle of a cell less the smallest: zero along the borders.
   double cells(double u, double v, int w, int h) const;
 
