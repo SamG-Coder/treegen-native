@@ -114,7 +114,8 @@ function mixture(names, number) {
   if (usual.variant) recipe.variant = pick(plantVariants.shrub)
   if (rand() < 0.5) recipe.habit = pick(options.habit)
   for (let i = 0; i < 2; i++) if (rand() < 0.4) (([key]) => (recipe[key] = pick(options[key])))([pick(words)])
-  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes/i.test(key))
+  // Mixed recipes use individual leaves, so the leaf count on a branch card is inactive.
+  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes|^cardLeaves$/i.test(key))
   for (let i = 0; i < 6; i++) {
     const key = pick(numbers)
     const [low, high] = plantLimits(species, key)

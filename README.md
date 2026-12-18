@@ -16,6 +16,9 @@ The first 1,536 native numbers are unchanged. Fuji Cherry and Longstalk Holly ar
 plants are 1538–1736 and the Bohemian plants are 1737–1836. Use names to exchange older recipes with JavaScript:
 the earlier catalogs used different orders.
 
+The native library grows the model presets, not every Studio option. In particular, the optional Single and Crossed
+branch cards are not C recipe settings. Eucalypts use their own procedural sprays by default.
+
 ## Use it
 
 One header, [`treegen.h`](include/treegen/treegen.h), in plain C. Every language that can load a library can use it.
