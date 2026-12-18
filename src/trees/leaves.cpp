@@ -231,6 +231,7 @@ constexpr struct {
     {"depth", &LeafProfile::depth},
     {"lobes", &LeafProfile::lobes},
     {"bloom", &LeafProfile::bloom},
+    {"bloomScale", &LeafProfile::bloomScale},
     {"stagger", &LeafProfile::stagger},
     {"petiole", &LeafProfile::petiole},
     {"split", &LeafProfile::split},
@@ -294,6 +295,7 @@ void apply(LeafProfile& profile, const Row& row, std::string_view prefix = {}) {
     else if (const auto* flag = find(flags, name)) profile.*flag->field = cell.number != 0;
     else if (const auto* word = find(words, name)) profile.*word->field = cell.word;
     else if (name == "terminal") profile.terminal = cell.number != 0;
+    else if (name == "gumWax") profile.gumWax = cell.number;
   }
   if (row.has("flush.length")) profile.flush = {row.number("flush.0"), row.number("flush.1"), row.number("flush.2")};
 }
@@ -360,7 +362,14 @@ LeafProfile leafProfile(const Recipe& p) {
   const Recipe usual = is_grafted ? recipeOf(donor) : own;
 
   LeafProfile profile;
-  apply(profile, tables::leaf_profiles(donor));
+  const Row& leaves = tables::leaf_profiles(donor);
+  apply(profile, leaves);
+  if (donor != p.species && p.shape == "bloom" && own.shape == "bloom") {
+    const Row& host = tables::leaf_profiles(p.species);
+    profile.axillary = host.text("axillary");
+    profile.bloom = host.maybe("bloom");
+    profile.bloomScale = host.maybe("bloomScale");
+  }
   const Row& scaffold = tables::scaffolds(donor);
   const bool is_gum = is_native && p.shape == "lance" && scaffold.has("adultLength");
   if (is_gum) profile.adultLength = scaffold.number("adultLength");
@@ -399,10 +408,20 @@ LeafProfile leafProfile(const Recipe& p) {
     }
   }
   if (is_native && isOne(p.shape, {"needle", "pine", "scale"})) profile.branchlet = branchlet(donor, usual);
+  if (!profile.branchlet && leaves.has("branchlet.length")) {
+    profile.branchlet = Branchlet{{leaves.number("branchlet.length"), leaves.number("branchlet.scale"),
+                                   leaves.number("branchlet.aspect")},
+                                  leaves.text("branchlet.layout"), leaves.number("branchlet.size"),
+                                  leaves.number("branchlet.width"), int(leaves.number("branchlet.forks"))};
+  }
   if (p.shape == "needle" && is_native) profile.spruce = spruceShoot(donor, usual);
   if (p.shape == "needle" || p.shape == "pine") {
     if (is_native) profile.pine = pineShoot(donor, usual);
     else if (p.shape == "pine") profile.pine = pineShoot(donor, recipeOf(donor));
+    if (!profile.pine && leaves.has("pine.length")) {
+      profile.pine = PineShoot{{leaves.number("pine.length"), leaves.number("pine.scale"), leaves.number("pine.aspect")},
+                               leaves.number("pine.needle"), leaves.number("pine.weep")};
+    }
     if (!profile.pairs) profile.pairs = p.shape == "pine" ? 7 : 14;
     if (!profile.rise) profile.rise = 0.37;
   }

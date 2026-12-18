@@ -469,7 +469,8 @@ void Branches::dress(const Branch& branch, const Limb& shoot, const V3& cluster,
       leaves.blade(tip, axis, radial(a + PI / 2), leaves.scale * p.leaf_size * (1.69 + 0.28 * j()), cluster, light);
     }
   } else if (branch.fork && branch.fork->is_gum) {
-    leaves.spray(shoot, cluster, light, 1.22, 0.61);
+    const bool flowering = p.organ == "flower" && p.organ_density > 0;
+    leaves.spray(shoot, cluster, light, 1.22, leaves.gum_scale && !flowering ? 0.24 : 0.61);
   } else {
     leaves.spray(shoot, cluster, light, leaves.profile.tipSpray ? 0.59 : kind_.willow ? 1.86 : p.shape == "redbud" ? 0.32 : 1);
   }

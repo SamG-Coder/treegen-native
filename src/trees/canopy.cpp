@@ -258,6 +258,7 @@ void Canopy::grow() {
   for (size_t i = 0; i < count; i++) {
     const size_t first = i * stride_;
     const int tile = tileAt(i);
+    if (crown_.gum_scale && tile == 1) continue;  // A whole shoot must not turn into one giant blade.
     const bool is_organ = isOrgan(tile);
     const V3 base = point(first + root_), run = point(first + tip_) - base, normal = (point(first + 2) - point(first)).cross(run).normalized();
     const double bonus = native_ && native_->is_trinerved && tile == 2 ? p_.height : 0;

@@ -91,6 +91,7 @@ Organs::Kind Organs::kindOf(int variant, const Design& design) const {
   if (is_native && p.species == "Poinsettia") return Kind::poinsettia;
   if (plant_ == Plant::king_protea) return Kind::protea;
   if (is_native && design.profile.axillary == "ulmo") return Kind::ulmo;
+  if (is_native && design.profile.axillary == "longstalk") return Kind::longstalk;
   return Kind::corolla;
 }
 
@@ -171,6 +172,12 @@ Mark Organs::draw(const Spot& p) const {
       mark.vein = is_last ? 0.39 * pow(abs(cos(18 * x)), 4) : 0.35 * p.midrib() + 0.2 * (1 - x);
       break;
     case Kind::ulmo: drawUlmo(p, mark); break;
+    case Kind::longstalk: {
+      const double radius = hypot(p.across * 0.5, v - 0.86) / 0.097;
+      mark.is_leaf = (v >= 0 && v < 0.86 && x < 0.027) || radius < 1;
+      mark.vein = std::sqrt(clamp(1 - radius * radius));
+      break;
+    }
     case Kind::corolla: drawCorolla(p, mark); break;
   }
   return mark;
@@ -275,6 +282,7 @@ Colour Organs::petalColour(const Spot& p, const Mark& mark, Colour colour, const
   colour = colour.lerp({1, 1, 1}, 0.06 + 0.26 * clamp(0.5 + sin(p.strand.v * 8) * 0.5));
   // Leaves may be borrowed from another species, whose bracts then show as well. The last word is with the shrub.
   if (mark.pollen) colour = Colour(0.98, 0.59, 0.12) * (0.78 + 0.36 * p.speck);
+  if (kinds_[2] == Kind::longstalk) colour = p.strand.v < 0.763 ? foliage : tip * (0.67 + 0.33 * mark.vein);
   if (kinds_[2] == Kind::panicle) colour = tip * (0.84 + 0.31 * p.speck);
   if (has_berries_) colour = tip * (is_last ? 1.12 : 0.85);
   if (has_bracts_ && fromMiddle(p) < 0.166) colour = {0.76, 0.72, 0.18};
@@ -287,7 +295,7 @@ Colour Organs::petalColour(const Spot& p, const Mark& mark, Colour colour, const
     case Bloom::lacecap: return is_last ? foliage : colour;
     case Bloom::pendant:
       if (plant_ == Plant::andean_fuchsia) return tip * (is_last ? 0.67 : 1.1);
-      if (has_funnel_)
+      if (!has_berries_ && has_funnel_)
         return (plant_ == Plant::red_trumpet ? Colour(0.98, 0.745, 0.092) : tip * 0.65)
             .lerp(tip, smooth(clamp(f * 1.65)));
       return is_last ? colour.lerp({0.38, 0.045, 0.69}, 0.91) : colour;

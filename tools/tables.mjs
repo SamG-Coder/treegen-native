@@ -5,7 +5,7 @@
 //
 // A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
-import { writeFileSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TREEGEN } from './treegen.mjs'
 
@@ -18,7 +18,6 @@ const TABLES = {
   cover: ['plants/catalog.js', 'cover'],
   plant_kind: ['plants/catalog.js', 'plantKind'],
   woody_shrubs: ['plants/woody.js', 'woodyShrubs'],
-  country_flowers: ['plants/countries/index.js', 'countryFlowers', 'form'],
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
@@ -50,17 +49,64 @@ function write(table, rows, comment, more = '') {
 }
 
 const { presets, rules } = await import(TREEGEN + 'rules.js')
+const countries = TREEGEN + 'plants/countries/'
+const { countryDraw, countryFlowers } = await import(countries + 'index.js')
+// Group the custom drawings by their source module, not by form: unrelated plants can share a form.
+const drawings = new Map()
+for (const file of readdirSync(new URL(countries)).sort()) {
+  if (!/^(cz|uk)-\w+\.js$/.test(file)) continue
+  const { plants } = await import(countries + file)
+  const draw = 'draw' + file.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('')
+  for (const p of plants) if (p.draw && countryDraw[p.name] === p.draw) drawings.set(p.name, draw)
+}
+for (const name of Object.keys(countryDraw)) {
+  if (!drawings.has(name)) throw new Error(`Missing drawing for ${name}`)
+}
+writeFileSync(`${OUT}country_draw.cpp`, `// Custom geometry from countryDraw in plants/countries/index.js. Written by tools/tables.mjs.
+#include "plants/flowers.hpp"
+
+#include <unordered_map>
+
+namespace treegen {
+
+${[...new Set(drawings.values())].map(draw => `CountryDraw ${draw};`).join('\n')}
+
+CountryDraw* countryDraw(std::string_view species) {
+  static const std::unordered_map<std::string_view, CountryDraw*> drawings = {
+${[...drawings].map(([name, draw]) => `      {${quote(name)}, ${draw}},`).join('\n')}
+  };
+  const auto found = drawings.find(species);
+  return found == drawings.end() ? nullptr : found->second;
+}
+
+}  // namespace treegen
+`)
+const generic = Object.entries(countryFlowers).filter(([name]) => !drawings.has(name))
+write('country_flowers', Object.fromEntries(generic.map(([name, { form }]) => [name, { form }])),
+      'From \`countryFlowers\` in plants/countries/index.js.')
 const { rockPresets } = await import(TREEGEN + 'rocks/catalog.js')
 const { props } = await import(TREEGEN + 'nature/catalog.js')
 const { limits, plantLimits } = await import(TREEGEN + 'rules.js')
+const { assetCatalog } = await import(TREEGEN + 'index.js')
+// The first native release enumerated plants, props and rocks separately. Keep its numbers,
+// then append new releases in catalog order, regardless of the kind of asset.
+const original = new Set(assetCatalog.filter(asset => asset.id < 1536).map(asset => asset.name))
+const names = [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)]
 const rows = {}
-for (const species of [...Object.keys(presets), ...Object.keys(props), ...Object.keys(rockPresets)]) rows[species] ??= rules({ species })
+for (const species of names) if (original.has(species)) rows[species] ??= rules({ species })
+if (Object.keys(rows).length !== 1536) throw new Error('Incomplete original native catalog')
+for (const { name, id } of assetCatalog) {
+  if (original.has(name)) continue
+  if (id !== Object.keys(rows).length) throw new Error(`Unexpected catalog id ${id} for ${name}`)
+  rows[name] = rules({ species: name })
+}
 // Woody plants have many settings, most of which are the same for all. Only the others are written down.
 const usual = {}
 const woody = Object.values(rows).filter((row) => !row.asset && !row.planes)
 for (const key of Object.keys(woody[0])) {
   const counts = new Map()
-  for (const row of woody) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1)
+  // Keep the compression defaults stable as new woody species are added.
+  for (const row of woody) if (original.has(row.species)) counts.set(row[key], (counts.get(row[key]) ?? 0) + 1)
   usual[key] = [...counts].sort((a, b) => b[1] - a[1])[0][0]
 }
 for (const row of woody) {

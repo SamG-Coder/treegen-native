@@ -70,7 +70,7 @@ TG_API void tg_set_threads_per_plant(uint32_t count);
 
 /* --- Species ------------------------------------------------------------------------------------ */
 
-/* More than 1,500 of them, numbered from zero. Both return NULL beyond the last one. */
+/* Numbered from zero. Name and kind return NULL beyond the last species. */
 TG_API uint32_t tg_species_count(void);
 TG_API const char* tg_species_name(uint32_t number);
 /* tree, shrub, flower, fern, crop, grass, nature (fungi, water plants, succulents, shells...) or rock */

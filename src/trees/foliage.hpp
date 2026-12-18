@@ -69,6 +69,7 @@ class Foliage {
   std::string_view organ;
   int fan_ribs, fan_rows;
   std::optional<double> adult_gum_length;
+  const double gum_scale;
 
   // How many corners the first leaf has. All leaves have as many.
   uint32_t cornersPerLeaf() const { return uint32_t(has_curved_fans ? (fan_ribs + 1) * fan_rows : 3 * rows); }
@@ -91,7 +92,7 @@ class Foliage {
   bool is_opposite_gum_ = false;
   Colour leaf_colour_, tip_colour_;
   std::optional<AutumnColours> autumn_;
-  Random organ_random_;
+  Random organ_random_, spray_random_;
   std::optional<double> spray_t_;  // where on a shoot the leaf stands that `spray` is placing
 };
 

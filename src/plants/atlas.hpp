@@ -20,7 +20,8 @@ struct Cloth {
 // in plants/crop-atlas.js. Quads may only refer to the last 256 corners.
 class ProjectedAtlas : public Sink {
  public:
-  ProjectedAtlas(Canvas& canvas, const Recipe& recipe, double spread, int views, const Cloth* cloth = nullptr);
+  ProjectedAtlas(Canvas& canvas, const Recipe& recipe, double spread, int views, const Cloth* cloth = nullptr,
+                 double height_scale = 1);
   void vertex(const V3& p, const V3& n, double u, double v, const Colour& c) override;
   void quad(uint32_t a, uint32_t b, uint32_t c, uint32_t d) override;
   void tri(uint32_t a, uint32_t b, uint32_t c) override;

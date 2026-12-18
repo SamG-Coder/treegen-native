@@ -10,6 +10,7 @@
 //   node tools/golden.mjs shape:tree:40 shape:tree:40:balanced   only their shape, as shape-<name> or farshape-<name>.
 //                                                        Of large ones not all corners
 //   node tools/golden.mjs mixed:tree:200                 the shapes of trees or shrubs with settings at random
+//   node tools/golden.mjs since:1536                     both details and a second seed from this catalog ID onwards
 //   node tools/golden.mjs list:plants.json               recipes of somebody else: [["oak", "plant", { "species":
 //                                                        "English Oak", "height": 13 }], ["lawn", "turf", { "preset":
 //                                                        "lawn" }], ["mud", "soil", { "preset": "dirt", "soil": "mud" }]]
@@ -113,7 +114,8 @@ function mixture(names, number) {
   if (usual.variant) recipe.variant = pick(plantVariants.shrub)
   if (rand() < 0.5) recipe.habit = pick(options.habit)
   for (let i = 0; i < 2; i++) if (rand() < 0.4) (([key]) => (recipe[key] = pick(options[key])))([pick(words)])
-  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes/i.test(key))
+  // Mixed recipes use individual leaves, so the leaf count on a branch card is inactive.
+  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes|^cardLeaves$/i.test(key))
   for (let i = 0; i < 6; i++) {
     const key = pick(numbers)
     const [low, high] = plantLimits(species, key)
@@ -160,7 +162,24 @@ function soil(name, recipe) {
 
 const jobs = []
 for (const word of process.argv.slice(2)) {
-  if (word.startsWith('list:')) {
+  if (word.startsWith('since:')) {
+    const { assetCatalog } = await import(TREEGEN + 'index.js')
+    const first = Number(word.slice(6))
+    if (!Number.isInteger(first) || !assetCatalog.some(asset => asset.id === first)) throw new Error(`Invalid ID: ${word}`)
+    for (const { name: species, id, kind } of assetCatalog) {
+      if (id < first) continue
+      const variant = { flower: 'windswept', grass: 'dry', crop: 'young', shrub: 'spreading' }[kind]
+      const alternate = { species, seed: 75539, resolution: 128, lean: 0.17, density: 0.7, ...(variant && { variant }) }
+      for (const [mode, recipe] of Object.entries({
+        closeup: { species },
+        balanced: { species, detail: 'balanced', resolution: 128 },
+        alternate,
+      })) {
+        const name = `catalog-${id}-${mode}`
+        jobs.push([name, () => plant(name, recipe)])
+      }
+    }
+  } else if (word.startsWith('list:')) {
     const writers = { plant, turf: grass, soil }
     for (const [name, kind, recipe] of JSON.parse(readFileSync(word.slice(5), 'utf8'))) jobs.push([name, () => writers[kind](name, recipe)])
   } else if (/^(kind|maps|shape|mixed):/.test(word)) {
@@ -179,6 +198,7 @@ for (const [name, run] of jobs) {
     run()
   } catch (error) {
     console.log(`${name}: ${error.message}`)
+    process.exitCode = 1
   }
 }
-console.log(`${jobs.length} files are there`)
+if (!process.exitCode) console.log(`${jobs.length} files are there`)

@@ -20,7 +20,7 @@ class Organs {
  private:
   enum class Kind {
     none, panicle, cone, fruit, gum, mimosa, wattle, firebush, banksia, plume, calyx, bell, pincushion, forsythia,
-    sickle, pendant, buttonbush, poinsettia, protea, ulmo, corolla,
+    sickle, pendant, buttonbush, poinsettia, protea, ulmo, longstalk, corolla,
   };
   // How shrubs flower, as far as it changes the picture.
   enum class Bloom { other, bells, lacecap, trumpets, pincushion, forsythia, pendant, bracts };

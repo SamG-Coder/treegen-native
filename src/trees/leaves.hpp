@@ -51,7 +51,7 @@ struct LeafProfile {
   std::string_view blade;  // the species whose outline is drawn
   Number width, pairs, pinnae, curve, ribs, teeth, bend, slender, terminalWidth, rise, tuft, leafletWidth, fingers,
       fingerWidth, petiolule, tooth, rows, firstPair, lastPair, depth, lobes, bloom, stagger, petiole, split,
-      acuminate, bracts, secondary, sweep, spread, terminalTeeth, lengthScale, joints;
+      acuminate, bracts, secondary, sweep, spread, terminalTeeth, lengthScale, joints, bloomScale;
   std::optional<bool> terminal;
   bool divided = false, bifoliate = false, arcuate = false, compound = false, serrated = false, scales = false,
        finePinnules = false, jointed = false, alternatePinnules = false, pointedHeart = false, basalRibs = false,
@@ -76,6 +76,8 @@ struct LeafProfile {
 };
 
 LeafProfile leafProfile(const Recipe& recipe);  // `foliageProfile`
+inline constexpr double spray_width = 0.42;
+double gumSprayScale(const Recipe& recipe, const LeafProfile& profile);
 
 // Flowers, fruit or cones that somebody chose instead of those of the species.
 inline bool hasOwnOrgan(const Recipe& recipe) { return recipe.organ == "flower" || recipe.organ == "fruit" || recipe.organ == "cone"; }

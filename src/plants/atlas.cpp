@@ -9,14 +9,15 @@ using std::abs, std::cos, std::exp, std::max, std::min, std::pow, std::sin;
 
 constexpr uint32_t window = 256;  // corners that are remembered
 
-ProjectedAtlas::ProjectedAtlas(Canvas& canvas, const Recipe& recipe, double spread, int views, const Cloth* cloth)
+ProjectedAtlas::ProjectedAtlas(Canvas& canvas, const Recipe& recipe, double spread, int views, const Cloth* cloth,
+                               double height_scale)
     : canvas_(canvas),
       recipe_(recipe),
       cloth_(cloth),
       depth_(size_t(canvas.n) * canvas.n, -std::numeric_limits<float>::infinity()),
       cell_(canvas.n / 2.0),
       scale_((cell_ - 4) * 0.49 / spread),
-      height_((cell_ - 4) * (recipe.variant == "young" ? 0.66 : 0.95)) {
+      height_((cell_ - 4) * 0.95 * height_scale) {
   for (int i = 0; i < views; i++) {
     // A fourth side takes the place of the surfaces where none are needed.
     const double angle = i == 3 ? PI / 2 : i * PI / 3;
