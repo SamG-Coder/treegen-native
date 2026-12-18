@@ -183,6 +183,21 @@ static const char* const rows[] = {
     "Coig\303\274e\tshape='oval",
     "Ulmo\tshape='bloom",
     "Tepa\tshape='lance",
+    "Fuji Cherry\tshape='bloom",
+    "Longstalk Holly\tshape='bloom",
+    "Mulberry 'Illinois Everbearing'\tshape='raceme",
+    "Quince 'Vranja'\tshape='bloom",
+    "Shipova\tshape='bloom",
+    "Bohemian Whitebeam\tshape='bloom",
+    "Danube Whitebeam\tshape='bloom",
+    "Midland Hawthorn\tshape='bloom",
+    "Saw-Toothed Hawthorn\tshape='bloom",
+    "Almond Willow\tshape='lance",
+    "Basket Willow\tshape='lance",
+    "Cornelian Cherry\tshape='bloom",
+    "Black Elder\tshape='bloom",
+    "Bog Pine\tshape='pine",
+    "Common Juniper\tshape='needle",
 };
 
 static const Table& whole() {

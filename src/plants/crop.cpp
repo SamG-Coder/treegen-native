@@ -681,6 +681,8 @@ void Crop::rootLeaf(int i) {
 
 // --- Both together ----------------------------------------------------------
 
+double heightScale(const Recipe& p) { return p.variant == "young" ? 0.69 : 1; }
+
 Mesh model(const Recipe& p) {
   Batch batch;
   Crop(CropSurfaces(batch, p), p).draw();
@@ -688,7 +690,7 @@ Mesh model(const Recipe& p) {
   const double width = p.spread / tables::cover(p.species).number("spread");
   for (size_t i = 0; i < mesh.corners(); i++) {
     const V3 place = mesh.position(i);
-    const double y = place.y * (p.variant == "young" ? 0.69 : 1);
+    const double y = place.y * heightScale(p);
     mesh.setPosition(i, {place.x * width + p.lean * y, y, place.z * width});
   }
   mesh.computeNormals();
@@ -701,7 +703,7 @@ Canvas paint(const Recipe& p) {
   const Row& cover = tables::cover(p.species);
   Recipe unit = p;
   unit.height = 1;
-  ProjectedAtlas atlas(canvas, p, cover.number("spread"), viewsOf(p));
+  ProjectedAtlas atlas(canvas, p, cover.number("spread"), viewsOf(p), nullptr, heightScale(p));
   Crop(CropSurfaces(atlas, unit), p).draw();
   padCutouts(canvas, false);
   if (!p.isCloseup()) return canvas;

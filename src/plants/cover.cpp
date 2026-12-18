@@ -41,7 +41,10 @@ void paintPlant(Canvas& canvas, const Recipe& recipe, const Row& cover, bool is_
   upright.height = 1;
   upright.spread = spread;
   upright.lean = 0;
-  if (isHerb(cover)) {
+  if (auto* draw = countryDraw(recipe.species)) {
+    ProjectedAtlas atlas(canvas, upright, spread, views);
+    draw(upright, cover, atlas, random, true);
+  } else if (isHerb(cover)) {
     ProjectedAtlas atlas(canvas, upright, spread, views);
     drawHerb(upright, atlas, random, true);
   } else if (tables::country_flowers(recipe.species) || wildHabit(recipe.species)) {
@@ -70,7 +73,8 @@ Plant leafy(Mesh mesh, Maps maps) {
 Mesh flowerModel(const Recipe& recipe, const Row& cover) {
   Batch batch;
   Random random(recipe.seed);
-  if (isHerb(cover)) drawHerb(recipe, batch, random, false);
+  if (auto* draw = countryDraw(recipe.species)) draw(recipe, cover, batch, random, false);
+  else if (isHerb(cover)) drawHerb(recipe, batch, random, false);
   else drawFlowers(recipe, batch, random);
   Mesh mesh = std::move(batch).geometry();
   mesh.computeNormals();

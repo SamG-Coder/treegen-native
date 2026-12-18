@@ -7,6 +7,10 @@
 
 namespace treegen {
 
+class Row;
+using CountryDraw = void(const Recipe&, const Row&, Sink&, Random&, bool is_picture);
+CountryDraw* countryDraw(std::string_view species);
+
 void drawFlowers(const Recipe& recipe, Sink& sink, Random& random);                // flowers.cpp
 void drawHerb(const Recipe& recipe, Sink& sink, Random& random, bool is_picture);  // herb.cpp
 void drawTussock(const Recipe& recipe, Sink& sink, Random& random);                // tussock.cpp: one unit high
