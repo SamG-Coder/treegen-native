@@ -76,6 +76,7 @@ Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const He
       organ(organShape(p)),
       fan_ribs(p.isCloseup() ? 96 : 48),
       fan_rows(p.isCloseup() ? 9 : 6),
+      gum_scale(gumSprayScale(p, profile)),
       p_(p),
       kind_(kind),
       response_(response),
@@ -85,7 +86,8 @@ Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const He
       is_gum_blossom_(isGumBlossom(p)),
       leaf_colour_(p.leaf),
       tip_colour_(p.tips),
-      organ_random_(p.seed + 4127) {
+      organ_random_(p.seed + 4127),
+      spray_random_(p.seed + 93133) {
   const bool is_native = p.organ == "native";
   const std::string_view host = p.leaf_source == "native" ? p.species : p.leaf_source;
   is_fruit = !has_own_organ_ && isFruitShape(organ);
@@ -170,6 +172,14 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     const int step = leaves % 10;
     variant = native->leaflets ? 0 : native->is_trinerved ? (step < 4 ? 0 : step < 7 ? 1 : 2) : leaves % 2;
     w = native->width;
+  }
+  if (gum_scale && !is_blossom) {
+    // Always keep the first blade on its own, even in a sparse crown.
+    variant = leaves > 0 && spray_random_() < std::min(0.65, p.height / 45) ? 1 : 0;
+    if (variant) {
+      size *= gum_scale;
+      w = spray_width;
+    }
   }
   if (autumn_ && !is_blossom && !(variant >= 2 && has_organ_atlas_ && p.organ == "native")) autumn_->apply(base, roll, shade, colour);
 

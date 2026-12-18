@@ -76,6 +76,8 @@ struct LeafProfile {
 };
 
 LeafProfile leafProfile(const Recipe& recipe);  // `foliageProfile`
+inline constexpr double spray_width = 0.42;
+double gumSprayScale(const Recipe& recipe, const LeafProfile& profile);
 
 // Flowers, fruit or cones that somebody chose instead of those of the species.
 inline bool hasOwnOrgan(const Recipe& recipe) { return recipe.organ == "flower" || recipe.organ == "fruit" || recipe.organ == "cone"; }

@@ -167,6 +167,7 @@ void paintTreeLeaves(Canvas& canvas, const Recipe& p) {
   }
   inBands(is_conifer ? canvas.n / 2 : 0, canvas.n,
           [&](int from, int to) { leaf::Painter(canvas, design, organs, tint, tip).paint(from, to); });
+  if (design.profile.adultLength) paintGumSpray(canvas, p, design.profile);
 }
 
 std::array<Contour, 3> bladeContours(const Recipe& p, int rows) {
