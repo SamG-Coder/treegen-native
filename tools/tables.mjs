@@ -162,7 +162,7 @@ write('tree_fruit', Object.fromEntries(fruitingTrees.map((species) => [species, 
 const { timberFor } = await import(TREEGEN + 'cut-wood.js')
 const [, timbers] = readFileSync(new URL('cut-wood.js', TREEGEN), 'utf8').match(/^const timbers = (\{.*?^\})/ms)
 write('timbers', new Function(`return ${timbers}`)(), 'From \`timbers\` in cut-wood.js.')
-write('timber_of', Object.fromEntries(woody.map(({ species }) => [species, timberFor(species)]).filter(([, timber]) => timber !== 'plain')),
+write('timber_of', Object.fromEntries(Object.keys(rows).filter((species) => rows[species].woody).map((species) => [species, timberFor(species)]).filter(([, timber]) => timber !== 'plain')),
       'The timber of a species, from \`timberFor\` in cut-wood.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
   const rows = await tableOf(module, name)
