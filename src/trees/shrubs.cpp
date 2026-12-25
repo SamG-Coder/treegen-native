@@ -38,6 +38,8 @@ class Shrub {
   void stem(const Limb& trunk, int i, double a);
 
  private:
+  // Exact, because flower cards edge-on to their normal turn round with the last bit of where a shoot ends.
+  static V3 radial(double angle) { return {exact::cos(angle), 0, exact::sin(angle)}; }
   Limb limb(const Node& from, const V3& step, double radius, int segments, int sides, int level, double arch = 0,
             double end = 0) {
     return grow_.wood.limb(from, step, radius, segments, sides, level, arch, end);
@@ -85,8 +87,8 @@ V3 Shrub::stemStep(double u, double a, double reach, const V3& origin) {
       bloom_ == "panicle")
     step.y = h * (0.74 - 0.41 * u + 0.035 * r());
   if (is_hedge) {
-    step.x = 1.56 * reach * std::cos(a);
-    step.z = 0.41 * reach * std::sin(a);
+    step.x = 1.56 * reach * exact::cos(a);
+    step.z = 0.41 * reach * exact::sin(a);
     step.y = h * (0.68 + 0.04 * r()) - origin.y;
   }
   if (habit_ == "prostrate") {
@@ -215,7 +217,7 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
     branch.y = h * (0.012 + 0.23 * p.lift + 0.074 * r() - 0.115 * u + 0.08 * v);
     if (is_box) {
       // Clipped to a round outline.
-      const double y = 0.5 + 0.39 * std::cos(PI * u) + 0.105 * (v - 0.5);
+      const double y = 0.5 + 0.39 * exact::cos(PI * u) + 0.105 * (v - 0.5);
       V3 end = radial(a + sign * (0.21 + 0.32 * u)) * (h * (spread * 0.86 * std::sqrt(1 - square((y - 0.5) / 0.5))));
       end.y = y * h;
       branch = end - start;
@@ -462,7 +464,7 @@ void Shrub::bells(const Sprig& t) {
     V3 point = t.tip, dir = radial(t.angle + 2.4 * i);
     if (is_bell) {
       point += outward * (scale * 1.8 * s);
-      point.y += scale * (0.48 * std::sin(PI * s) - 0.98 * s * s);
+      point.y += scale * (0.48 * exact::sin(PI * s) - 0.98 * s * s);
       const V3 stalk = point - last;
       blade(last, stalk.normalized(), radial(t.angle + PI / 2), stalk.length() * 1.1, t.tip, t.light, 0.086, 1);
       last = point;

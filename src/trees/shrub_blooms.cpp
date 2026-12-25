@@ -8,7 +8,7 @@ namespace treegen {
 
 namespace {
 
-using std::cos, std::max, std::sin, std::sqrt;
+using exact::cos, exact::sin, std::max, std::sqrt;
 
 constexpr double centimetre = 0.0122;
 const double turn = PI * (3 - sqrt(5));
