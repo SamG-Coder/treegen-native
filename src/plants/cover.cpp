@@ -70,6 +70,19 @@ Plant leafy(Mesh mesh, Maps maps) {
   return plant;
 }
 
+// Thin pale petals let the sky shine through. Without this, their shaded sides only catch the warm light from the
+// ground and turn beige.
+void brightenPetals(Mesh& mesh) {
+  for (size_t i = 0; i < mesh.corners(); i++) {
+    if (mesh.uvs[2 * i] < 0.75 || mesh.uvs[2 * i + 1] > 0.75) continue;
+    const V3 c = mesh.colour(i);
+    const double low = std::min({c.x, c.y, c.z}), high = std::max({c.x, c.y, c.z});
+    const double pale = clamp((low / std::max(high, 1e-4) - 0.45) / 0.35);
+    const double lift = 1 + 0.34 * pale * std::min(1.0, 2 * high);
+    if (pale) mesh.setColour(i, {c.x * lift, c.y * lift * (1 + 0.08 * pale), c.z * lift * (1 + 0.25 * pale)});
+  }
+}
+
 Mesh flowerModel(const Recipe& recipe, const Row& cover) {
   Batch batch;
   Random random(recipe.seed);
@@ -77,6 +90,7 @@ Mesh flowerModel(const Recipe& recipe, const Row& cover) {
   else if (isHerb(cover)) drawHerb(recipe, batch, random, false);
   else drawFlowers(recipe, batch, random);
   Mesh mesh = std::move(batch).geometry();
+  brightenPetals(mesh);
   mesh.computeNormals();
   return mesh;
 }
