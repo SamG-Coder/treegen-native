@@ -168,6 +168,11 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   for (int c = 0; c < 3; c++)
     colour[c] = has_organ_atlas_ ? shade * (1 + (ratio - 0.3) * 0.45)
                                  : std::min(4.2, colour[c] / std::max(0.012, leaf_colour_[c] * 0.7 + tip_colour_[c] * 0.3)) * shade;
+  if (kind_.bush && is_blossom && is_bloom_) {
+    // Takes the yellow cast off the pale petals of shrubs.
+    colour.g *= 1.04;
+    colour.b *= 1.14;
+  }
   if (is_twig && !has_organ_atlas_) {
     // The needles of one tree have the same hue, with a trace of the colour of the tips.
     const double mean = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
