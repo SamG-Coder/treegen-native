@@ -98,7 +98,9 @@ void Painter::cylinder() {
     const V3 tip = grain + direction * (size * 1.5);
     const Colour colour = seed_ * vary(1.5);
     if (o_.scale) draw_.strip({grain, tip}, {size * 0.5, size * 0.06}, across, colour);
-    else draw_.strip({grain, grain + direction * (size * 0.7), tip}, {size * 0.2, size * 0.42, size * 0.06}, across, colour);
+    else
+      draw_.strip({grain, grain + direction * (size * 0.7), tip}, {size * 0.2, size * 0.42, size * 0.06}, across,
+                  colour);
     for (int k = 0; k < o_.bristles; k++) {
       const V3 lean = (at_.axis + around_(j * turn + k - 0.5) * (0.9 + 0.3 * random_())).normalized();
       const double length = o_.bristle.length * metres_ * vary();
@@ -134,7 +136,7 @@ void Painter::branches() {
       const Branch b{node, way, across.normalized(), reach, o_.sag, spin};
       // Turned at random, so that the ribbon never shows its edge on one side only.
       const V3 flat = b.across.turned(way, PI * random_());
-      const Colour& colour = o_.glow != 1 ? seed_ : at_.stem;
+      const Colour& colour = o_.glow != 1 ? seed_ : at_.stem;  // silky heads have silky branches
       const auto width = [&](double share) { return thin_ * (1 - 0.55 * share); };
       if (std::abs(o_.sag) <= 0.1) draw_.strip({node, b.at(1)}, {width(0), width(1)}, flat, colour);
       else if (o_.bends == 2 || reach * at_.height < 0.12)
@@ -219,8 +221,8 @@ void Painter::scales(const V3& base, const V3& direction, double length, double 
       const V3 reach = plane * ((side ? 1 : -1) * width * broad);
       const V3 middle = root + reach + direction * (length * 0.16);
       const V3 end = root + reach * (o_.is_heart ? 0.42 : 0.86) + direction * (length * (o_.is_heart ? 0.4 : 0.42));
-      draw_.strip({root + face * (width * 0.12 * (1 - t)), middle, end}, {width * 0.2, width * 0.52 * broad, width * 0.08},
-                  plane, colour * (0.78 + 0.34 * ((j + side) % 2)));
+      draw_.strip({root + face * (width * 0.12 * (1 - t)), middle, end}, 
+                  {width * 0.2, width * 0.52 * broad, width * 0.08}, plane, colour * (0.78 + 0.34 * ((j + side) % 2)));
     }
   }
 }

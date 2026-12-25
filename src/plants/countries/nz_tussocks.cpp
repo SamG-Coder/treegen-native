@@ -342,7 +342,8 @@ void Tussock::pingao() {
     if (i >= some(9)) continue;
     // The dark head winds up the stalk between long leafy bracts.
     const double height = 0.52 + 0.16 * random_(), tilt = 0.06 + 0.3 * (r / 0.4), head = 0.17 + 0.05 * random_();
-    stalk(foot, a, tilt, 0, height + head, {{0, 0.003, stem, 0.7}, {0.6, 0.0028, stem}, {1, 0.0016, stem}}, {.sides = 4});
+    stalk(foot, a, tilt, 0, height + head,
+          {{0, 0.003, stem, 0.7}, {0.6, 0.0028, stem}, {1, 0.0016, stem}}, {.sides = 4});
     // Its small round clusters are tufts of tiny florets that point every way.
     constexpr int knots = 17;
     for (int j = 0; j < knots; j++) {
@@ -505,7 +506,8 @@ void Tussock::toetoe() {
     const double height = 2.25 * (0.86 + 0.2 * random_()) - 0.18 * q, bend = 0.1 + 0.08 * random_();
     const double tilt = 0.03 + 0.24 * q;
     V3 node = stalk(ray(a, 0.16 * q), a, tilt, bend, height,
-                    {{0, 0.0048, joint, 0.7}, {0.3, 0.0044, stem}, {0.6, 0.0038, stem}, {1, 0.0026, stem}}, {.sides = 5});
+                    {{0, 0.0048, joint, 0.7}, {0.3, 0.0044, stem}, {0.6, 0.0038, stem}, {1, 0.0026, stem}},
+                    {.sides = 5});
     // The head turns away from the clump and a little down the wind.
     const double around = a + 0.5 * sin(phase_ + 0.6 - a) + 0.3 * (random_() - 0.5);
     const double span = 0.6 + 0.16 * random_(), start = tilt + bend, over = 1.35 + 0.35 * random_();
