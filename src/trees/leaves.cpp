@@ -257,6 +257,11 @@ constexpr struct {
     {"joints", &LeafProfile::joints},
     {"cleft", &LeafProfile::cleft},
     {"twigs", &LeafProfile::twigs},
+    {"dense", &LeafProfile::dense},
+    {"upright", &LeafProfile::upright},
+    {"turned", &LeafProfile::turned},
+    {"sunTile", &LeafProfile::sunTile},
+    {"refine", &LeafProfile::refine},
 };
 constexpr struct {
   std::string_view name;
@@ -291,6 +296,7 @@ constexpr struct {
     {"angled", &LeafProfile::angled},
     {"needled", &LeafProfile::needled},
     {"brush", &LeafProfile::brush},
+    {"keepGrid", &LeafProfile::keepGrid},
 };
 constexpr struct {
   std::string_view name;
@@ -317,6 +323,7 @@ void apply(LeafProfile& profile, const Row& row, std::string_view prefix = {}) {
     else if (name == "gumWax") profile.gumWax = cell.number;
     else if (name == "marble") profile.marble = cell.number;
     else if (name == "thin") profile.thin = cell.number;
+    else if (name == "wave") profile.wave = cell.number;
   }
   if (row.has("flush.length")) profile.flush = {row.number("flush.0"), row.number("flush.1"), row.number("flush.2")};
 }
@@ -557,15 +564,6 @@ LeafProfile leafProfile(const Recipe& p) {
     }
   }
   return profile;
-}
-
-const Row* treeFlower(const Recipe& p) {
-  const Row& row = tables::tree_flowers(p.species);
-  if (!row || !p.asset.empty()) return nullptr;
-  const bool has_own = row.has("own.length");
-  if (p.organ != (has_own ? "flower" : "native")) return nullptr;
-  if (!has_own && (!row.has("colour") || row.has("tips")) && !isFloweringShape(p.shape)) return nullptr;
-  return &row;
 }
 
 std::string_view organShape(const Recipe& p) {

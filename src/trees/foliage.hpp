@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "kind.hpp"
+#include "../table.hpp"
 #include "leaves.hpp"
 #include "wood.hpp"
 
@@ -27,6 +28,9 @@ class AutumnColours {
   double mix_;
   Colour mean_, atlas_, gold_, late_;
 };
+
+// The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
+const Row* treeFlower(const Recipe& recipe);
 
 class Foliage {
  public:

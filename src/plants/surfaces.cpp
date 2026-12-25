@@ -27,7 +27,8 @@ void Surfaces::tube(const V3& from, const V3& to, double radius, double tip, con
   for (int j = 0; j <= 1; j++)
     for (int i = 0; i <= sides; i++) {
       const V3 place = (j ? to : from) + around(i * 2 * PI / sides) * (j ? tip : radius);
-      vertex(place, 0, double(i) / sides, j, colour * (j ? 1.08 : 0.91));
+      // Clear of the cross veins and in one tone, so that a stem of many short tubes does not turn into bamboo.
+      vertex(place, 0, double(i) / sides, 0.03 * j, colour);
       if (j && i) stitch(sink_.count - 1, uint32_t(sides));
     }
 }
