@@ -9,6 +9,7 @@
 #include "canopy.hpp"
 #include "condition.hpp"
 #include "pictures.hpp"
+#include "tree_fruit.hpp"
 
 namespace treegen {
 
@@ -422,6 +423,7 @@ void Tree::shade() {
   Mesh& mesh = wood.batch.mesh;
   for (size_t i = mesh.corners() - tips.size(); i < mesh.corners(); i++) mesh.setColour(i, mesh.colour(i) * 0.42 + V3{1.35, 1.05, 0.72} * 0.58);
   deposit(p, mesh, false, tips);
+  if (const Row* fruit = treeFruit(p)) growFruit(leaves.batch, p, *fruit, wood);
   deposit(p, leaves.batch.mesh, true);
 }
 

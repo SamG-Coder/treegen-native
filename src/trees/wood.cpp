@@ -436,6 +436,10 @@ Limb Wood::build(const Node& origin, std::vector<V3> points, double phase, const
   }
   if (is_trunk) facet(std::ceil(0.31 * segments));
   if (join) fit(*join, start, sides, points, tile_height);
+  if (landing == Landing::none) {
+    if (level >= 2) shoot_ends.push_back(limb.points.back());
+    else supports.push_back({start + uint32_t(extra) * columns, sides, segments, points.back().y});
+  }
   return limb;
 }
 

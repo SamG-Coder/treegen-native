@@ -65,6 +65,14 @@ class Wood {
   double r() { return random() * 2 - 1; }
   Random random;
   Batch batch;
+  // Where fruit can hang, in the order of growth: the ends of forks and shoots, and the bark of trunk and branches.
+  struct Support {
+    uint32_t start;  // its first corner
+    int sides, segments;
+    double top;      // how high its end is
+  };
+  std::vector<V3> shoot_ends;
+  std::vector<Support> supports;
 
  private:
   struct Trunk {
