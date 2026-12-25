@@ -65,6 +65,10 @@ const Row& evergreens(std::string_view species);     // which species plants/eve
 const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js
 const Row& scaffolds(std::string_view species);      // `australianCrowns` in plants/australian-trees.js
 const Row& fronds(std::string_view species);         // `fronds` in plants/fronds.js
+const Row& bark_sheets(std::string_view species);    // `skins` in plants/sheet-bark.js
+const Row& bark_flakes(std::string_view species);    // `flaked` there: colours of old, fresh and worn skin
+const Row& bark_plates(std::string_view species);    // `planes` there, with the same colours
+const Row& bark_canes(std::string_view species);     // `canes` there: scars of leaves, and how dark they are
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 const Row& seed_heads(std::string_view species);     // `seedHeads` in plants/seed-heads.js
 const Row& leafy_shoots(std::string_view species);   // `leafyShoots` in plants/seed-heads.js
