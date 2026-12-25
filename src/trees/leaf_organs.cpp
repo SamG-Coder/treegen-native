@@ -26,18 +26,14 @@ Organs::Organs(const Design& design) : shape_(design.shape) {
       {"Flowering Dogwood", Plant::dogwood},
       {"Jungle Geranium", Plant::jungle_geranium},
       {"Kerda", Plant::kerda},
-      {"Aak", Plant::aak},
-      {"Sage-leaved Rockrose", Plant::rockrose},
       {"Andean Fuchsia", Plant::andean_fuchsia},
       {"Red Angel’s Trumpet", Plant::red_trumpet},
       {"Blushing Bride", Plant::blushing_bride},
       {"King Protea", Plant::king_protea},
-      {"Mānuka", Plant::manuka},
   };
   static constexpr Word<Bloom> blooms[] = {
       {"bells", Bloom::bells},           {"lacecap", Bloom::lacecap},     {"trumpets", Bloom::trumpets},
       {"pincushion", Bloom::pincushion}, {"forsythia", Bloom::forsythia}, {"pendant", Bloom::pendant},
-      {"bracts", Bloom::bracts},
   };
   const Recipe& p = design.recipe;
   const LeafProfile& profile = design.profile;
@@ -86,7 +82,6 @@ Organs::Kind Organs::kindOf(int variant, const Design& design) const {
   if (plant_ == Plant::sickle_bush) return Kind::sickle;
   if (bloom_ == Bloom::pendant) return Kind::pendant;
   if (p.species == "Buttonbush") return Kind::buttonbush;
-  if (is_native && p.species == "Poinsettia") return Kind::poinsettia;
   if (plant_ == Plant::king_protea) return Kind::protea;
   if (is_native && design.profile.axillary == "ulmo") return Kind::ulmo;
   if (is_native && design.profile.axillary == "longstalk") return Kind::longstalk;
@@ -152,11 +147,6 @@ Mark Organs::draw(const Spot& p) const {
     case Kind::buttonbush:
       mark.is_leaf = isOnCard(p) && (x < 0.12 || hypot(p.across, (f - 0.93) * 7) < 0.33 || (f < 0.55 && x < 0.87));
       mark.vein = 0.6 * p.midrib();
-      break;
-    case Kind::poinsettia:
-      mark.is_leaf =
-          p.is_stem || (isOnCard(p) && x < pow(arch, 0.761) * (1.15 - 0.41 * f) * (1 + 0.094 * sin(f * PI * 6)));
-      mark.vein = exp(-x * 41) + 0.41 * exp(-abs(sin(f * 18 - x * 4)) * 8);
       break;
     case Kind::protea:
       mark.is_leaf = isOnCard(p) && x < (is_last ? 0.91 - 0.16 * f : 0.94 * pow(arch, 0.7) * (1.3 - 0.72 * f));
@@ -289,12 +279,9 @@ Colour Organs::petalColour(const Spot& p, const Mark& mark, Colour colour, const
   if (has_berries_) colour = tip * (is_last ? 1.12 : 0.85);
   if (has_bracts_ && fromMiddle(p) < 0.166) colour = {0.76, 0.72, 0.18};
   switch (bloom_) {
-    case Bloom::bracts:
-    case Bloom::forsythia: return tip * (0.85 + 0.28 * f);
     case Bloom::trumpets: return tip * (0.75 + 0.39 * f);
     case Bloom::pincushion: return is_last ? Colour(1, 0.74, 0.14) : tip * (0.76 + 0.35 * f);
-    case Bloom::bells:
-    case Bloom::lacecap: return is_last ? foliage : colour;
+    case Bloom::bells: return is_last ? foliage : colour;
     case Bloom::pendant:
       if (plant_ == Plant::andean_fuchsia) return tip * (is_last ? 0.67 : 1.1);
       if (!has_berries_ && has_funnel_)
@@ -306,15 +293,7 @@ Colour Organs::petalColour(const Spot& p, const Mark& mark, Colour colour, const
   switch (plant_) {
     case Plant::sickle_bush: return is_last ? Colour(1, 0.73, 0.096) : tip;
     case Plant::kerda: return tip * (0.88 + 0.42 * f);
-    case Plant::aak: {
-      const double radius = fromMiddle(p);
-      return Colour(1, 0.95, 0.84).lerp(tip, clamp((radius - 0.38) * 3.4 + 0.87 * exp(-radius * 10)));
-    }
-    case Plant::brittlebush: return is_last ? foliage : fromMiddle(p) < 0.235 ? Colour(0.66, 0.32, 0.042) : tip;
-    case Plant::rockrose: return fromMiddle(p) < 0.22 ? Colour(0.98, 0.68, 0.075) : colour;
     case Plant::blushing_bride: return is_last ? Colour(0.65, 0.24, 0.28) : tip;
-    case Plant::king_protea: return is_last ? colour.lerp({0.91, 0.89, 1}, 0.86) : colour;
-    case Plant::manuka: return colour * (0.44 + 0.56 * smooth(clamp((fromMiddle(p) - 0.11) * 5)));
     default: return colour;
   }
 }
