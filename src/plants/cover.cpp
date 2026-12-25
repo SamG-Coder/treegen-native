@@ -6,6 +6,7 @@
 #include "plants/kinds.hpp"
 #include "plants/leaf_veins.hpp"
 #include "plants/paint.hpp"
+#include "plants/wild_plan.hpp"
 
 namespace treegen {
 
@@ -41,7 +42,10 @@ void paintPlant(Canvas& canvas, const Recipe& recipe, const Row& cover, bool is_
   upright.height = 1;
   upright.spread = spread;
   upright.lean = 0;
-  if (auto* draw = countryDraw(recipe.species)) {
+  if (tables::wild_plans(recipe.species)) {
+    ProjectedAtlas atlas(canvas, upright, spread * cutoutReach(recipe.species), views);
+    drawWildPlan(upright, cover, atlas, random, true);
+  } else if (auto* draw = countryDraw(recipe.species)) {
     ProjectedAtlas atlas(canvas, upright, spread, views);
     draw(upright, cover, atlas, random, true);
   } else if (isHerb(cover)) {
@@ -86,7 +90,8 @@ void brightenPetals(Mesh& mesh) {
 Mesh flowerModel(const Recipe& recipe, const Row& cover) {
   Batch batch;
   Random random(recipe.seed);
-  if (auto* draw = countryDraw(recipe.species)) draw(recipe, cover, batch, random, false);
+  if (tables::wild_plans(recipe.species)) drawWildPlan(recipe, cover, batch, random, false);
+  else if (auto* draw = countryDraw(recipe.species)) draw(recipe, cover, batch, random, false);
   else if (isHerb(cover)) drawHerb(recipe, batch, random, false);
   else drawFlowers(recipe, batch, random);
   Mesh mesh = std::move(batch).geometry();
