@@ -40,7 +40,8 @@ struct Flowering {
   };
 
   const Row& design;
-  double rate, size, half_width;  // of the heads. Their size is for a tree of ten metres
+  double rate, size, half_width;  // of the heads. How many and how large still depends on `density` and `leaf_size`,
+                                  // which change with the height of the tree after this
   double outer, light;            // how much they keep to the surface of the crown, and how bright models are
   Random random;
   std::vector<Shoot> waiting;     // until the whole crown is known
