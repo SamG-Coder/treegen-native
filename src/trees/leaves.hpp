@@ -96,13 +96,18 @@ struct LeafProfile {
        finePinnules = false, jointed = false, alternatePinnules = false, pointedHeart = false, basalRibs = false,
        threeLobed = false, circular = false, obovate = false, tipSpray = false, blunt = false, juvenile = false,
        pointed = false, lobed = false, deepSinus = false, equalPairs = false, lobedPinnae = false, rounded = false,
-       largeUpperPair = false, waist = false, butterfly = false, wedge = false, gumBlade = false, angled = false, needled = false, brush = false;
+       largeUpperPair = false, waist = false, butterfly = false, wedge = false, gumBlade = false,
+       angled = false, needled = false, brush = false;
   std::optional<std::array<double, 3>> flush;  // the colour of young leaves
   Number adultLength;                          // of the leaves of a eucalypt, in metres
   Number gumJuvenile;                          // from 0 for grown to 1 for young leaves of one
   double gumWax = 0;
   double marble = 0;  // pale islands between the veins
   double thin = 1;    // needles
+  double upright = 0;  // how much the leaves on a shoot point up
+  double wave = 0;     // of the margins of modelled leaves
+  double refine = 64000;  // how many triangles modelled leaves may take
+  bool keepGrid = false;  // leaves that are never modelled
   std::string_view dry;  // the colour of a dead pinna of a tree fern
   std::optional<Pinnule> pinnule;
   std::optional<Spray> spray;

@@ -152,7 +152,8 @@ constexpr struct {
     {"Silver Pine", "cypress", 0.62, 4.2, 1.7, 1.1, 5, {.burst = true, .weep = 0.62, .plan = "cord"}},
     {"Pink Pine", "cypress", 0.24, 3.4, 1.8, 1.1, 7, {.burst = true}},
     {"Kawaka", "fan", 0.44, 5.6, 1.3, 1, 11, {.plan = "fern", .angle = 0.93, .fingers = 9, .tilt = 0.5, .gap = 3.1}},
-    {"Pāhautea", "fan", 0.32, 3.4, 1.15, 1, 9, {.plan = "fern", .angle = 0.72, .fingers = 7, .tilt = 1.12, .gap = 2.4, .square = true}},
+    {"Pāhautea", "fan", 0.32, 3.4, 1.15, 1, 9, {.plan = "fern", .angle = 0.72, .fingers = 7, .tilt = 1.12, .gap = 2.4,
+     .square = true}},
 };
 
 // --- Leaves -------------------------------------------------------------------
@@ -316,6 +317,10 @@ void apply(LeafProfile& profile, const Row& row, std::string_view prefix = {}) {
     else if (name == "gumWax") profile.gumWax = cell.number;
     else if (name == "marble") profile.marble = cell.number;
     else if (name == "thin") profile.thin = cell.number;
+    else if (name == "upright") profile.upright = cell.number;
+    else if (name == "wave") profile.wave = cell.number;
+    else if (name == "refine") profile.refine = cell.number;
+    else if (name == "keepGrid") profile.keepGrid = cell.number != 0;
   }
   if (row.has("flush.length")) profile.flush = {row.number("flush.0"), row.number("flush.1"), row.number("flush.2")};
 }
@@ -381,8 +386,8 @@ std::optional<PineShoot> pineShoot(std::string_view name, const Recipe& usual, d
   shoot.burst = !shoot.is_foxtail;
   // As large as the crown of the usual recipe asks for, so that changing only the height leaves needles alone. The
   // stem is longer than the longest needles at its end, also on dwarf forms.
-  shoot.length = shoot.is_foxtail ? 0.3
-                                  : std::max({0.24, needle * 1.95, std::min(1.13, usual.height * usual.leaf_size * 0.151)});
+  const double usual_length = std::min(1.13, usual.height * usual.leaf_size * 0.151);
+  shoot.length = shoot.is_foxtail ? 0.3 : std::max({0.24, needle * 1.95, usual_length});
   // The species decides how limp the needles are. `droop` of the tree changes the direction of its branches, and
   // must not change the picture. Longleaf pine holds even its long needles out in a round pompom.
   shoot.weep = needle > 0.3 ? 0 : std::min(1.0, std::max(needle > 0.25 ? 0.4 : 0, (usual.droop - 0.27) * 2.4));

@@ -363,7 +363,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
       blade(base, dir, side, size, cluster, local_tint, width * conifer->aspect, false);
       continue;
     }
-    dir = (V3{std::cos(a), j() * 0.74 + 0.39 - p.droop, std::sin(a)} + tangent * (kind.willow ? 1.15 : 0.47)).normalized();
+    dir = (V3{std::cos(a), j() * 0.74 + 0.39 - p.droop, std::sin(a)} + tangent * (kind.willow ? 1.15 : 0.47) + up * profile.upright).normalized();
     if (has_plates) dir = V3{dir.x, dir.y * 0.45, dir.z}.normalized();
     side = V3{-std::sin(a), 0, std::cos(a)}.turned(dir, j() * (has_plates ? 0.6 : 0.97));
     if (is_gum_) {
