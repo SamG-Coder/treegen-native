@@ -25,6 +25,9 @@ const TABLES = {
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
   scaffolds: ['plants/australian-trees.js', 'australianCrowns'],
   fronds: ['plants/fronds.js', 'fronds'],
+  seed_heads: ['plants/seed-heads.js', 'seedHeads'],
+  leafy_shoots: ['plants/seed-heads.js', 'leafyShoots'],
+  tussocks: ['plants/seed-heads.js', 'tussocks'],
 }
 
 const quote = (text) => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (c) => [...Buffer.from(c)].map((b) => '\\' + b.toString(8).padStart(3, '0')).join(''))
@@ -133,3 +136,14 @@ for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
   if (columns) for (const [key, row] of Object.entries(plain)) plain[key] = Object.fromEntries(columns.split(',').map((column) => [column, row[column]]))
   write(table, plain, `From \`${name}\` in ${module}.`)
 }
+// An outline is one word, `x,y,nerve x,y,nerve ...`, and a function only a mark: plants/wild_draws.cpp has it.
+const { wildPlans } = await import(TREEGEN + 'plants/wild-plans.js')
+const { outlines } = await import(TREEGEN + 'plants/wild-organs.js')
+const plain = (value, key) => {
+  if (typeof value === 'function') return 1
+  if (key === 'outline') return (outlines[value] ?? value).map((point) => point.join()).join(' ')
+  if (Array.isArray(value)) return value.map((item) => plain(item))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plain(item, key)]))
+  return value
+}
+write('wild_plans', plain(wildPlans), 'From `wildPlans` in plants/wild-plans.js.')
