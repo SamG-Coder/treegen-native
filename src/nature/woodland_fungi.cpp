@@ -1,5 +1,6 @@
 // Unusual fungi: cups, stars, shelves, corals and a mane of spines. Ported from nature/woodland-fungi.js.
 #include "nature/forms.hpp"
+#include "nature/turned.hpp"
 
 namespace treegen {
 
@@ -28,21 +29,6 @@ void addCup(Brush& b, const V3& root, double a, double r, double h, bool is_nest
     b.bead(egg, r * 0.235, h * 0.084, b.varied(Colour("#aba691")),
            {.axis = polar(j * golden, 0.37, 0.929).normalized(), .rows = 5, .cols = 9});
   }
-}
-
-// Wavy brackets on top of each other.
-void addShelf(Brush& b, int j) {
-  const double a = b.phase + j * golden + 0.16 * b.random(), size = b.width * (0.71 + 0.35 * b.rng());
-  const V3 root = polar(a, 0.085, j * 0.052);
-  b.patch(b.close ? 28 : 18, b.close ? 52 : 32, 3, [&](double u, double t) -> Brush::Dot {
-    const double d = a + (u - 0.5) * 2.538, k = 1 - abs(2 * t - 1);
-    const double fold = 0.16 * sin(5 * d) + 0.041 * cos(21 * d + k);
-    const Colour c =
-        t < 0.5 ? b.base.lerp(b.accent, clamp(0.18 + 0.12 * cos(k * 31 + fold * 3) + pow(k, 6))) : b.accent;
-    return {root + polar(d) * (size * (0.009 + k * (1 + fold))) +
-                upward * (size * (k * (0.19 + fold * 0.53) + 0.082 * sin(2 * PI * t))),
-            c * (0.5 + k * 0.57)};
-  });
 }
 
 // A ball with a mouth on a star of lobes.
@@ -92,10 +78,6 @@ void addWavyCap(Brush& b, int i, const V3& at, double r) {
 void woodlandFungi(Brush& b) {
   const std::string_view f = b.form;
   for (int i = 0; i < b.count; i++) {
-    if (f == "sulphur") {
-      addShelf(b, i);
-      continue;
-    }
     const double a = b.phase + golden * i, q = sqrt(double(i) / b.count);
     const double h = (1 - 0.34 * q) * (0.86 + 0.22 * b.rng()), r = b.width * h;
     if (f == "violet") addTuft(b, polar(a, 0.274 * q), a, h * 0.41, r, 4, q * 0.64, b.base);
@@ -124,7 +106,8 @@ void woodlandFungi(Brush& b) {
 }  // namespace
 
 Form woodlandFungusForm(const Row& nature) {
-  return nature.is("collection", "woodlandFungi") ? woodlandFungi : nullptr;
+  if (!nature.is("collection", "woodlandFungi")) return nullptr;
+  return nature.is("form", "sulphur") ? brackets : woodlandFungi;
 }
 
 }  // namespace treegen

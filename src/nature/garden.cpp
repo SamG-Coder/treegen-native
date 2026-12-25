@@ -1,6 +1,7 @@
 // Herbs, garden flowers, scrub, crops of warm countries, and clipped hedges and lawns. Ported from
 // nature/garden.js.
 #include "nature/forms.hpp"
+#include "nature/parts.hpp"
 
 namespace treegen {
 
@@ -19,10 +20,42 @@ struct Head {
 constexpr Head heads[] = {
     {"tulip", 0.105, 6, 2, 1.72, 0.48, 0.63},  {"rose", 0.098, 9, 4, 0.58, 0.47, 1},
     {"dahlia", 0.151, 16, 5, 0.27, 0.82, 1},   {"peony", 0.183, 13, 5, 0.65, 0.42, 1},
-    {"marigold", 0.115, 11, 4, 0.42, 0.31, 1}, {"avens", 0.174, 8, 1, 0.19, 0.48, 1},
+    {"avens", 0.174, 8, 1, 0.19, 0.48, 1},
     {"saxifrage", 0.128, 5, 1, 0.31, 0.55, 1}, {"dandelion", 0.13, 27, 3, 0.16, 0.46, 1},
     {"bindweed", 0.146, 5, 1, 0.92, 0.39, 1},
 };
+
+// Round double heads as whorls of ruffled petals.
+const std::vector<Whorl> pompom = {
+    {12, 1.7, 2.15, 1, 0.23},    {12, 1.35, 1.75, 1, 0.22}, {12, 1.02, 1.35, 0.98, 0.21},
+    {10, 0.7, 1.05, 0.9, 0.2},   {8, 0.4, 0.75, 0.82, 0.2}, {6, 0.12, 0.5, 0.72, 0.2},
+};
+
+void marigold(Brush& b) {
+  for (int i = 0; i < b.count; i++) {
+    const double a = b.phase + golden * i, h = 0.58 + 0.42 * b.rng(), r = sqrt(double(i) / b.count);
+    const auto path = [&](double t) {
+      return polar(a + 0.15 * sin(6 * t + i), r * (0.23 + 0.25 * t), h * t + 0.037 * sin(t * PI * 2));
+    };
+    b.sweep(path, [](double t) { return 0.007 * (1.07 - 0.58 * t); }, b.base, {.rows = 8, .cols = 5});
+    for (int k = 0; k < 9; k++) {
+      const double t = (k + 0.5) / 9, size = 0.078 * (0.8 + 0.35 * b.rng()) * (1.1 - 0.4 * t);
+      const Colour tint = b.varied(b.base);
+      addCompound(b, path(0.13 + 0.852 * t), k * golden + a, size, 3, tint,
+                  {.rise = 0.45 + 0.3 * b.random(), .wide = 0.19, .droop = 0.4, .tip = 1, .tooth = 0, .rows = 3,
+                   .cols = 2});
+    }
+    addFlower(b, path(1), 0.078 * max(0.8, h), b.varied(b.accent), pompom,
+              {.axis = polar(a, 0.3, 0.95).normalized(), .tip = 0.3, .cup = 0.2, .sepals = 5, .stalk = 0.2,
+               .turn = i, .petal = [&](SheetStyle& petal) {
+                 petal.wave = 0.3;
+                 petal.waves = 1.5;
+                 petal.rows = b.close ? 9 : 5;
+                 petal.cols = 2;
+                 petal.light = {0.62, 1.08};
+               }});
+  }
+}
 
 // A trunk with a fountain of needles and one tall spike.
 void grasstree(Brush& b) {
@@ -292,6 +325,7 @@ void landscaping(Brush& b) {
 
 Form gardenForm(const Row& nature) {
   const std::string_view kind = nature.text("kind");
+  if (nature.is("form", "marigold")) return marigold;
   if (isOneOf(kind, {"herb", "ornamental", "scrub"})) return herbs;
   if (kind == "plantation") return plantations;
   if (kind == "landscaping") return landscaping;

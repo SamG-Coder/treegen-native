@@ -1,6 +1,7 @@
-// What lies and grows on the ground of a wood: fungi, logs, stumps, litter and moss. Ported from
-// nature/forest-floor.js.
+// What lies and grows on the ground of a wood: fungi, logs, stumps, and litter. Ported from nature/forest-floor.js.
 #include "nature/forms.hpp"
+#include "nature/mast.hpp"
+#include "nature/turned.hpp"
 
 namespace treegen {
 
@@ -9,22 +10,6 @@ using std::abs, std::cos, std::max, std::pow, std::sin, std::sqrt;
 namespace {
 
 // --- Fungi ------------------------------------------------------------------
-
-// A shelf on a trunk, with rings above and pale below.
-void addBracket(Brush& b, int i, double a, double r, const Colour& cap) {
-  const V3 centre{0.038 * b.random(), i * 0.048, 0};
-  for (const int side : {-1, 1})
-    b.patch(b.close ? 15 : 10, b.close ? 36 : 22, 3, [&](double u, double t) -> Brush::Dot {
-      const double angle = a * 0.7 + (u - 0.5) * 2.44;
-      const double flute = 1 + 0.055 * sin(17 * angle + 2 * t) + 0.031 * sin(33 * angle);
-      const V3 at = centre + polar(angle) * ((0.012 + 0.96 * t) * flute * r) +
-                    upward * (r * (0.18 * t + 0.071 * sin(6 * angle) * t + side * (0.08 - 0.07 * t)));
-      const double x = t + 0.022 * sin(u * 21 + t);
-      const double ring =
-          b.form == "shelf" ? clamp(0.43 + 0.33 * cos(x * 33) + 0.17 * sin(57 * x) + pow(x, 14)) : pow(t, 6);
-      return {at, (side < 0 ? b.base : cap.lerp(b.base, ring)) * (0.58 + 0.55 * t)};
-    });
-}
 
 // The caps of morels, ink caps and puffballs, which are taller than wide.
 void addTallCap(Brush& b, const V3& at, double h, double r, const Colour& colour) {
@@ -72,10 +57,6 @@ void fungi(Brush& b) {
     const double a = b.phase + i * golden, h = i ? 0.52 + 0.41 * b.rng() : 1, r = b.width * h;
     const V3 foot = polar(a, sqrt(double(i)) * b.width * 0.99);
     const Colour cap = b.varied(b.accent);
-    if (f == "shelf" || f == "oyster") {
-      addBracket(b, i, a, r, cap);
-      continue;
-    }
     const double shaft = f == "puff" ? 0.34 : is_tall ? 0.51 : f == "bolete" ? 0.57 : 0.76;
     const double thick = (f == "bolete" || f == "puff" ? 0.169 : f == "ink" ? 0.037 : 0.078) * h;
     const auto path = [&](double t) {
@@ -164,47 +145,56 @@ void timber(Brush& b) {
 
 // --- Litter -----------------------------------------------------------------
 
-// Cones, husks and acorns: something with scales around an axis.
-void addCone(Brush& b, int i, const V3& at, double dir, double length) {
-  const bool is_cone = b.form == "cones";
-  const V3 axis = polar(dir, i % 2 ? 0.94 : 0.45, i % 2 ? 0.341 : 0.89).normalized(), tip = at + axis * length;
-  b.stem(at, tip, 0.15, 0.086, b.base);
-  if (b.form == "acorns") {
-    b.bead(at + axis * (0.54 * length), 0.31, 0.449 * length, b.base, {.axis = axis});
-    b.bead(at + axis * (0.25 * length), 0.351, 0.212 * length, b.accent,
-           {.axis = axis, .shape = [](double z, double a) { return 1 + 0.028 * cos(26 * a + 54 * z); }});
-    return;
-  }
-  const V3 side = axis.cross(upward).normalized(), other = axis.cross(side);
-  const int n = is_cone ? 71 : 6;
-  for (int k = 0; k < n; k++) {
-    const double t = double(k) / n;
-    b.blade(at.lerp(tip, is_cone ? t * 0.94 : 0.1), side * cos(k * golden) + other * sin(k * golden),
-            (is_cone ? 0.244 : 0.51) * (0.54 + 0.46 * sin((t + 0.2) * PI * 0.85)), is_cone ? 0.21 : 0.63,
-            is_cone ? 0.068 : 0.23, b.varied(b.base.lerp(b.accent, 0.15 + t * 0.53)),
-            {.rows = 5, .cols = 4, .tile = 2, .fold = 0.57, .power = 0.5, .flare = 0.71, .axis = axis});
+// Pairs of two long needles, matted most thickly in the middle.
+void addNeedles(Brush& b) {
+  for (int j = 0; j < 8; j++) {
+    const double a = b.rng() * tau, reach = 0.93 * b.width * pow(b.rng(), 0.56);
+    const V3 at = polar(a, reach, 0.03 + 0.04 * b.rng());
+    const double dir = b.rng() * tau, length = 0.85 + 0.55 * b.rng();
+    const Colour tint = b.varied(b.base.lerp(b.accent, b.rng()), 0.5);
+    for (const int s : {-1, 1}) {
+      const double turned = dir + s * (0.05 + 0.09 * b.rng()), rise = 0.03 * b.random();
+      b.blade(at, turned, length, rise, 0.021, tint,
+              {.rows = j % 3 ? 2 : 3, .cols = 1, .tile = 2, .arch = 0.05 * b.rng(), .curve = 0.12 * b.random(),
+               .power = 0.3});
+    }
   }
 }
 
-void addTwig(Brush& b, const V3& at, double dir, double length, const Colour& colour) {
-  const bool is_twig = b.form == "twigs";
-  const double r = is_twig ? 0.047 : 0.012;
-  const V3 tip = at + polar(dir) * (length * 2.15) + upward * (r * b.random());
-  b.stem(at, tip, r, r * 0.24, colour, {.cols = 5});
-  for (int j = 0; is_twig && j < 3; j++) {
-    const V3 fork = at.lerp(tip, 0.31 + 0.22 * j), side = polar(dir + b.random());
-    b.stem(fork, fork + side * (length * 0.73) + upward * (b.rng() * 0.31), r * 0.61, r * 0.1, b.base);
+void addTwig(Brush& b, int i, const V3& at, double dir, double length, const Colour& colour) {
+  const double r = 0.047;
+  const V3 tip = at + polar(dir) * (length * 2.15) + upward * (r * b.random()), side = polar(dir + PI / 2);
+  const auto path = [&](double t) {
+    return at.lerp(tip, t) + side * (r * 1.6 * sin(7 * t + i) * sin(PI * t)) + upward * (r * sin(t * PI));
+  };
+  b.sweep(path, [&](double t) { return r * (1 - t * 0.76); }, colour, {.rows = 12, .cols = 9});
+  for (int j = 0; j < 3; j++) {
+    const V3 fork = path(0.31 + 0.22 * j), out = polar(dir + b.random());
+    b.stem(fork, fork + out * (length * 0.73) + upward * (b.rng() * 0.31), r * 0.61, r * 0.1, b.base);
   }
 }
 
 void addDeadLeaf(Brush& b, const V3& at, double dir, double length, const Colour& colour) {
   const bool is_maple = b.form == "mapleLitter";
   b.stem(at, at + polar(dir) * -0.31, 0.018, 0.009, b.base);
+  LeafStyle leaf{.rows = b.close ? 40 : 26, .cols = b.close ? 6 : 4, .arch = 0.115, .power = 0.6, .flare = 0.7,
+                 .ripple = 0.097};
+  // Rounded lobes of an oak with narrow notches, deepest at the middle of the leaf.
+  leaf.edge = [](double t, double x) {
+    return 0.36 + 0.64 * pow(abs(sin(13.4 * t + 0.35 + 0.3 * ((x > 0) - (x < 0)))), 0.62);
+  };
+  if (is_maple) {
+    leaf.rows = b.close ? 26 : 17;
+    leaf.cols.reset();
+    leaf.power = 0.72;
+    leaf.flare = 0;
+    leaf.edge = [](double t, double x) { return 0.78 + 0.207 * cos(28 * t + 0.86 * x); };
+  }
   for (int k = is_maple ? -2 : 0; k <= (is_maple ? 2 : 0); k++) {
     const double rise = 0.082 * b.random();
+    leaf.twist = b.random() * 0.64;
     b.blade(at, dir + k * 0.72, length * (is_maple ? 1 - 0.13 * abs(k) : 1.57), rise, is_maple ? 0.25 : 0.49, colour,
-            {.rows = b.close ? 26 : 17, .arch = 0.115, .twist = b.random() * 0.64, .ripple = 0.097,
-             .edge = [=](double t, double x) { return 0.78 + 0.207 * cos((is_maple ? 28 : 33) * t + 0.86 * x); }});
+            leaf);
   }
 }
 
@@ -216,32 +206,29 @@ void litter(Brush& b) {
     const V3 at = polar(a, reach, b.rng() * 0.074);
     const Colour c = b.varied(b.base.lerp(b.accent, b.rng()));
     const double length = 0.65 + b.rng() * 0.44;
-    if (f == "cones" || f == "husks" || f == "acorns") addCone(b, i, at, dir, length);
-    else if (f == "twigs" || f == "needles") addTwig(b, at, dir, length, c);
-    else if (f == "ribbons") {
+    if (f == "cones") {
+      // The first cone stands propped up. The others lie on their sides.
+      const V3 axis = polar(dir, i ? 1 : 0.42, i ? 0.13 : 0.9).normalized();
+      const double girth = 0.33 * (0.92 + 0.16 * b.rng());
+      addCone(b, {at.x, i ? girth * 0.72 : 0.03, at.z}, axis, 1.02 * length + 0.1, girth);
+    } else if (f == "acorns") {
+      addAcorn(b, at, polar(a + 0.38 * sin(dir), 1, i % 3 ? 0.12 : 0.55).normalized(), 0.78 + 0.18 * b.rng());
+    } else if (f == "husks") {
+      const V3 axis = polar(dir, i % 2 ? 0.8 : 0.3, i % 2 ? 0.5 : 0.95).normalized();
+      const double size = 0.95 + 0.15 * b.rng();
+      addHusk(b, {at.x, 0.24 * axis.y + 0.27 * (1 - axis.y), at.z}, axis, size, b.rng() * tau);
+    } else if (f == "needles") {
+      addNeedles(b);
+    } else if (f == "twigs") {
+      addTwig(b, i, at, dir, length, c);
+    } else if (f == "ribbons") {
       const double twist = b.random() * 4, curve = 1.2 * b.random();
       b.blade(at, dir, length * 2.8, 0.053, 0.188, c,
-              {.tile = 0, .arch = 0.14, .curve = curve, .twist = twist, .power = 0.27, .ripple = 0.23});
-    } else addDeadLeaf(b, at, dir, length, c);
-  }
-}
-
-void moss(Brush& b) {
-  for (int i = 0; i < b.count; i++) {
-    const double r = 0.55 + 0.44 * b.rng();
-    const V3 at = polar(i * golden + b.phase, b.width * sqrt(double(i) / b.count), 0.086 * b.rng());
-    b.bead(at, r, r * 0.57, b.varied(b.base),
-           {.rows = 10, .cols = 14, .shape = [](double z, double a) { return 1 + 0.079 * cos(a * 9 + z * 8); }});
-    for (int k = 0; k < 96; k++) {
-      const double q = sqrt(k / 97.0);
-      const V3 foot = at + polar(k * golden) * (r * q) + upward * (r * 0.56 * sqrt(1 - q * q));
-      const double h = 0.084 + b.rng() * 0.108;
-      b.blade(foot, k * golden, 0.088, h, 0.047, b.varied(b.base.lerp(b.accent, b.rng())), {.rows = 4, .cols = 2});
-      if (b.form != "haircap" || k % 13) continue;
-      const double lean = 0.18 * b.random();
-      const V3 tip = foot + polar(k) * lean + upward * (0.51 + b.rng() * 0.42);
-      b.stem(foot, tip, 0.008, 0.004, Colour("#974731"));
-      b.bead(tip, 0.032, 0.061, Colour("#c58b45"), {.rows = 4, .cols = 5});
+              {.rows = b.close ? 36 : 24, .cols = 8, .tile = 0, .arch = 0.14, .curve = curve, .twist = twist,
+               .power = 0.27, .ripple = 0.23,
+               .edge = [](double t, double x) { return 1 + 0.13 * sin(31 * t + 3 * x); }});
+    } else {
+      addDeadLeaf(b, at, dir, length, c);
     }
   }
 }
@@ -249,8 +236,8 @@ void moss(Brush& b) {
 }  // namespace
 
 Form forestFloorForm(const Row& nature) {
+  if (isOneOf(nature.text("form"), {"oyster", "shelf"})) return brackets;
   if (nature.is("kind", "fungus")) return fungi;
-  if (nature.is("kind", "moss")) return moss;
   if (nature.is("kind", "debris")) return nature.text("traits").starts_with("deadwood") ? timber : litter;
   return nullptr;
 }
