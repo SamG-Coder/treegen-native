@@ -1,5 +1,5 @@
 // Corals and sponges. Ported from nature/reef.js.
-#include "nature/coral.hpp"
+#include "nature/reliefs.hpp"
 #include "nature/forms.hpp"
 
 namespace treegen {
