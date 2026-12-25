@@ -7,6 +7,7 @@
 
 #include "maths.hpp"
 #include "recipe.hpp"
+#include "table.hpp"
 
 namespace treegen {
 
@@ -126,6 +127,8 @@ double gumSprayScale(const Recipe& recipe, const LeafProfile& profile);
 
 // Flowers, fruit or cones that somebody chose instead of those of the species.
 inline bool hasOwnOrgan(const Recipe& recipe) { return recipe.organ == "flower" || recipe.organ == "fruit" || recipe.organ == "cone"; }
+// The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
+const Row* treeFlower(const Recipe& recipe);
 // The shape that decides which flowers and fruit a tree bears: `organShape`.
 std::string_view organShape(const Recipe& recipe);
 // A eucalypt with flowers: `gumBlossom`.

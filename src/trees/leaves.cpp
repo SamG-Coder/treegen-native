@@ -559,6 +559,15 @@ LeafProfile leafProfile(const Recipe& p) {
   return profile;
 }
 
+const Row* treeFlower(const Recipe& p) {
+  const Row& row = tables::tree_flowers(p.species);
+  if (!row || !p.asset.empty()) return nullptr;
+  const bool has_own = row.has("own.length");
+  if (p.organ != (has_own ? "flower" : "native")) return nullptr;
+  if (!has_own && (!row.has("colour") || row.has("tips")) && !isFloweringShape(p.shape)) return nullptr;
+  return &row;
+}
+
 std::string_view organShape(const Recipe& p) {
   if (p.organ == "none") return {};
   if (p.organ == "flower") return p.species == "Silver Wattle" ? "wattle" : "bloom";

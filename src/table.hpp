@@ -66,6 +66,7 @@ const Row& evergreens(std::string_view species);     // which species plants/eve
 const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js
 const Row& scaffolds(std::string_view species);      // `australianCrowns` in plants/australian-trees.js
 const Row& fronds(std::string_view species);         // `fronds` in plants/fronds.js
+const Row& tree_flowers(std::string_view species);   // `flowers` in tree-flowers.js, with `flowerOrgans` as `own`
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 
 }  // namespace tables
