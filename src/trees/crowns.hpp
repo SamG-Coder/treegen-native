@@ -84,7 +84,13 @@ void growPollard(Grower& grow, const Limb& trunk, double a, double u);          
 void growStump(Grower& grow, const Limb& trunk, double a, double u);                 // coast.cpp
 // The frond or fan of a palm. `lateral_height` is the height that its fronds are made for.
 void growFrond(Grower& grow, const Limb& trunk, const std::vector<Limb>& leaders, int i, double a, double u, double lateral_height);  // palms.cpp
+void growTreeFern(Grower& grow, const std::vector<Limb>& stems, int i, double a);     // tree_ferns.cpp
 void growAraucaria(Grower& grow, const Limb& trunk, int i, double offset, double u);  // rosettes.cpp
 void growRosetteArm(Grower& grow, const Limb& trunk, double a, double u);             // rosettes.cpp
+// Old stems of a cabbage tree with a single broad tuft carry one or two smaller ones.
+void growOffset(Grower& grow, const Limb& trunk, int i, double a, double u);          // rosettes.cpp
+
+// The crowns with a skeleton of their own, all branches at once: bare_crowns.cpp.
+void growBareCrown(Grower& grow, const Limb& trunk, const std::vector<Limb>& stems);
 
 }  // namespace treegen

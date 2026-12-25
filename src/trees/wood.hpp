@@ -133,6 +133,8 @@ double taperRadius(double base, double t, int level, double tip);
 inline double childCap(double parent, double share = 0.9) { return parent * share / 1.28; }
 // The branches of eucalypts thin out faster.
 double gumRadius(double radius, double t, int level, double tip, double end_ratio = 0);
+// The outline of the stem of a tree fern of New Zealand, which roots make thicker towards the ground.
+double fernBole(std::string_view species, double t);
 
 // Buttresses. Some fins run out further than their neighbours, and the columns of the trunk crowd on their crests.
 inline constexpr int fins = 7;

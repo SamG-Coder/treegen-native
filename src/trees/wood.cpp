@@ -35,15 +35,6 @@ Colour shaftTint(const Row& palm, const Colour& bark, double t, double angle) {
   return Colour(palm.number("shaft.colour.0"), palm.number("shaft.colour.1"), palm.number("shaft.colour.2")) * light;
 }
 
-// The outline of the stem of a tree fern, which roots make thicker towards the ground.
-double fernBole(std::string_view species, double t) {
-  const double s = 1 - t;
-  if (species == "Mamaku") return 0.86 + 0.75 * std::pow(s, 9) + 0.12 * std::cos(8 * t) * s + 0.42 * std::pow(t, 14);
-  if (species == "Whekī") return 0.9 + 0.35 * std::pow(s, 8) + 0.25 * std::pow(t, 9);
-  if (species == "Whekī-ponga") return 0.92 + 0.3 * std::pow(s, 4) + 0.06 * std::sin(9 * t) - 0.42 * std::pow(t, 12);
-  return 0.9 + 0.5 * std::pow(s, 7) + 0.2 * std::pow(t, 8);
-}
-
 double collarOf(double t, int level) { return level && level < 3 ? 1 + 0.28 * std::exp(-t * 15) : 1; }
 
 // The direction of `v`, or another one if it has none.
@@ -56,6 +47,14 @@ V3 along(const std::vector<V3>& points, double t) {
 }
 
 }  // namespace
+
+double fernBole(std::string_view species, double t) {
+  const double s = 1 - t;
+  if (species == "Mamaku") return 0.86 + 0.75 * std::pow(s, 9) + 0.12 * std::cos(8 * t) * s + 0.42 * std::pow(t, 14);
+  if (species == "Whekī") return 0.9 + 0.35 * std::pow(s, 8) + 0.25 * std::pow(t, 9);
+  if (species == "Whekī-ponga") return 0.92 + 0.3 * std::pow(s, 4) + 0.06 * std::sin(9 * t) - 0.42 * std::pow(t, 12);
+  return 0.9 + 0.5 * std::pow(s, 7) + 0.2 * std::pow(t, 8);
+}
 
 Node Limb::at(double t) const { return {along(points, t), id, t}; }
 
@@ -253,6 +252,7 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
 }
 
 Limb Wood::rope(std::vector<V3> points, double radius, int sides, int level, double end_ratio) {
+  if (level == 1 && radius > 0.006 * p_.height) sides = std::max(sides, p_.isCloseup() ? 32 : 16);
   if (level == 2 && p_.isCloseup() && radius > 0.002 * p_.height) sides = std::max(sides, 16);
   const double phase = r() * PI;
   const V3 origin = points[0];
