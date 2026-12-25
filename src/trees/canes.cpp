@@ -39,10 +39,21 @@ class Cane {
 // A cluster of flowers or fruit.
 void Cane::head(const Limb& path, double t, double angle) {
   V3 axis = ray(angle, 0.13, 1);
-  if (is_service_ || is_choke_) axis = V3{axis.x, -0.86, axis.z} + ray(angle, 0.45);
+  if (is_service_) {
+    // Racemes crowd every spur of the twig while the leaves unfold.
+    const double length = p_.height * 0.029 * (1 + 0.13 * j());
+    for (int k = 0; k < 5; k++) {
+      const double az = angle + k * turn;
+      const V3 dir = ray(az, 1, 0.45 - 0.3 * k).normalized(), across = ray(az + PI / 2), base = path.at(t * (1 - 0.18 * k));
+      if (!p_.isCloseup()) grow_.leaves.blade(base, dir, across.cross(dir), length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0);
+      grow_.leaves.blade(base, dir, across, length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0);
+    }
+    return;
+  }
+  if (is_choke_) axis = V3{axis.x, -0.86, axis.z} + ray(angle, 0.45);
   if (p_.isCloseup() && is_choke_) axis = ray(angle, 1, -0.42);
   if (is_bare_) axis = ray(angle, 1, 0.4);
-  const double size = is_service_ ? 0.029 : is_ninebark_ ? 0.057 : is_elder_ ? 0.083 : is_choke_ ? 0.047 : is_bare_ ? 0.011 : 0.05;
+  const double size = is_ninebark_ ? 0.057 : is_elder_ ? 0.083 : is_choke_ ? 0.047 : is_bare_ ? 0.011 : 0.05;
   const V3 anchor = path.at(t), side = ray(angle + PI / 2);
   const double length = p_.height * size * (1 + 0.13 * j()), width = is_sumac_ ? 0.19 : 0.5;
   // Two crossed cards have depth also when they are seen from above.
@@ -66,7 +77,8 @@ void Cane::dress(const Limb& path, double angle) {
     const double theta = angle + (is_elder_ ? k * PI / 2 : k * turn) + 0.26 * j();
     for (int side = 0; side < (is_elder_ ? 2 : 1); side++) {
       const double az = theta + side * PI;
-      const V3 axis = ray(az, 1, (is_sumac_ ? -0.52 + 0.55 * k / count : 0.32) + 0.38 * j()).normalized();
+      const double lift = is_sumac_ ? -0.52 + 0.55 * k / count : is_ninebark_ ? 0.12 : 0.32;
+      const V3 axis = ray(az, 1, lift + (is_ninebark_ ? 1.1 : 0.38) * j()).normalized();
       const double length = p.height * (p.leaf_size * length_scale) * 0.1 * (1 + 0.19 * j());
       grow_.leaves.blade(path.at(t), axis, ray(az + PI / 2), length, path[0], 1.19 + 0.16 * j());
     }
@@ -79,13 +91,14 @@ void Cane::grow(const Limb& trunk, int i, double a) {
   const Recipe& p = p_;
   Wood& wood = grow_.wood;
   const double h = p.height, spread = std::sqrt((i + 0.5) / p.branches);
-  const double reach = p.spread * spread * (0.79 + 0.12 * r());
-  const double rise = 0.77 - 0.24 * spread * spread + 0.09 * r();
-  const double radius = p.radius * ((is_sumac_ ? 0.84 : 0.33) + 0.12 * r());
+  // Ninebark opens into a fountain. Thickets with fruit stay more upright.
+  const double reach = p.spread * spread * (0.79 + 0.12 * r()) * (is_ninebark_ ? 1.42 : is_choke_ ? 1.25 : 1);
+  const double rise = 0.77 - (is_ninebark_ ? 0.42 : 0.24) * spread * spread + 0.09 * r();
+  const double radius = p.radius * ((is_sumac_ ? 0.46 : is_elder_ ? 0.33 : 0.22) + 0.12 * r()) * (is_choke_ ? 0.8 : 1);
   // Each comes up by itself from a root that runs just below the ground.
   const double run = (is_sumac_ ? 0.17 : is_choke_ ? 0.104 : 0.04) * spread * h;
   const Limb root = wood.limb(trunk.at(0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94);
-  const Limb stem = wood.limb(root.at(1), ray(a, h * reach - run, h * rise), radius, 10, 8, 1, is_elder_ || is_ninebark_ ? 0.19 : 0.055, 0.23);
+  const Limb stem = wood.limb(root.at(1), ray(a, h * reach - run, h * rise), radius, 10, 8, 1, is_ninebark_ ? 0.3 : is_elder_ ? 0.19 : 0.055, 0.23);
   if (!is_sumac_ && !is_choke_ && !is_bare_) dress(stem, a);
   for (int k = 0; k < int(p.forks); k++) {
     const double t = (is_sumac_ ? 0.58 : 0.22) + (is_sumac_ ? 0.4 : 0.76) * (k + 0.5) / p.forks;

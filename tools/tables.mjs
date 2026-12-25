@@ -21,6 +21,8 @@ const TABLES = {
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
   shrub_leaves: ['plants/shrub-styles.js', 'shrubLeaves'],
+  shrub_styles: ['plants/shrub-styles.js', 'shrubStyles'],
+  shrub_habits: ['plants/shrub-styles.js', 'shrubHabits'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
   evergreens: ['plants/evergreens.js', 'evergreenPresets', 'barkType'],
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],

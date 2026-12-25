@@ -22,6 +22,8 @@ class Row {
   bool is(std::string_view name, std::string_view word) const { return text(name) == word; }
   // Numbers of a list.
   std::vector<double> numbers(std::string_view name) const;
+  // A thing inside of this one: `row.name` in JavaScript, or an empty row.
+  Row part(std::string_view name) const;
 
   struct Cell {
     std::string_view name, word;
@@ -61,6 +63,8 @@ const Row& country_flowers(std::string_view species);  // `countryFlowers` in pl
 const Row& plant_kind(std::string_view species);  // `plantKind` in plants/catalog.js, as "value"
 const Row& leaf_profiles(std::string_view species);  // `foliageProfiles` in foliage.js
 const Row& shrub_leaves(std::string_view species);   // `shrubLeaves` in plants/shrub-styles.js
+const Row& shrub_styles(std::string_view species);   // `shrubStyles` there: how its flowers and fruit look
+const Row& shrub_habits(std::string_view species);   // `shrubHabits` there: how its stems differ from others
 const Row& broadleaves(std::string_view species);    // crown and blade in plants/broadleaves.js
 const Row& evergreens(std::string_view species);     // which species plants/evergreens.js knows
 const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js
