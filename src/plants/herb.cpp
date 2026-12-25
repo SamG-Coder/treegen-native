@@ -48,7 +48,7 @@ HerbRow::HerbRow(const Row& cover)
       is_threelobed(cover.has("trilobe")),
       stem_colour(cover.text("stemColor")),
       has_habit(cover.has("habit.root")),
-      habit{cover.number("habit.root", tuft.empty() ? 0.13 : 0.22),
+      habit{cover.number("habit.root", tuft == "low" ? 0.5 : tuft.empty() ? 0.13 : 0.22),
             cover.number("habit.splay", is_spotted ? 0.34 : 0.22),
             cover.number("habit.low", 0.09),
             cover.number("habit.high", 0.95),
