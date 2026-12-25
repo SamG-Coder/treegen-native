@@ -283,7 +283,8 @@ void addColumn(Brush& b, const Path& path, double r, bool is_main, double size =
   const std::string_view f = b.form;
   const Coat& coat = *std::ranges::find(coats, f, &Coat::form);
   const bool is_lava = f == "nesioticus", is_jointed = f == "thouarsii", is_wool = f == "wool",
-             is_torch = f == "torch", is_apple = f == "cereus", is_mandacaru = f == "mandacaru", is_blue = f == "pachycladus",
+             is_torch = f == "torch", is_apple = f == "cereus",
+             is_mandacaru = f == "mandacaru", is_blue = f == "pachycladus",
              is_saguaro = f == "saguaro";
   const Colour spine(coat.spine);
   Colour c = b.varied(b.base, 0.2);
@@ -299,7 +300,8 @@ void addColumn(Brush& b, const Path& path, double r, bool is_main, double size =
   const auto lines = addPleated(
       b, [&](double t) { return path(packed(t)); }, [&](double t) { return radius(packed(t)); }, c,
       {.ribs = coat.ribs, .depth = coat.depth, .rows = int(rounded(rows * (size < 0.7 ? 0.7 : 1))),
-       .ridge = Colour(coat.ridge), .tint = is_wool || is_torch ? 0.8 : 0.55, .tone = [&](double t, const Colour& tone) {
+       .ridge = Colour(coat.ridge), .tint = is_wool || is_torch ? 0.8 : 0.55,
+       .tone = [&](double t, const Colour& tone) {
          const Colour tint = is_blue        ? tone.lerp(Colour("#79b7c4"), 0.3 * t)
                              : is_mandacaru ? Colour("#7b7358").lerp(tone, clamp(t * 4 + (is_main ? 0 : 0.6)))
                                             : tone;
