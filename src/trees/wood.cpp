@@ -121,7 +121,7 @@ std::vector<V3> Wood::course(const V3& origin, const V3& delta, int segments, in
     const double t = double(i) / segments;
     V3 point = origin + delta * t;
     point.y += length * arch * std::sin(t * PI);
-    point += lateral * (length * rough * (std::sin(5 * t + phase) - std::sin(phase)) * 0.65);
+    point += lateral * (length * rough * (exact::sin(5 * t + phase) - exact::sin(phase)) * 0.65);
     if (level && i < segments && kind_.zigzag)
       point += lateral * (length * rough * (i % 2 ? 1 : -1) * (level == 3 ? 0.68 : 1.2));
     if (!level) point += radial(phase + 6 * t) * (length * p.bend * 0.098 * t);

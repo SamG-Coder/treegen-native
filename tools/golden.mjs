@@ -63,6 +63,27 @@ function mesh(file, geometry) {
   file.bytes(Uint32Array.from(geometry.index.array))
 }
 
+// JavaScript keeps the ends of broken wood in the mesh of the wood and marks them in `joint`, which also says where they
+// lie on their own picture. C++ makes them a part of their own.
+function splitEnds(geometry) {
+  const { joint, ...attributes } = geometry.attributes
+  const isEnd = Array.from({ length: joint?.count ?? 0 }, (_, i) => joint.getZ(i) < 0)
+  if (!isEnd.includes(true)) return [geometry]
+  return [false, true].map((wanted) => {
+    const corners = isEnd.flatMap((end, i) => (end === wanted ? [i] : []))
+    const numbers = new Map(corners.map((corner, i) => [corner, i]))
+    const chosen = {}
+    for (const key of ['position', 'normal', 'uv', 'color']) {
+      const { array, itemSize } = wanted && key === 'uv' ? { array: joint.array, itemSize: 3 } : attributes[key]
+      const size = attributes[key].itemSize
+      const values = Float32Array.from({ length: corners.length * size }, (_, i) => array[corners[Math.floor(i / size)] * itemSize + (i % size)])
+      chosen[key] = { array: values, itemSize: size, count: corners.length }
+    }
+    const index = Array.from(geometry.index.array).filter((i) => isEnd[i] === wanted).map((i) => numbers.get(i))
+    return { attributes: chosen, index: { array: index, count: index.length } }
+  })
+}
+
 const settingsOf = (recipe) => Object.entries(recipe).map(([key, value]) => `${key}=${typeof value === 'number' ? value : "'" + value}`).join('\n')
 
 function plant(name, recipe) {
@@ -71,12 +92,17 @@ function plant(name, recipe) {
   file.text('plant')
   file.text(settingsOf(whole))
   const tree = createTree(whole)
-  const meshes = tree.children.filter((child) => child.geometry.index.count)
-  file.words(meshes.length)
-  for (const child of meshes) {
-    file.words(child.name === 'leaf' && tree.parameters.asset !== 'nature' ? 1 : 0)
-    mesh(file, child.geometry)
-    const { albedo, normal, orm } = tree.maps[child.name]
+  const parts = [], ends = []
+  for (const child of tree.children.filter((child) => child.geometry.index.count)) {
+    const [geometry, end] = splitEnds(child.geometry)
+    parts.push([child.name, geometry])
+    if (end) ends.push(['cut', end])
+  }
+  file.words(parts.length + ends.length)
+  for (const [name, geometry] of [...parts, ...ends]) {
+    file.words(name === 'leaf' && tree.parameters.asset !== 'nature' ? 1 : 0)
+    mesh(file, geometry)
+    const { albedo, normal, orm } = tree.maps[name]
     for (const map of [albedo, normal, orm]) image(file, map)
   }
   file.save(name)
@@ -89,7 +115,8 @@ function shape(name, recipe) {
   const file = new Output()
   file.text('shape')
   file.text(settingsOf({ ...recipe, resolution: 0 }))
-  for (const geometry of [wood, foliage]) {
+  const [bark, ...ends] = splitEnds(wood)
+  for (const geometry of [bark, foliage, ...ends]) {
     const { position, normal, uv, color } = geometry.attributes
     const index = geometry.index?.array ?? []
     const step = index.length ? 2 * Math.floor(position.count / 8000) + 1 : 1
@@ -114,8 +141,8 @@ function mixture(names, number) {
   if (usual.variant) recipe.variant = pick(plantVariants.shrub)
   if (rand() < 0.5) recipe.habit = pick(options.habit)
   for (let i = 0; i < 2; i++) if (rand() < 0.4) (([key]) => (recipe[key] = pick(options[key])))([pick(words)])
-  // Mixed recipes use individual leaves, so the leaf count on a branch card is inactive.
-  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes|^cardLeaves$/i.test(key))
+  // Left out: what only the studio of the JavaScript version does, such as branch cards, pruning and saw cuts.
+  const numbers = Object.keys(limits).filter((key) => key in usual && !/resolution|seed|curveRes|ringRes|^card|^cut|Cap$|^leaf(Low|High|Rounding)$|^regrowth|^vigour$/i.test(key))
   for (let i = 0; i < 6; i++) {
     const key = pick(numbers)
     const [low, high] = plantLimits(species, key)

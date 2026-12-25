@@ -34,6 +34,7 @@ class File {
     if (at_ > bytes_.size()) throw std::runtime_error("The file is cut off");
     return reinterpret_cast<const T*>(start);
   }
+  bool isAtEnd() const { return at_ == bytes_.size(); }
   uint32_t next() { return *take<uint32_t>(1); }
   std::string text() {
     const uint32_t length = next();
@@ -207,10 +208,16 @@ Report check(const std::filesystem::path& path, std::string_view only) {
     Recipe recipe = readRecipe(settings);
     recipe.resolution = 0;
     const Plant tree = growTree(recipe);
-    for (int i = 0; i < 2; i++) {
-      report.add(false, i ? " leaves:\n" : " wood:\n");
-      compareSome(report, tree[size_t(i)].mesh, file);
+    constexpr const char* names[] = {" wood:\n", " leaves:\n", " broken ends:\n"};
+    for (size_t i = 0; i < tree.size(); i++) {
+      if (i > 1 && file.isAtEnd()) {
+        report.add(true, "  broken ends that should not be there\n");
+        break;
+      }
+      report.add(false, names[i]);
+      compareSome(report, tree[i].mesh, file);
     }
+    if (!report.is_wrong && !file.isAtEnd()) report.add(true, "  broken ends are missing\n");
   } else if (kind == "plant") {
     const Plant plant = grow(readRecipe(settings));
     const uint32_t parts = file.next();
