@@ -27,7 +27,8 @@ constexpr NativeBark native_barks[] = {
     {"American Elm", "reticulate"}, {"Black Walnut", "reticulate"}, {"Northern Red Oak", "reticulate"},
     {"Weeping Willow", "reticulate"}, {"Eastern Cottonwood", "diamond"}, {"Small-leaved Lime", "diamond"},
     {"Golden Ash", "diamond"}, {"Loop-root Mangrove", "box"}, {"Fiddle-leaf Fig", "fine"}, {"Lancewood", "fine"},
-    {"Lilly Pilly", "fine"}, {"Sweet Orange", "fine"}, {"Tawa", "fine"}, {"Apricot Tree", "furrowed"}, {"Chilean Firebush", "fine"},
+    {"Lilly Pilly", "fine"}, {"Sweet Orange", "fine"}, {"Tawa", "fine"}, {"Apricot Tree", "furrowed"},
+    {"Chilean Firebush", "fine"},
     {"Golden Wattle", "fine"}, {"Golden Chain Tree", "fine"}, {"Persian Silk Tree", "fine"}, {"Tualang", "fine"},
     {"Silver Birch", "paper"}, {"Paper Birch", "paper"}, {"River Birch", "paper"}, {"Mountain Birch", "paper"},
     {"Himalayan Birch", "scroll"}, {"Quaking Aspen", "lenticel"}, {"Ginkgo", "reticulate"},
@@ -176,8 +177,8 @@ BarkPattern liftedPlates(const BarkKind& kind, const Noise& noise) {
     s.edge = side;
     s.groove = clamp(max(0.95 * gap, foot) + 0.25 * fade(fibre - 0.2, 0.1));
     // Each lower end stands proud of the plate that begins beneath it.
-    s.relief = s.scar + depth * (0.34 * square(1 - step) + 0.24 * fibre + 0.1 * s.chip + 0.12 * fade(side - 0.17, 0.12) -
-                                 0.66 * max(gap, foot));
+    s.relief = s.scar + depth * (0.34 * square(1 - step) + 0.24 * fibre + 0.1 * s.chip +
+                                 0.12 * fade(side - 0.17, 0.12) - 0.66 * max(gap, foot));
     s.stain = 0.16 * (rand - 0.5) + 0.13 * s.drift + 0.16 * fibre + 0.17 * lip;
     s.fleck = 0.1 * lip;
   };
@@ -421,7 +422,8 @@ BarkPattern crossSplit(const BarkKind& kind, const Noise& noise) {
 
 // Long, torn strips of inner bark with finer fibres in each of them.
 BarkPattern cedarBark(const BarkKind& kind, const Noise& noise) {
-  const int columns = kind.period(21), rows = kind.period(2), fibre_columns = kind.period(108), fibre_rows = kind.period(6);
+  const int columns = kind.period(21), rows = kind.period(2);
+  const int fibre_columns = kind.period(108), fibre_rows = kind.period(6);
   return carved(kind, [=, &noise](const BarkSample& s, double, double) {
     const double strand = s.x + 0.009 * s.grain + 0.002 * s.grit, split = noise.cells(strand, s.y, columns, rows);
     const double fibre = noise.noise(strand, s.y, fibre_columns, fibre_rows) - 0.5;
@@ -633,8 +635,9 @@ BarkPattern woodyBark(const BarkKind& kind, const Noise& noise) {
   const auto native = std::ranges::find(native_barks, species, &NativeBark::species);
   const bool is_native = native != std::end(native_barks) && native->type == type;
   if (const auto usual = std::ranges::find(fractures, type, &Fractures::name); usual != std::end(fractures)) {
-    const auto own = std::ranges::find(fractures, is_native ? species : type, &Fractures::name);
-    const BarkPattern split = splitBark(own != std::end(fractures) ? *own : *usual, is_native ? species : type, kind, noise);
+    const std::string_view pattern = is_native ? species : type;
+    const auto own = std::ranges::find(fractures, pattern, &Fractures::name);
+    const BarkPattern split = splitBark(own != std::end(fractures) ? *own : *usual, pattern, kind, noise);
     const int thorns = type != "cork"                   ? 0
                        : species == "Knob Thorn"        ? 5
                        : species == "Small Knobwood"    ? 7
@@ -646,7 +649,8 @@ BarkPattern woodyBark(const BarkKind& kind, const Noise& noise) {
   if (isOneOf(type, {"ironbark", "box", "stringybark", "fibrous"})) return fibrous(kind, noise);
   if (type == "scaly") return scaly(kind);
   if (type == "satin") return satinBark(kind, noise);
-  if (type == "lenticel" && (species == "European Aspen" || species == "Bigtooth Aspen")) return diamondMarks(kind, noise);
+  if (type == "lenticel" && (species == "European Aspen" || species == "Bigtooth Aspen"))
+    return diamondMarks(kind, noise);
   if (type == "smooth" && species == "Cavanillesia platanifolia") return girdled(porous(kind, noise), kind, noise);
   if (type == "lenticel" || type == "smooth") return porous(kind, noise);
   if (isOneOf(type, {"spotted", "lace", "scribbly", "ribbon"})) return shelled(kind, noise);

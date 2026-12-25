@@ -121,7 +121,8 @@ BarkPattern folds(const BarkKind& kind, const Noise& noise) {
 // The pale grey skin of a kauri is dimpled as if by a hammer. Small round flakes drop from it and leave darker or
 // rusty scars that soon turn grey again.
 BarkPattern hammered(const BarkKind& kind, const Noise& noise) {
-  const int columns = kind.period(12), rows = kind.period(16), small_columns = kind.period(25), small_rows = kind.period(32);
+  const int columns = kind.period(12), rows = kind.period(16);
+  const int small_columns = kind.period(25), small_rows = kind.period(32);
   const int dent_columns = kind.period(24), dent_rows = kind.period(27), lines = kind.period(9);
   return carved(kind, [=, &noise](BarkSample& s, double u, double v) {
     const double a = u + 0.02 * s.grain + 0.004 * s.chip, b = v + 0.016 * s.drift + 0.004 * s.grit;

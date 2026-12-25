@@ -64,7 +64,8 @@ BarkPattern gumBark(const GumSkin& skin, const BarkKind& kind, const Noise& nois
   const bool has_sheets = skin.style == "sheet", has_spots = skin.style == "spots", has_powder = skin.style == "powder";
   std::vector<float> trails;
   if (skin.style == "gallery") trails = drawGalleries(kind.seed + 5167);
-  return [=, trails = std::move(trails), &noise, contrast = skin.contrast, depth = kind.groove_depth](BarkSample& s, double u, double v) {
+  return [=, trails = std::move(trails), &noise, contrast = skin.contrast,
+          depth = kind.groove_depth](BarkSample& s, double u, double v) {
     const double x = u + 0.058 * s.drift + 0.018 * s.grain + 0.008 * s.chip;
     const double y = v + 0.074 * s.grain + 0.028 * s.chip;
     const double breakup = eased(0.46 + 1.23 * s.drift + 0.24 * s.grain);
@@ -83,7 +84,10 @@ BarkPattern gumBark(const GumSkin& skin, const BarkKind& kind, const Noise& nois
       lip = ribbon * eased(1 - abs(seam - 0.78) * 17);
     }
     // Old grey bark clings to the pale new skin in separate, upright flakes.
-    if (has_spots) spot = eased((0.62 * broad + 0.38 * noise.noise(x, y, across * 3, along * 3) + 0.06 * s.chip - 0.57) * 26);
+    if (has_spots) {
+      const double flakes = 0.62 * broad + 0.38 * noise.noise(x, y, across * 3, along * 3);
+      spot = eased((flakes + 0.06 * s.chip - 0.57) * 26);
+    }
     if (has_powder) powder = eased(0.52 + 0.74 * s.chip + 0.58 * s.grit + 0.3 * s.drift);
     if (!trails.empty()) {
       const auto texel = [](double t) { return size_t((t - floor(t)) * trail_size); };

@@ -132,7 +132,8 @@ BarkPattern flakeBark(const BarkKind& kind, const Noise& noise) {
     // Thin cracks mark the next scales to lift within the skin that is left.
     const double seam = eased(1 - 7 * noise.cells(x, y, columns, rows)) * (1 - fresh) * clamp(0.3 + 2 * s.grain);
     s.groove = 0.42 * rim + 0.33 * seam;
-    s.relief = s.scar + depth * (0.13 * (1 - fresh) - 0.05 * worn + 0.08 * lip + 0.05 * s.chip - 0.17 * rim - 0.1 * seam);
+    s.relief = s.scar + depth * (0.13 * (1 - fresh) - 0.05 * worn + 0.08 * lip + 0.05 * s.chip -
+                                 0.17 * rim - 0.1 * seam);
     s.stain = 0.12 * s.drift + 0.09 * s.chip + 0.05 * lip - 0.1 * rim;
     s.tint.emplace();
     for (size_t c = 0; c < 3; c++)

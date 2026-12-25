@@ -181,7 +181,8 @@ BarkPainter::BarkPainter(Canvas& canvas, const Recipe& recipe)
   is_snake_ = type == "fibrous" && species == "Red Snakebark Maple";
   is_cherry_ = type == "plate" && species == "Black Cherry";
   is_aleppo_ = type == "plate" && species == "Aleppo Pine";
-  is_dogwood_ = (type == "satin" && species == "Red Osier Dogwood") || (type == "smooth" && species == "Common Dogwood");
+  is_dogwood_ = (type == "satin" && species == "Red Osier Dogwood") ||
+                (type == "smooth" && species == "Common Dogwood");
   is_willow_ = (type == "smooth" && (species == "Purple Willow" || species == "Creeping Willow")) ||
                (type == "fine" && species == "Pussy Willow");
   is_ninebark_ = type == "paper" && species == "Common Ninebark";
