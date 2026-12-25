@@ -20,6 +20,7 @@ const TABLES = {
   woody_shrubs: ['plants/woody.js', 'woodyShrubs'],
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
+  shrub_leaves: ['plants/shrub-styles.js', 'shrubLeaves'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
   evergreens: ['plants/evergreens.js', 'evergreenPresets', 'barkType'],
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
@@ -127,6 +128,13 @@ for (const [kind, species] of Object.entries(kinds)) {
   }
 }
 write('limits', bounds, 'How far a recipe may be changed, for every kind of plant.')
+// `flowers` in tree-flowers.js, together with what a recipe needs to bear them: the amount, size and colour of its
+// organs, unless they are its native ones.
+const { flowerSpecies, flowerOrgans, treeFlower } = await import(TREEGEN + 'tree-flowers.js')
+write('tree_flowers', Object.fromEntries(flowerSpecies.map((species) => {
+  const own = flowerOrgans[species]
+  return [species, { ...treeFlower({ species, organ: own ? 'flower' : 'native', shape: 'bloom' }), own }]
+})), 'From \`flowers\` and \`flowerOrgans\` in tree-flowers.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
   const rows = (await import(TREEGEN + module))[name]
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }

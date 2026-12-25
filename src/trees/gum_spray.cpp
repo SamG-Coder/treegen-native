@@ -4,9 +4,13 @@
 namespace treegen {
 
 double gumSprayScale(const Recipe& p, const LeafProfile& profile) {
+  if (p.leaf_form != "native") return 0;
+  if (profile.twigs) return profile.spray && profile.spray->span ? profile.spray->span : *profile.twigs;
   // A graft borrows the blade, not the spacing of the donor's shoots.
-  if (!profile.adultLength || profile.blade != p.species || p.leaf_form != "native") return 0;
-  return clamp(0.29 * std::sqrt(recipeOf(p.species).height / *profile.adultLength), 1.8, 6);
+  if (!profile.adultLength || profile.blade != p.species) return 0;
+  // A few broad blades on a short twig would look like one leaf with lobes.
+  const double broad = clamp((profile.width.value_or(0) - 0.11) * 14);
+  return std::min(6.0, std::max(1.8 + 1.4 * broad, (0.29 + 0.07 * broad) * std::sqrt(recipeOf(p.species).height / *profile.adultLength)));
 }
 
 void paintGumSpray(Canvas& canvas, const Recipe& p, const LeafProfile& profile) {

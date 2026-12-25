@@ -44,7 +44,8 @@ class Foliage {
   void fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry = false);
 
   // Leaves along a shoot.
-  void spray(const Limb& line, const V3& cluster, double tint, double multiplier = 1, double start = 0);
+  // `extent` makes the shoots of a conifer smaller, for the top of its crown.
+  void spray(const Limb& line, const V3& cluster, double tint, double multiplier = 1, double start = 0, double extent = 1);
   // Long stamens at the end of a shoot.
   void plume(const V3& tip, const V3& cluster, double tint);
   // Flowers along a branch, or strings of them that hang from it.
@@ -65,14 +66,19 @@ class Foliage {
   int rows;                       // of corners along a leaf
   const Shoot* conifer;           // nothing for broadleaved trees
   bool has_native_boughs;         // a conifer with its own needles
+  const Row* blossoms;            // the design of its flowers, which grow on streams of their own
   bool is_mixed, is_fruit, has_plumes, has_curved_fans;
   std::string_view organ;
   int fan_ribs, fan_rows;
+  bool is_paddle;                 // the leaves of the traveller's tree, large enough to be torn into strips
+  int blade_rows, blade_columns;  // most leaves have `rows` rows and a crease in the middle
   std::optional<double> adult_gum_length;
   const double gum_scale;
 
+  // The length of the needle shoots of a conifer.
+  double shootLength() const { return treegen::shootLength(p_.height, leaf_size_, *conifer); }
   // How many corners the first leaf has. All leaves have as many.
-  uint32_t cornersPerLeaf() const { return uint32_t(has_curved_fans ? (fan_ribs + 1) * fan_rows : 3 * rows); }
+  uint32_t cornersPerLeaf() const { return uint32_t(has_curved_fans ? (fan_ribs + 1) * fan_rows : (blade_columns + 1) * blade_rows); }
 
  private:
   // Needles of a conifer stand along both flanks of a shoot.
@@ -82,6 +88,7 @@ class Foliage {
   };
   Bank bank(const Limb& line, const V3& chord, double phase) const;
   double place(const Bank& bank, const Limb& line, size_t segment, int i, double t, V3& dir, V3& side);
+  double burst(const Bank& bank, const V3& tangent, int i, double t, V3& dir, V3& side);
 
   const Recipe& p_;
   const Kind& kind_;
@@ -90,9 +97,11 @@ class Foliage {
   bool is_detailed_;      // leaves are replaced by modelled ones up close
   bool has_own_organ_, is_bloom_, has_flower_shape_, has_organ_atlas_, is_axillary_, is_gum_, is_gum_blossom_, has_bank_;
   bool is_opposite_gum_ = false;
+  double spray_share_;    // how many leaves are drawn as a whole twig
+  double bare_;           // the share of leaves that are missing while it flowers
   Colour leaf_colour_, tip_colour_;
   std::optional<AutumnColours> autumn_;
-  Random organ_random_, spray_random_;
+  Random organ_random_, spray_random_, bare_random_;
   std::optional<double> spray_t_;  // where on a shoot the leaf stands that `spray` is placing
 };
 

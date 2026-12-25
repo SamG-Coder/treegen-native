@@ -13,10 +13,30 @@ struct Grower {
   const Kind& kind;
   Wood& wood;
   Foliage& leaves;
+  Random props;  // for the roots that some figs send down, apart from the rest of the tree
 
   double r() { return wood.r(); }
   double j() { return leaves.j(); }
 };
+
+// The outline of a rounded crown: `crownShell` in plants/woodlands.js. Points outside of an egg are drawn back to its
+// surface. The widest part is below the middle, and the skirt narrows towards the lowest branch. A flat crown reaches as
+// far, but gathers its branches in one high layer.
+class CrownShell {
+ public:
+  CrownShell(const Recipe& recipe, const Limb& trunk, bool is_flat);
+  // Where a branch in the direction `a` ends. Spreads them evenly, from the skirt to the top.
+  V3 limb(double a, double u, double jitter) const;
+  V3 trim(const V3& point, double limit = 1) const;
+
+ private:
+  V3 axis_;
+  double top_, middle_, wide_, depth_;
+  bool is_flat_;
+};
+
+// A stem below a branch or trunk that has reached the ground: hangRoots in branches.cpp.
+void growPillar(Grower& grow, const Node& top, const V3& foot, double girth);
 
 // --- Scaffolds: several leaders that share a crown (scaffold.cpp) ---------------
 
@@ -29,7 +49,7 @@ class Scaffold {
     double direction, reach, rise;
     double edge;    // how far out it begins, from 0 to 1
     double radius;  // as a share of that of the trunk
-    bool is_gum;
+    bool is_gum, is_last;  // `is_last` for the highest one of its leader
   };
   // Where branch `i` leaves its leader. Draws random numbers, so call it once per branch and in order.
   Fork branch(int i, double angle);
