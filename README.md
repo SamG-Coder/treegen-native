@@ -18,7 +18,9 @@ New Zealand are 2037–2136. Use names to exchange older recipes with JavaScript
 orders.
 
 The native library grows the model presets, not every Studio option. In particular, the optional Single and Crossed
-branch cards are not C recipe settings. Eucalypts use their own procedural sprays by default.
+branch cards, sawn trunks, pruning with regrowth, limits to where leaves grow and your own pictures are not C recipe
+settings. Eucalypts use their own procedural sprays by default. Trees that are pollarded, dead, charred or broken by a
+storm or lightning have a third part: the ends of their broken limbs, with a picture of the rings.
 
 ## Use it
 
