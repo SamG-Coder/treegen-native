@@ -28,7 +28,7 @@ struct CrownForm {
   int ropes = 0;                       // roots that clasp the trunk
   int rosette = 0, tuft = 0, parasol = 0;  // leaves around the end of an arm, of the trunk or of a shoot
   std::array<int, 2> blade_rows{};     // of corners along a leaf, from afar and up close
-  std::string_view draw;               // a skeleton of its own, see coast.cpp
+  std::string_view draw;               // a skeleton of its own, see bare_crowns.cpp
   bool is_spire = false, is_domed = false, is_pointed = false;
 };
 double branchReach(const std::vector<double>& widths, double u);

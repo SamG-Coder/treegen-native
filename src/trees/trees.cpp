@@ -338,7 +338,9 @@ void Tree::growCrown() {
   std::optional<Scaffold> scaffold;
   if (kind.leaders) scaffold.emplace(grower, trunk);
   const double offset = r() * PI;
-  const int count = int(p.branches);
+  const bool is_bare = kind.crown && !kind.crown->draw.empty();
+  if (is_bare) growBareCrown(grower, trunk, leaders);
+  const int count = is_bare ? 0 : int(p.branches);
   for (int i = 0; i < count; i++) {
     const double rank = std::fmod(i * 0.754877666, 1);  // another order than that around the trunk
     const double u = (i + 0.5 + r() * 0.32) / p.branches;
@@ -358,7 +360,9 @@ void Tree::growCrown() {
     else if (kind.bush) growShrubStem(grower, trunk, i, a);
     else if (kind.coast) growMontereyBranch(grower, trunk, a, u);
     else if (kind.quiver || kind.joshua || kind.dragon) growRosetteArm(grower, trunk, a, u);
+    else if (kind.crown && kind.crown->tuft) growOffset(grower, trunk, i, a, u);
     else if (kind.norfolk || kind.parana || kind.puzzle) growAraucaria(grower, trunk, i, offset, u);
+    else if (kind.feather && kind.feather->has("frond")) growTreeFern(grower, leaders, i, a);
     else if (kind.palm || kind.feather) growFrond(grower, trunk, leaders, i, a, u, lateral_height);
     else branches.grow(i, u, a, fork);
   }

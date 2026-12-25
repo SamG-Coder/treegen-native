@@ -255,6 +255,28 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   leaves++;
 }
 
+void Foliage::bend(double size, const V3& dir, const V3& side, double turn, double fold) {
+  Mesh& mesh = batch.mesh;
+  const size_t first = batch.count - 3 * size_t(blade_rows);
+  const V3 normal = side.cross(dir);
+  const double step = size / (blade_rows - 1);
+  V3 middle = mesh.position(first + 1);
+  for (int row = 0; row < blade_rows; row++) {
+    const double t = double(row) / (blade_rows - 1), angle = turn * std::pow(t, 1.35);
+    if (row) {
+      const double half = turn * std::pow(t - 0.5 / (blade_rows - 1), 1.35);
+      middle += dir * (std::cos(half) * step) + normal * (-std::sin(half) * step);
+    }
+    const V3 across = normal * std::cos(angle) + dir * std::sin(angle);
+    for (int column = 0; column < 3; column++) {
+      const double e = (column - 1) * width * size, lift = std::abs(e) * fold * (1 - 0.5 * t), k = (1 - column) * fold * 0.8;
+      const size_t i = first + 3 * size_t(row) + size_t(column);
+      mesh.setPosition(i, middle + side * e + across * lift);
+      mesh.setNormal(i, (across + side * k) * (1 / std::sqrt(1 + k * k)));
+    }
+  }
+}
+
 // Ribs run out from the stalk over a grid in polar form. The tips of the fingers bend on their own.
 void Foliage::fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry) {
   const Recipe& p = p_;

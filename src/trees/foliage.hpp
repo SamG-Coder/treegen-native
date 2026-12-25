@@ -58,6 +58,9 @@ class Foliage {
   }
   void blade(const V3& base, V3 dir, V3 side, double size, const V3& cluster, double tint, double half_width, bool is_blossom,
              int tile = -1);
+  // Turns the straight blade that was drawn last into an arc that tightens towards its tip, with both flanks raised
+  // into a channel: `bendBlade` in coast-models.js.
+  void bend(double size, const V3& dir, const V3& side, double turn, double fold);
   // The pleated leaf of a fan palm.
   void fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry = false);
 
