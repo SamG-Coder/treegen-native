@@ -115,6 +115,7 @@ void Tree::growTrunk() {
   trunk = wood.limb(V3{}, leader, p.radius, 36, 32, 0, 0,
                     p.habit == "pollarded" ? 0.62 : kind.bush && kind.bush->number("caudex") ? 0.42 : 0);
   leaders = {trunk};
+  leaves.trunk = &trunk;
 }
 
 // The roots of a tree that the wind has thrown.
@@ -361,7 +362,16 @@ void Tree::growCrown() {
     else branches.grow(i, u, a, fork);
   }
   branches.growTip();
-  // The heads of `leaves.blossoms` at the ends and on the bark of the trunk, `apex` and `trunk` of them, come here.
+  leaves.openShoots();
+  const Row* flower = leaves.blossoms;
+  if (!flower) return;
+  const auto onBark = [&](double share) {
+    return [this, share](double t) { return share * taperRadius(p.radius, t, 0, 0.027); };
+  };
+  if (const double heads = flower->number("apex"))
+    for (const Limb& leader : leaders)
+      leaves.heads(leader, heads, flower->number("apexAt.0", 0.93), flower->number("apexAt.1", 0.965), leader[0], onBark(0.8));
+  if (const double heads = flower->number("trunk")) leaves.heads(trunk, heads, 0.03, 0.62, trunk[0], onBark(0.94));
 }
 
 // The fruit of the cannonball tree hang from its trunk. Their stalks stay when the leaves are thinned out.

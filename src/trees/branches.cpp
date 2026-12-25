@@ -352,7 +352,8 @@ void Branches::grow(int i, double u, double a, const std::optional<Scaffold::For
   }
   if (is_highest && (k.andean || stem == 0)) clotheTip(leader, radius, base);
   if (grow_.leaves.organ == "redbud") grow_.leaves.flowers(main, base, 1.19);
-  // The heads of `blossoms` that sit on bare wood, `wood` of them, come here.
+  if (const double count = grow_.leaves.blossoms ? grow_.leaves.blossoms->number("wood") : 0)
+    grow_.leaves.heads(main, count, 0.16, 0.9, base, [&](double t) { return 0.9 * taperRadius(radius, t, 1, 0.027); });
   hangRoots(main, u);
   const int forks = fork && fork->is_gum ? std::max(1, int(rounded(p.forks * (0.69 + 0.12 * r())))) : int(p.forks);
   const Branch branch{i, u, a, fork, std::hypot(reach, y * response_.lateral), radius, tip_scale, stem, is_highest, is_last};
@@ -701,7 +702,8 @@ void Branches::dress(const Branch& branch, const Limb& shoot, const V3& cluster,
     const double az = leaves.random() * PI;
     for (const double angle : {az, az + PI / 2}) leaves.blade(top, dir, radial(angle), size, cluster, light + 0.42, 0.49, true);
   }
-  // The heads of `blossoms` that sit on shoots, `per` of them, come here.
+  if (const Row* flower = leaves.blossoms)
+    leaves.heads(shoot, flower->number("per"), flower->number("along.0", 0.88), flower->number("along.1", 1), cluster);
   if (kind_.babul && p.shape == "wattle" && leaves.has_plumes) {
     if (p.density && leaves.random() < 0.38 * p.density) {
       const double size = p.height * response_.blade * 0.0065 * (1 + 0.24 * j());
