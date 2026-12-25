@@ -155,6 +155,12 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   } else {
     n = ((end - cluster).normalized() + up * 0.65 + dir * 0.32).normalized();
   }
+  if (profile.turned && !is_blossom) {
+    // Large soft leaves face out of the crown. Now and then one turns over and shows its pale side.
+    const double facing = (side.y * dir.z - side.z * dir.y) * base.x + (side.x * dir.y - side.y * dir.x) * base.z +
+                          (side.z * dir.x - side.x * dir.z) * 0.08 * p.height;
+    if ((facing < 0) != (leaves % profile.turned == 2)) side = -side;
+  }
   // A flower at the foot of a leaf must not change the shoot.
   Random& rand = blossoms && is_blossom ? flower_random : is_axillary_ && is_blossom ? organ_random_ : random;
   const double shade = (0.945 + (rand() * 2 - 1) * (is_twig ? 0.074 : 0.22)) * tint;
@@ -163,6 +169,11 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   for (int c = 0; c < 3; c++)
     colour[c] = has_organ_atlas_ ? shade * (1 + (ratio - 0.3) * 0.45)
                                  : std::min(4.2, colour[c] / std::max(0.012, leaf_colour_[c] * 0.7 + tip_colour_[c] * 0.3)) * shade;
+  if (kind_.bush && is_blossom && is_bloom_) {
+    // Takes the yellow cast off the pale petals of shrubs.
+    colour.g *= 1.04;
+    colour.b *= 1.14;
+  }
   if (is_twig && !has_organ_atlas_) {
     // The needles of one tree have the same hue, with a trace of the colour of the tips.
     const double mean = 0.2126 * colour.r + 0.7152 * colour.g + 0.0722 * colour.b;
@@ -209,6 +220,10 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     } else if (profile.spray && profile.spray->span) {
       size *= profile.spray->span / *profile.twigs;
     }
+  }
+  if (profile.sunTile && !is_blossom && variant < 2) {
+    const double sun = base.y / p.height + 0.7 * std::hypot(base.x, base.z) / (p.height * p.spread) + 0.3 * (roll - 0.5);
+    variant = sun > *profile.sunTile ? 1 : 0;
   }
   if (autumn_ && !is_blossom && !(variant >= 2 && (blossoms || (has_organ_atlas_ && p.organ == "native")))) autumn_->apply(base, roll, shade, colour);
 
@@ -261,6 +276,32 @@ void Foliage::bend(double size, const V3& dir, const V3& side, double turn, doub
       mesh.setNormal(i, (across + side * k) * (1 / std::sqrt(1 + k * k)));
     }
   }
+}
+
+void Foliage::bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
+                    const V3& normal, double cup, double round) {
+  // Slightly offsets the yellow cast of warm light on pale petals.
+  tint *= 0.76;
+  const Colour colour{tint, tint * 1.02, tint * 1.07};
+  const uint32_t first = batch.count;
+  for (int row = 0; row < rows; row++)
+    for (int column = 0; column <= 2; column++) {
+      const double y = double(row) / (rows - 1), x = column - 1;
+      const double edge = x * x + (rows > 2 ? square(2 * y - 1) : 0);
+      V3 n = normal + side * (x * round);
+      // A deep cup closes over a berry, so its light turns in both directions.
+      if (cup < -0.4) n += dir * ((2 * y - 1) * round);
+      batch.vertex(base + dir * (size * y) + side * (size * half_width * x) + normal * (size * cup * edge), n.normalized(),
+                   (tile % 2 + 0.5 + x * 0.495) * 0.5, (tile / 2 + 0.005 + y * 0.99) * 0.5, colour);
+    }
+  // The front must face the way the normal points, or the flower is lit from behind.
+  const bool is_front = side.cross(dir).dot(normal) > 0;
+  for (uint32_t row = first; row + 3 < batch.count; row += 3)
+    for (uint32_t i = row; i < row + 2; i++) {
+      if (is_front) batch.quad(i, i + 1, i + 4, i + 3);
+      else batch.quad(i + 1, i, i + 3, i + 4);
+    }
+  leaves++;
 }
 
 // Ribs run out from the stalk over a grid in polar form. The tips of the fingers bend on their own.
@@ -339,7 +380,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
                         : (has_native_boughs && (kind.larch || kind.redwood || kind.bald)) || kind.spruce ? 9
                         : kind.oak ? 19
                                    : 17;
-  const int count = int(rounded(p.density / p.leaf_spacing * response_.spacing * number * multiplier * (1 + j() * 0.25)));
+  const int count = int(rounded(p.density / p.leaf_spacing * response_.spacing * number * multiplier * profile.dense * (1 + j() * 0.25)));
   const double phase = random() * 6.28;
   const int group = p.arrangement == "opposite" || (is_native && is_opposite_gum_) ? 2
                     : p.arrangement == "whorled"                                   ? int(p.whorl_size)

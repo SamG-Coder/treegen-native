@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "kind.hpp"
+#include "../table.hpp"
 #include "leaves.hpp"
 #include "wood.hpp"
 
@@ -28,6 +29,9 @@ class AutumnColours {
   Colour mean_, atlas_, gold_, late_;
 };
 
+// The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
+const Row* treeFlower(const Recipe& recipe);
+
 class Foliage {
  public:
   // `leaf_size` is the size before the height of the tree was taken into account.
@@ -43,6 +47,10 @@ class Foliage {
   // Turns the straight blade that was drawn last into an arc that tightens towards its tip, with both flanks raised
   // into a channel: `bendBlade` in coast-models.js.
   void bend(double size, const V3& dir, const V3& side, double turn, double fold);
+  // A card with a flower or fruit of a shrub, with a normal of its own: `bloomCard`. `cup` lifts its rim towards the
+  // viewer, and `round` turns the normals of the two flanks.
+  void bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
+             const V3& normal, double cup, double round);
   // The pleated leaf of a fan palm.
   void fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry = false);
 

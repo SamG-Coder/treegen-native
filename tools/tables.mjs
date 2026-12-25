@@ -21,14 +21,31 @@ const TABLES = {
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
   shrub_leaves: ['plants/shrub-styles.js', 'shrubLeaves'],
+  shrub_styles: ['plants/shrub-styles.js', 'shrubStyles'],
+  shrub_habits: ['plants/shrub-styles.js', 'shrubHabits'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
   evergreens: ['plants/evergreens.js', 'evergreenPresets', 'barkType'],
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
   scaffolds: ['plants/australian-trees.js', 'australianCrowns'],
   fronds: ['plants/fronds.js', 'fronds'],
+  seed_heads: ['plants/seed-heads.js', 'seedHeads'],
+  leafy_shoots: ['plants/seed-heads.js', 'leafyShoots'],
+  tussocks: ['plants/seed-heads.js', 'tussocks'],
+  bark_sheets: ['plants/sheet-bark.js', 'skins'],
+  bark_flakes: ['plants/sheet-bark.js', 'flaked'],
+  bark_plates: ['plants/sheet-bark.js', 'planes'],
+  bark_canes: ['plants/sheet-bark.js', 'canes'],
 }
 
 const quote = (text) => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (c) => [...Buffer.from(c)].map((b) => '\\' + b.toString(8).padStart(3, '0')).join(''))
+
+// A table of a module, also one that it keeps to itself.
+async function tableOf(module, name) {
+  const url = new URL(module, TREEGEN), exported = (await import(url))[name]
+  if (exported) return exported
+  const source = readFileSync(url, 'utf8').replace(/from '(\..*?)'/g, (_, path) => `from '${new URL(path, url)}'`)
+  return (await import('data:text/javascript,' + encodeURIComponent(`${source}\nexport { ${name} }`)))[name]
+}
 
 function cellsOf(row, prefix = '') {
   return Object.entries(row).flatMap(([key, value]) => {
@@ -142,8 +159,19 @@ write('timbers', new Function(`return ${timbers}`)(), 'From \`timbers\` in cut-w
 write('timber_of', Object.fromEntries(woody.map(({ species }) => [species, timberFor(species)]).filter(([, timber]) => timber !== 'plain')),
       'The timber of a species, from \`timberFor\` in cut-wood.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
-  const rows = (await import(TREEGEN + module))[name]
+  const rows = await tableOf(module, name)
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }
   if (columns) for (const [key, row] of Object.entries(plain)) plain[key] = Object.fromEntries(columns.split(',').map((column) => [column, row[column]]))
   write(table, plain, `From \`${name}\` in ${module}.`)
 }
+// An outline is one word, `x,y,nerve x,y,nerve ...`, and a function only a mark: plants/wild_draws.cpp has it.
+const { wildPlans } = await import(TREEGEN + 'plants/wild-plans.js')
+const { outlines } = await import(TREEGEN + 'plants/wild-organs.js')
+const plain = (value, key) => {
+  if (typeof value === 'function') return 1
+  if (key === 'outline') return (outlines[value] ?? value).map((point) => point.join()).join(' ')
+  if (Array.isArray(value)) return value.map((item) => plain(item))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plain(item, key)]))
+  return value
+}
+write('wild_plans', plain(wildPlans), 'From `wildPlans` in plants/wild-plans.js.')

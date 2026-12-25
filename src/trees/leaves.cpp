@@ -257,6 +257,7 @@ constexpr struct {
     {"joints", &LeafProfile::joints},
     {"cleft", &LeafProfile::cleft},
     {"twigs", &LeafProfile::twigs},
+    {"sunTile", &LeafProfile::sunTile},
 };
 constexpr struct {
   std::string_view name;
@@ -318,6 +319,8 @@ void apply(LeafProfile& profile, const Row& row, std::string_view prefix = {}) {
     else if (name == "marble") profile.marble = cell.number;
     else if (name == "thin") profile.thin = cell.number;
     else if (name == "upright") profile.upright = cell.number;
+    else if (name == "dense") profile.dense = cell.number;
+    else if (name == "turned") profile.turned = int(cell.number);
     else if (name == "wave") profile.wave = cell.number;
     else if (name == "refine") profile.refine = cell.number;
     else if (name == "keepGrid") profile.keepGrid = cell.number != 0;

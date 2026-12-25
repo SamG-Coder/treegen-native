@@ -105,6 +105,9 @@ struct LeafProfile {
   double marble = 0;  // pale islands between the veins
   double thin = 1;    // needles
   double upright = 0;  // how much the leaves on a shoot point up
+  double dense = 1;    // how many there are on a shoot
+  int turned = 0;      // leaves face out of the crown, but one in so many shows its pale side
+  Number sunTile;      // from this height on leaves take the second picture
   double wave = 0;     // of the margins of modelled leaves
   double refine = 64000;  // how many triangles modelled leaves may take
   bool keepGrid = false;  // leaves that are never modelled
