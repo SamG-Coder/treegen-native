@@ -33,15 +33,15 @@ struct Greens {
     draw.tube(from, to, max(base, min_radius), max(tip, min_radius), leaf, sides);
   }
 
-  void foliage(const V3& node, double angle, double size, bool flush = false) {
+  void foliage(const V3& node, double angle, double size, double flush = 0) {
     const double len = length * size, half = width * size;
     const double reach = mantle ? 0.84 : mint ? 0.19 : 0.46;
     const double lift = mantle ? 0.64 + 0.64 * random() : 0.25;
     const V3 foot = beside(node, angle, len * reach, len * lift);
     stem(node, foot, len * 0.032, len * 0.021);
     Colour colour = leaf * (0.72 + 0.78 * random());
-    if (flush && !dry) colour = colour.lerp(Colour("#d62980"), 0.95 - fade);
-    const double pitch = flush ? 0.8 : random() * 0.73 - 0.46;
+    if (flush > 0 && !dry) colour = colour.lerp(Colour("#d62980"), 0.95 - fade);
+    const double pitch = flush > 0 ? 0.8 : random() * 0.73 - 0.46;
     const double rise = max(-0.87 * foot.y, len * (pitch - fade * 0.25));
     if (mantle) {
       // Overlap the flanks of nine folded lobes, leaving a notch at the petiole.
@@ -58,7 +58,7 @@ struct Greens {
                      .ripple = mint ? 0.14 : 0.072,
                      .rows = mint ? 22 : 14,
                      .phase = angle};
-    if (flush) style.tip_colour = colour.lerp(leaf, 0.72);
+    if (flush > 0) style.tip_colour = colour.lerp(leaf, 1 - flush);
     style.torsion = random() - 0.5;
     draw.blade(foot, up, ray(angle), len, half, rise, len * 0.15, colour, style);
     if (arrow || mustard)
@@ -154,8 +154,11 @@ struct Greens {
         if (spinach) {
           const V3 tip = beside(node, azimuth, p.spread * (0.55 - 0.375 * t), 0.24 - 0.13 * t);
           stem(node, tip, 0.0026, 0.0016);
+          // The innermost leaves of every shoot are magenta. The next one keeps only a magenta base below a green tip,
+          // so that no whole leaf takes the brown between both colours.
+          constexpr double flushes[] = {0, 0, 0, 0, 0, 0.2, 0.9, 1};
           for (int k = 1; k <= 8; ++k)
-            foliage(node.lerp(tip, min(1.0, k / 6.0)), azimuth + turn * k, size * (0.95 - 0.073 * k), k > 5);
+            foliage(node.lerp(tip, min(1.0, k / 6.0)), azimuth + turn * k, size * (0.95 - 0.073 * k), flushes[k - 1]);
           if (t > 0.57) spike(tip, beside(tip, azimuth, 0.014, 0.064), azimuth);
         }
       }
