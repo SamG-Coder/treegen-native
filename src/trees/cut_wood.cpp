@@ -18,8 +18,12 @@ constexpr double cut_reach = 0.47;
 
 // The trunk fills most of the picture when it is cut. Branches share the rest, or a quarter each without one.
 std::vector<CutTile> cutTiles(bool has_trunk) {
-  if (!has_trunk) return {{0, 0, 0.5, false, false}, {0.5, 0, 0.5, false, true}, {0, 0.5, 0.5, false, false}, {0.5, 0.5, 0.5, false, true}};
-  std::vector<CutTile> tiles = {{0, 0, 0.75, true, true}};
+  std::vector<CutTile> tiles;
+  if (!has_trunk) {
+    for (int i = 0; i < 4; i++) tiles.push_back({(i % 2) / 2.0, (i / 2) / 2.0, 0.5, false, i % 2 == 1});
+    return tiles;
+  }
+  tiles.push_back({0, 0, 0.75, true, true});
   constexpr int places[][2] = {{3, 0}, {3, 1}, {3, 2}, {3, 3}, {2, 3}, {1, 3}, {0, 3}};
   for (const auto& [x, y] : places) tiles.push_back({x / 4.0, y / 4.0, 0.25, false, tiles.size() % 2 == 0});
   return tiles;
@@ -43,8 +47,8 @@ struct Timber {
 Timber timberOf(std::string_view species) {
   const Row& kind = tables::timber_of(species);
   const Row& row = tables::timbers(kind ? kind.text("value") : "plain");
-  return {rgb(row.text("heart")), rgb(row.text("sap")), row.number("share"), row.number("late"), row.number("pores"),
-          row.number("rays"), row.has("strands")};
+  return {rgb(row.text("heart")), rgb(row.text("sap")), row.number("share"), row.number("late"),
+          row.number("pores"),    row.number("rays"),   row.has("strands")};
 }
 
 // What befell the wood, and how much of it: from 0 to 1.
@@ -125,8 +129,8 @@ void around(double x, double y, double reach, int size, const Work& work) {
 }
 
 // Splits from drying run along the rays: short ones open from the bark inwards, the main ones from the pith.
-std::vector<float> dryingSplits(Random& random, const Noise& noise, int size, double radius, const std::array<double, 2>& pith,
-                                double age, bool is_trunk) {
+std::vector<float> dryingSplits(Random& random, const Noise& noise, int size, double radius,
+                                const std::array<double, 2>& pith, double age, bool is_trunk) {
   std::vector<float> gap(size_t(size) * size_t(size));
   const double centre = size / 2.0;
   const int main = 1 + (random() < 0.5) + int(rounded(age * 1.6));
@@ -145,7 +149,8 @@ std::vector<float> dryingSplits(Random& random, const Noise& noise, int size, do
       // A split follows one ray, then steps across to the next.
       const double drift = 0.034 * (noise.noise(r, lane, 9, 64) - 0.5) + 0.012 * (noise.noise(r, lane, 41, 64) - 0.5);
       const double a = angle + bend * t + drift / max(0.12, r), across = sin(a), along = cos(a);
-      const double x = centre + radius * (pith[0] * (1 - r) + r * along), y = centre + radius * (pith[1] * (1 - r) + r * across);
+      const double x = centre + radius * (pith[0] * (1 - r) + r * along),
+                   y = centre + radius * (pith[1] * (1 - r) + r * across);
       const double open = is_inner ? pow(sin(PI * (0.14 + 0.86 * t)), 0.7) : pow(t, 0.6);
       const double half = width * open * (0.55 + 0.9 * noise.noise(r, lane + 0.37, 23, 64));
       around(x, y, std::ceil(half + 1), size, [&](int u, int v) {
@@ -165,7 +170,8 @@ std::vector<float> strandEnds(Random& random, int size, double radius) {
   for (int i = 0; i < 2300; i++) {
     const double r = 0.96 * pow(random(), 0.36), a = random() * 2 * PI;
     const double x = size / 2.0 + radius * r * cos(a), y = size / 2.0 + radius * r * sin(a);
-    const double dot = max(0.55, radius * (0.0052 + 0.005 * random()) * (1.2 - 0.4 * r)), shade = 0.55 + 0.45 * random();
+    const double dot = max(0.55, radius * (0.0052 + 0.005 * random()) * (1.2 - 0.4 * r)),
+                 shade = 0.55 + 0.45 * random();
     around(x, y, std::ceil(dot + 1), size, [&](int u, int v) {
       float& here = dots[size_t(v) * size_t(size) + size_t(u)];
       here = max(here, float(shade * clamp(dot - std::hypot(u + 0.5 - x, v + 0.5 - y) + 0.5)));
@@ -178,7 +184,8 @@ std::vector<float> strandEnds(Random& random, int size, double radius) {
 
 class EndPainter {
  public:
-  EndPainter(Canvas& canvas, const Recipe& recipe, const CutTile& tile, int index, const Timber& timber, const Look& look);
+  EndPainter(Canvas& canvas, const Recipe& recipe, const CutTile& tile, int index, const Timber& timber,
+             const Look& look);
   void paint();
 
  private:
@@ -200,8 +207,6 @@ class EndPainter {
   void overgrow(const Spot& at, Texel& to) const;
   void snow(const Spot& at, Texel& to) const;
 
-  std::vector<float> outline(double low, int w1, int h1, double high, int w2) const;
-
   static constexpr int angles_ = 2048;
   Canvas& canvas_;
   const Timber& timber_;
@@ -220,25 +225,41 @@ class EndPainter {
   Rgb bark_, inner_bark_;
 };
 
-EndPainter::EndPainter(Canvas& canvas, const Recipe& p, const CutTile& tile, int index, const Timber& timber, const Look& look)
-    : canvas_(canvas), timber_(timber), look_(look), is_trunk_(tile.is_trunk), has_snow_(look.has_snow && tile.is_level),
-      size_(int(rounded(tile.size * canvas.n))), left_(int(rounded(tile.x * canvas.n))), top_(int(rounded(tile.y * canvas.n))),
-      random_(p.seed + 6173 + 331 * index), noise_(p.seed + 419 + 97 * index), radius_(size_ * cut_reach),
-      rind_(timber.has_strands ? 0.045 : is_trunk_ ? 0.052 : 0.082), edge_(is_trunk_ ? 0.0035 : 0.007),
-      bands_(angles_), fronts_(angles_) {
+EndPainter::EndPainter(Canvas& canvas, const Recipe& p, const CutTile& tile, int index, const Timber& timber,
+                       const Look& look)
+    : canvas_(canvas),
+      timber_(timber),
+      look_(look),
+      is_trunk_(tile.is_trunk),
+      has_snow_(look.has_snow && tile.is_level),
+      size_(int(rounded(tile.size * canvas.n))),
+      left_(int(rounded(tile.x * canvas.n))),
+      top_(int(rounded(tile.y * canvas.n))),
+      random_(p.seed + 6173 + 331 * index),
+      noise_(p.seed + 419 + 97 * index),
+      radius_(size_ * cut_reach),
+      rind_(timber.has_strands ? 0.045
+            : is_trunk_        ? 0.052
+                               : 0.082),
+      edge_(is_trunk_ ? 0.0035 : 0.007),
+      bands_(angles_),
+      fronts_(angles_) {
   const double a = random_() * 2 * PI, d = (is_trunk_ ? 0.1 : 0.15) * (0.3 + 0.7 * random_());
   pith_ = {d * cos(a), d * sin(a)};
   inside_ = 1 - pith_[0] * pith_[0] - pith_[1] * pith_[1];
   const int years = is_trunk_ ? 46 + int(rounded(16 * random_())) : 11 + int(rounded(9 * random_()));
   rings_.emplace(random_, years, radius_);
-  if (timber.has_strands) dots_ = strandEnds(random_, size_, radius_);
-  else gap_ = dryingSplits(random_, noise_, size_, radius_, pith_, max(look.age, 0.9 * look.char_coal), is_trunk_);
+  if (timber.has_strands)
+    dots_ = strandEnds(random_, size_, radius_);
+  else
+    gap_ = dryingSplits(random_, noise_, size_, radius_, pith_, max(look.age, 0.9 * look.char_coal), is_trunk_);
   share_ = timber.share * (is_trunk_ ? 1 : 0.86) * (0.94 + 0.12 * random_());
   saw_ = random_() * PI;
   arc_ = 0.12 + 0.2 * random_();
   for (int i = 0; i < angles_; i++) {
     const double turn = (i + 0.5) / angles_;
-    bands_[size_t(i)] = float(0.5 + 0.55 * (noise_.noise(turn, 0.13, 11, 7) - 0.5) + 0.5 * (noise_.noise(turn, 0.61, 53, 7) - 0.5) - 0.5);
+    bands_[size_t(i)] = float(0.5 + 0.55 * (noise_.noise(turn, 0.13, 11, 7) - 0.5) +
+                              0.5 * (noise_.noise(turn, 0.61, 53, 7) - 0.5) - 0.5);
     fronts_[size_t(i)] = float(noise_.noise(turn, 0.3, 9, 5) - 0.5);
   }
   bark_ = rgb(p.bark);
@@ -263,13 +284,16 @@ void EndPainter::write(int u, int v, const Texel& texel) {
 void EndPainter::timber(const Spot& at, size_t texel, Texel& to) const {
   const Timber& wood = timber_;
   const double dx = at.x / at.rim - pith_[0], dy = at.y / at.rim - pith_[1], lean = dx * pith_[0] + dy * pith_[1];
-  const double away = (lean + sqrt(lean * lean + inside_ * (dx * dx + dy * dy))) / inside_, turn = atan2(dy, dx) / (2 * PI) + 0.5;
-  const double wave = 0.022 * (noise_.noise(turn, away * 0.5, 7, 5) - 0.5) + 0.011 * (noise_.noise(turn, away, 23, 9) - 0.5);
+  const double away = (lean + sqrt(lean * lean + inside_ * (dx * dx + dy * dy))) / inside_,
+               turn = atan2(dy, dx) / (2 * PI) + 0.5;
+  const double wave =
+      0.022 * (noise_.noise(turn, away * 0.5, 7, 5) - 0.5) + 0.011 * (noise_.noise(turn, away, 23, 9) - 0.5);
   const double q = clamp(away + wave * min(1.0, away * 4));
   const size_t k = size_t(min(rings_->n - 1.0, std::floor(q * rings_->n)));
   const double streak = noise_.noise(turn, (rings_->year[k] + 0.5) / 64, 19, 64);
   const double front_noise = fronts_[size_t(std::floor(turn * angles_)) % angles_];
-  const double old = wood.has_strands ? 1 - pow(q, 1.6) : 1 - smoothstep(q + 0.09 * front_noise, share_ - 0.035, share_ + 0.025);
+  const double old =
+      wood.has_strands ? 1 - pow(q, 1.6) : 1 - smoothstep(q + 0.09 * front_noise, share_ - 0.035, share_ + 0.025);
   // A darker line often marks the place where sapwood turns to heartwood.
   const double front = wood.has_strands || abs(q - share_) > 0.08 ? 0 : exp(-square((q - share_) / 0.028)) * 0.5 * old;
   const double tone = 1 + 0.09 * at.blotch + 0.07 * at.coarse + 0.075 * at.fine;
@@ -280,7 +304,8 @@ void EndPainter::timber(const Spot& at, size_t texel, Texel& to) const {
   } else {
     const double late = rings_->late[k] * wood.late * (0.55 + 0.9 * streak);
     const double pores = rings_->pore[k] * wood.pores * (0.35 + 1.3 * pow(clamp(at.fine + 0.5), 1.6));
-    const double rays = wood.rays * (noise_.noise(turn + 0.004 * sin(9 * q), 0.2 + 0.5 * q, 251, 4) - 0.46) * min(1.0, q * 3);
+    const double rays =
+        wood.rays * (noise_.noise(turn + 0.004 * sin(9 * q), 0.2 + 0.5 * q, 251, 4) - 0.46) * min(1.0, q * 3);
     dark = 0.5 * late + 0.36 * pores + front * 0.3 - 0.17 * rays;
     to.lift += (0.06 + 0.16 * look_.age) * late - 0.13 * pores + 0.03 * rays;
     // The pith is a small soft core, usually darker and a little sunken.
@@ -294,16 +319,18 @@ void EndPainter::timber(const Spot& at, size_t texel, Texel& to) const {
   const double pass = along + arc_ * across * across;
   const double teeth = noise_.noise(0.5 + pass * 0.31, 0.5 + across * 0.05, kerfs, 5) - 0.5;
   const double stroke = noise_.noise(0.5 + pass * 0.31, 0.5 + across * 0.03, int(rounded(0.22 * kerfs)), 3) - 0.5;
-  const double fresh = (is_trunk_ ? 1 : 0.62) * (1 - 0.75 * look_.age), mark = 1 + (0.09 * teeth + 0.05 * stroke) * fresh;
+  const double fresh = (is_trunk_ ? 1 : 0.62) * (1 - 0.75 * look_.age),
+               mark = 1 + (0.09 * teeth + 0.05 * stroke) * fresh;
   to.lift += (0.12 * teeth + 0.09 * stroke) * fresh + 0.05 * at.fine;
   constexpr Rgb darkness = {0.62, 0.8, 0.95};
   to.colour = mixed(wood.sap, wood.heart, old);
   for (size_t c = 0; c < 3; c++) to.colour[c] = to.colour[c] * tone * (1 - darkness[c] * dark) * mark;
   to.rough = 0.86 - 0.1 * dark + 0.05 * at.fine;
-  if (look_.age > 0) weather(at, q, turn, streak, to);
+  weather(at, q, turn, streak, to);
   if (const double split = gap_.empty() ? 0 : gap_[texel]) {
     const double deep = 1 - 0.8 * split;
-    to.colour = {to.colour[0] * deep, to.colour[1] * deep * (1 - 0.08 * split), to.colour[2] * deep * (1 - 0.14 * split)};
+    to.colour = {to.colour[0] * deep, to.colour[1] * deep * (1 - 0.08 * split),
+                 to.colour[2] * deep * (1 - 0.14 * split)};
     to.shade *= 1 - 0.6 * split;
     to.lift -= 0.42 * split;
   }
@@ -317,19 +344,22 @@ void EndPainter::weather(const Spot& at, double q, double turn, double streak, T
   const double age = look_.age;
   const double cloud = noise_.noise(at.u + 0.04 * at.coarse, at.v + 0.04 * at.fine, 13, 13) - 0.5;
   const double light = (0.3 * to.colour[0] + 0.59 * to.colour[1] + 0.11 * to.colour[2]) / 196;
-  const double mould = age * smoothstep(0.52 * q * q + 0.42 * (streak - 0.5) + 0.75 * cloud + 0.5 * at.blotch + 0.2, 0.34, 0.8);
+  const double mould =
+      age * smoothstep(0.52 * q * q + 0.42 * (streak - 0.5) + 0.75 * cloud + 0.5 * at.blotch + 0.2, 0.34, 0.8);
   const double bleach = clamp(pow(age, 0.75) * (0.86 + 0.4 * at.blotch + 0.35 * cloud)) * 0.86;
   // Checks as fine as hairs open all over a face that has stood in the sun.
   const double hair = age * smoothstep(noise_.noise(turn, 0.3 + 1.3 * q, 253, 9), 0.7, 0.9) * min(1.0, q * 4) * 0.42;
   constexpr Rgb grey = {156, 150, 141}, decay = {0.5, 0.48, 0.44};
-  for (size_t c = 0; c < 3; c++) to.colour[c] = mix(to.colour[c], grey[c] * light, bleach) * (1 - decay[c] * mould) * (1 - hair);
+  for (size_t c = 0; c < 3; c++)
+    to.colour[c] = mix(to.colour[c], grey[c] * light, bleach) * (1 - decay[c] * mould) * (1 - hair);
   to.lift -= 0.24 * hair;
   to.rough = mix(to.rough, 0.95, age);
 }
 
 void EndPainter::rind(const Spot& at, double skin, Texel& to) const {
   const double q = clamp((at.r - at.rim) / at.band);
-  const double crumb = noise_.noise(at.around, at.r, 197, 89) - 0.5, layer = noise_.noise(at.around, at.r * 1.7, 29, 151) - 0.5;
+  const double crumb = noise_.noise(at.around, at.r, 197, 89) - 0.5,
+               layer = noise_.noise(at.around, at.r * 1.7, 29, 151) - 0.5;
   const double chunk = noise_.noise(at.around, 0.4 + 0.3 * at.r, 67, 9);
   const double inner = timber_.has_strands ? 0 : 1 - smoothstep(q + 0.35 * (chunk - 0.5), 0.16, 0.42);
   const double crack = smoothstep(chunk + 0.5 * crumb, 0.62, 0.9) * smoothstep(q, 0.25, 0.7);
@@ -340,8 +370,11 @@ void EndPainter::rind(const Spot& at, double skin, Texel& to) const {
   for (double& c : cork) c *= tone;
   const double relief = 0.4 + 0.34 * crumb + 0.18 * layer - 0.36 * crack - 0.2 * smoothstep(at.r, 0.8, 1.05);
   const double open = 0.8 - 0.3 * crack;
-  if (skin == 1) to = {cork, relief, 0.95, open};
-  else to = {mixed(to.colour, cork, skin), mix(to.lift, relief, skin), mix(to.rough, 0.95, skin), mix(to.shade, open, skin)};
+  if (skin == 1)
+    to = {cork, relief, 0.95, open};
+  else
+    to = {mixed(to.colour, cork, skin), mix(to.lift, relief, skin), mix(to.rough, 0.95, skin),
+          mix(to.shade, open, skin)};
   for (double& c : to.colour) c *= 1 - seam;
   to.lift -= 0.25 * seam;
   to.shade *= 1 - 0.4 * seam;
@@ -351,7 +384,8 @@ void EndPainter::rind(const Spot& at, double skin, Texel& to) const {
 void EndPainter::burn(const Spot& at, Texel& to) const {
   const double light = (0.3 * to.colour[0] + 0.59 * to.colour[1] + 0.11 * to.colour[2]) / 190;
   const double burnt = clamp(look_.char_coal * (1.02 + 0.5 * at.blotch + 0.35 * at.coarse));
-  const double coal = 4 + 24 * light * light * (1 + 0.8 * at.fine) + 17 * smoothstep(at.blotch + 0.45 * at.coarse, 0.1, 0.4);
+  const double coal =
+      4 + 24 * light * light * (1 + 0.8 * at.fine) + 17 * smoothstep(at.blotch + 0.45 * at.coarse, 0.1, 0.4);
   const Rgb faint = {0.55 * to.colour[0], 0.42 * to.colour[1], 0.32 * to.colour[2]};
   to.colour = mixed(faint, {1.12 * coal, coal, 0.93 * coal}, burnt);
   to.rough = mix(to.rough, 0.82, burnt);
@@ -359,7 +393,8 @@ void EndPainter::burn(const Spot& at, Texel& to) const {
 
 // Moss creeps in over the bark and sits in cushions on the wood.
 void EndPainter::overgrow(const Spot& at, Texel& to) const {
-  const double hold = 0.5 * smoothstep(at.r, 0.4, 1) + 0.95 * (noise_.noise(at.u + 0.05 * at.coarse, at.v + 0.05 * at.fine, 11, 11) - 0.5);
+  const double hold = 0.5 * smoothstep(at.r, 0.4, 1) +
+                      0.95 * (noise_.noise(at.u + 0.05 * at.coarse, at.v + 0.05 * at.fine, 11, 11) - 0.5);
   const double cushion = smoothstep(hold + 0.4 * at.coarse + 0.3 * at.fine, 0.24, 0.44);
   const double tone = 0.86 + 0.75 * at.fine + 0.5 * at.coarse + 0.3 * at.blotch;
   to.colour = mixed(to.colour, {80 * tone, 110 * tone, 40 * tone}, cushion);
@@ -370,11 +405,13 @@ void EndPainter::overgrow(const Spot& at, Texel& to) const {
 
 // One smooth pad that has melted back from the edge here and there.
 void EndPainter::snow(const Spot& at, Texel& to) const {
-  const double hem = 0.92 + 0.15 * (noise_.noise(at.around, 0.77, 9, 7) - 0.5) + 0.05 * (noise_.noise(at.around, 0.31, 31, 7) - 0.5);
+  const double hem =
+      0.92 + 0.15 * (noise_.noise(at.around, 0.77, 9, 7) - 0.5) + 0.05 * (noise_.noise(at.around, 0.31, 31, 7) - 0.5);
   const double pad = 1 - smoothstep(at.r + 0.012 * at.fine, hem - 0.022, hem + 0.012);
   const double white = 238 + 12 * at.blotch + 9 * at.coarse + 7 * at.fine;
   to.colour = mixed(to.colour, {0.965 * white, 0.985 * white, 1.012 * white}, pad);
-  const double relief = 0.5 + 0.22 * (1 - smoothstep(at.r, hem - 0.16, hem)) + 0.12 * at.blotch + 0.08 * at.coarse + 0.05 * at.fine;
+  const double relief =
+      0.5 + 0.22 * (1 - smoothstep(at.r, hem - 0.16, hem)) + 0.12 * at.blotch + 0.08 * at.coarse + 0.05 * at.fine;
   to.lift = mix(to.lift, relief, pad);
   to.rough = mix(to.rough, 0.93, pad);
   to.shade = mix(to.shade, 1, pad);
@@ -383,7 +420,10 @@ void EndPainter::snow(const Spot& at, Texel& to) const {
 void EndPainter::paintRow(int row) {
   const double centre = size_ / 2.0, v = double(row) / size_;
   for (int column = 0; column < size_; column++) {
-    Spot at{.x = (column + 0.5 - centre) / radius_, .y = (row + 0.5 - centre) / radius_, .u = double(column) / size_, .v = v};
+    Spot at{.x = (column + 0.5 - centre) / radius_,
+            .y = (row + 0.5 - centre) / radius_,
+            .u = double(column) / size_,
+            .v = v};
     at.r = sqrt(at.x * at.x + at.y * at.y);
     const double middle = noise_.noise(at.u, v, 71, 71);
     if (at.r > 1.1) {
@@ -435,7 +475,8 @@ CutEnds cutEnds(const Recipe& p) {
   return p.tip_radius > 0.1 || isLopped(p.habit) ? CutEnds::limbs : CutEnds::none;
 }
 
-CutChart::CutChart(const Recipe& p) : is_snowy_(p.habit == "snow"), tiles_(cutTiles(cutEnds(p) == CutEnds::trunk)), random_(p.seed + 5501) {
+CutChart::CutChart(const Recipe& p)
+    : is_snowy_(p.habit == "snow"), tiles_(cutTiles(cutEnds(p) == CutEnds::trunk)), random_(p.seed + 5501) {
   next_ = size_t(random_() * std::ranges::count(tiles_, false, &CutTile::is_trunk));
 }
 
@@ -458,7 +499,9 @@ Maps paintCutWood(const Recipe& p) {
   const int n = int(p.bark_resolution ? p.bark_resolution : p.resolution);
   Canvas canvas(min(2048, max(n, has_trunk ? min(1024, 4 * n) : min(512, 2 * n))));
   const Timber timber = timberOf(p.species);
-  const Look look{p.habit == "dead" || p.habit == "moss" ? 0.35 : 0, p.habit == "charred" ? 0.9 : 0, p.habit == "moss", p.habit == "snow"};
+  // Every end has stood in the weather for a while, those of dead trees for longer.
+  const Look look{p.habit == "dead" || p.habit == "moss" ? 0.6 : 0.25, p.habit == "charred" ? 0.9 : 0,
+                  p.habit == "moss", p.habit == "snow"};
   const std::vector<CutTile> tiles = cutTiles(has_trunk);
   for (int i = 0; i < int(tiles.size()); i++) EndPainter(canvas, p, tiles[size_t(i)], i, timber, look).paint();
   return finishMaps(std::move(canvas), Surface::cut, false);

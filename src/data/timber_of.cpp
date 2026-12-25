@@ -4,6 +4,7 @@
 namespace treegen::tables {
 
 static const char* const rows[] = {
+    "English Oak\tvalue='oak",
     "Silver Birch\tvalue='pale",
     "Red Maple\tvalue='pale",
     "Blue Spruce\tvalue='spruce",
