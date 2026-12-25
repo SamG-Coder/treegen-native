@@ -21,7 +21,9 @@ struct Sprig {
   double radius;  // of the stem
 };
 
-// The flowers here are those of species that have no style in tables::shrub_styles.
+// The flowers here are those of species that have no style in tables::shrub_styles. Species with a style get here only
+// when another organ is chosen. JavaScript then still goes through their older flowers without showing them, and the
+// random numbers that takes shift every later leaf. So `dress` draws as many, with the same odds.
 class Shrub {
  public:
   explicit Shrub(Grower& grow)
@@ -263,7 +265,10 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
     if (is_aak) {
       // Pairs of broad leaves below a cluster of flowers.
       grow_.leaves.spray(fork, start, 0.76 + 0.27 * v, isSparse() ? 0.21 : 0.42);
-      if (blooms_) blooms_.grow(fork, 2);
+      if (blooms_)
+        blooms_.grow(fork, 2);
+      else if (p.shape == "bloom")
+        draw();
       continue;
     }
     const int shoots = is_kerda ? 9 : is_gugal ? 3 : 5;
@@ -321,7 +326,9 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
       else
         leaves.spray(t.shoot, t.base, t.light, 0.24);
     }
-    if (blooms_) blooms_.grow(t.shoot, t.number);
+    if (blooms_) return blooms_.grow(t.shoot, t.number);
+    for (int node = 0; node < 5; node++)
+      if (draw() <= p.density * (is_sparse ? 0.32 : 0.82)) draw();
     return;
   }
   // Mezereon flowers on bare wood, below one tuft of young leaves per shoot.
@@ -339,6 +346,14 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
   if (blooms_) return blooms_.grow(t.shoot, t.number);
   if (bloom_ == "rings" || bloom_ == "cylinder") return stalk(t);
   if (bloom_.empty() || !is_blooming || !p.density) return;
+  if (bloom_ == "lacecap") {
+    if (t.number >= 3) draw();
+    return;
+  }
+  if (bloom_ == "bracts") {
+    if (t.number >= 4) draw();
+    return;
+  }
   if (bloom_ == "pincushion") return pincushion(t);
   if (row_.number("berries")) return berries(t);
   if (bloom_ == "bells" || bloom_ == "trumpets") {
@@ -346,14 +361,28 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
     return;
   }
   if (bloom_ == "lantern") return lantern(t);
+  if (bloom_ == "rays") {
+    if (t.number >= 2 && draw() < 0.55 * p.density * (is_sparse ? 0.48 : 1)) leaves.random.skip(2);
+    return;
+  }
   const double odds = bloom_ == "pendant"  ? 0.78
+                      : bloom_ == "sphere" ? 0.18
+                      : bloom_ == "single" ? 0.87
                       : bloom_ == "protea" ? 0.1
                       : bloom_ == "candle" ? 0.085
                       : bloom_ == "spire"  ? 0.88
                                            : 0.26;
   if (draw() > odds * (0.34 + t.v) * p.density * (is_sparse ? 0.48 : 1) * row_.number("flowerFrequency", 1)) return;
   const double scale = unit_ * (bloom_ == "spire" ? 1.84 : 1);
-  if (bloom_ == "pendant")
+  const int hidden = bloom_ == "sphere"    ? 58
+                     : bloom_ == "panicle" ? 14
+                     : bloom_ == "globe"   ? 23
+                     : bloom_ == "flat"    ? 21
+                     : bloom_ == "single"  ? 3
+                                           : 0;
+  if (hidden)
+    leaves.random.skip(3 * hidden);
+  else if (bloom_ == "pendant")
     pendant(t, scale);
   else
     head(t, scale);
@@ -383,6 +412,8 @@ void Shrub::stalk(const Sprig& t) {
   const V3 axis = (radial(t.angle) * (is_ring ? 0.22 : 0.79) + up).normalized();
   const double length = p_.height * row_.number("leafSize") * 0.1 * (is_ring ? 5.3 : 3.8);
   limb(t.shoot.end(), axis * length, t.radius * 0.094, 4, 3, 3);
+  if (p_.shape == "bloom" && p_.density && draw() <= 0.83 * p_.density * (isSparse() ? 0.46 : 1))
+    grow_.leaves.random.skip(is_ring ? 36 : 64);
 }
 
 // Long curved styles, each of two pieces and with a small tip. Those outside bend the most.
