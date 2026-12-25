@@ -1,30 +1,9 @@
-// Fern moss, and the forks of coral fungi. Ported from nature/carpets.js.
+// Fern moss. Ported from nature/carpets.js.
 #include "nature/forms.hpp"
 
 namespace treegen {
 
 using std::sin, std::sqrt;
-
-// Successive forks on the two sides of the stem are offset in height and azimuth, so that the silhouette remains
-// branched from more than one direction.
-void addTuft(Brush& b, const V3& root, double a, double length, double r, int depth, double lean, const Colour& tint) {
-  const double bend = b.random() * 0.43;
-  const auto path = [&](double t) {
-    return root + polar(a + bend * t) * (lean * length * t) + upward * (length * t * (1 + 0.08 * sin(t * PI)));
-  };
-  b.sweep(path, [&](double t) { return r * (1 - (depth ? 0.38 : 0.95 * t * t) * t); }, tint,
-          {.rows = b.close ? 6 : 4, .cols = b.close ? 7 : 5, .tile = 3,
-           .paint = [&](double t, double, const Colour&, const V3&) {
-             return tint.lerp(b.accent, t * (depth ? 0.28 : 0.93));
-           }});
-  if (!depth) return;
-  for (int i = 0; i < (depth == 2 ? 3 : 2); i++) {
-    const double angle = a + golden * i + 0.57 * b.random();
-    const V3 from = path(i ? 0.74 + 0.15 * b.rng() : 1);
-    const double reach = length * (0.51 + 0.34 * b.rng()), slope = 0.41 + 0.52 * b.rng();
-    addTuft(b, from, angle, reach, r * 0.68, depth - 1, slope, tint.lerp(b.accent, 0.28));
-  }
-}
 
 namespace {
 
