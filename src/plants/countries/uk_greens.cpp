@@ -15,7 +15,7 @@ struct Greens {
   Surfaces draw;
   Random& random;
 
-  const bool mantle = s.is("form", "mantle"), mustard = s.is("form", "mustard");
+  const bool mantle = s.is("form", "mantle");
   const bool spinach = s.is("form", "goosefoot"), mint = s.is("form", "stachys"), arrow = s.is("form", "blitum");
   const bool dry = p.variant == "dry", buds = p.variant == "buds" || p.variant == "young";
   const double fade = dry ? 0.94 : p.variant == "faded" ? 0.5 : p.variant == "ripe" ? 0.26 : 0;
@@ -53,7 +53,7 @@ struct Greens {
       return;
     }
     BladeStyle style{.serration = arrow ? 0 : mint ? 0.092 : 0.16,
-                     .shape = mint ? 0.67 : mustard ? 0.45 : 0.55,
+                     .shape = mint ? 0.67 : 0.55,
                      .flare = mint ? -0.63 : -1.48,
                      .ripple = mint ? 0.14 : 0.072,
                      .rows = mint ? 22 : 14,
@@ -61,34 +61,29 @@ struct Greens {
     if (flush > 0) style.tip_colour = colour.lerp(leaf, 1 - flush);
     style.torsion = random() - 0.5;
     draw.blade(foot, up, ray(angle), len, half, rise, len * 0.15, colour, style);
-    if (arrow || mustard)
+    if (arrow)
       for (int side : {-1, 1})
-        draw.blade(foot, up, ray(angle + side * (arrow ? 2.04 : 1.72)), half * 1.06, half * 0.58,
-                   -0.12 * half, 0.09 * half, colour, {.serration = mustard ? 0.12 : 0, .shape = arrow ? 0.72 : 0.44});
+        draw.blade(foot, up, ray(angle + side * 2.04), half * 1.06, half * 0.58,
+                   -0.12 * half, 0.09 * half, colour, {.shape = 0.72});
   }
 
   void flowerSpray(const V3& node, double angle, int index) {
     const double lift = 0.021 + 0.033 * random() + index * 0.014;
     const V3 head = beside(node, angle + index * turn, 0.019 * index, lift);
-    stem(node, head, mantle ? 0.004 : 0.0028, 0.002);
+    stem(node, head, 0.004, 0.002);
     for (int k = 0; k < 10; ++k) {
       const double azimuth = angle + k * turn, reach = r * sqrt(k);
       const double jitter = random();
       const V3 point = beside(head, azimuth, reach, 0.023 - reach * 0.4 + 0.008 * jitter);
       draw.tube(head, point, 0.0014, 0.0009, leaf, 4);
-      if (mustard && (dry || (!buds && k == 9))) {
-        const V3 pod = beside(point, azimuth, 0.018, 0.025 + 0.012 * jitter);
-        draw.tube(point, pod, 0.0023, 0.0012, dry ? tips : leaf, 5);
-        continue;
-      }
       const bool closed = buds || dry || k < 3;
       const double radius = r * (closed ? 0.41 : 0.23);
-      draw.bead(point, up, radius, radius * 1.1, closed ? leaf : core, mustard ? 7 : 5, mustard ? 4 : 2);
+      draw.bead(point, up, radius, radius * 1.1, closed ? leaf : core, 5, 2);
       if (closed) continue;
       for (int m = 0; m < florets; ++m)
-        draw.blade(point, up, ray(angle + k + m * PI / 2), r, r * 0.43, r * (mantle ? 0.65 : 0.31), -0.08 * r,
-                   tips, {.panel = 1, .shape = mustard ? 0.47 : 0.72, .flare = mantle ? -0.5 : 1,
-                          .rows = mantle ? 3 : 5, .cols = 2});
+        draw.blade(point, up, ray(angle + k + m * PI / 2), r, r * 0.43, r * 0.65, -0.08 * r,
+                   tips, {.panel = 1, .shape = 0.72, .flare = -0.5,
+                          .rows = 3, .cols = 2});
     }
   }
 
@@ -128,7 +123,7 @@ struct Greens {
     const int count = p.density ? max(1, int(rounded(s.number("stems") * p.density * scale))) : 0;
     const double phase = random() * 2 * PI;
     const double lean = p.lean + (p.variant == "windswept" ? min(0.18, p.spread * 0.28) : 0);
-    const double top = mantle || mustard ? 1 : spinach ? 0.86 : mint ? 0.81 : 0.76;
+    const double top = mantle ? 1 : spinach ? 0.86 : mint ? 0.81 : 0.76;
     const double radius = mantle ? 0.009 : 0.006;
     // A single tree spinach stem thins by dropping side shoots.
     const int nodes = spinach ? max(4, int(rounded(15 * min(1.0, scale * p.density)))) : mantle ? 5 : 8;
@@ -162,8 +157,8 @@ struct Greens {
           if (t > 0.57) spike(tip, beside(tip, azimuth, 0.014, 0.064), azimuth);
         }
       }
-      if (mantle || mustard) {
-        for (int j = 0; j < (mantle ? 6 : 1); ++j) flowerSpray(point(1 - j * 0.042), angle, j);
+      if (mantle) {
+        for (int j = 0; j < 6; ++j) flowerSpray(point(1 - j * 0.042), angle, j);
       } else {
         spike(point(top), end, angle);
       }

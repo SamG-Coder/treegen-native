@@ -75,7 +75,8 @@ void Surfaces::bead(const V3& centre, const V3& axis, double width, double heigh
 
 void Surfaces::blade(const V3& base, const V3& axis, const V3& direction, double length, double width, double rise,
                      double arch, const Colour& colour, const BladeStyle& style) {
-  const auto& [panel, notch, teeth, serration, shape, fold, flare, ripple, rows, cols, phase, torsion, tip_colour, margin] = style;
+  const auto& [panel, notch, teeth, serration, shape, fold, flare, ripple, rows, cols, phase, torsion, tip_colour,
+               margin] = style;
   const std::string& species = recipe_.species;
   const V3 across = direction.cross(axis).normalized();
   for (int j = 0; j <= rows; j++) {
@@ -105,7 +106,8 @@ void Surfaces::blade(const V3& base, const V3& axis, const V3& direction, double
           if (t < 0.45 && sin(57 * x + cos(19 * t)) > 0.75 && cos(48 * t + phase) > 0.35) shade *= 0.29;
         }
         if (notch && t > 0.86 && abs(x) < 0.45) shade *= 0.46;
-        if (species == "Blanketflower" && t < 0.68 + 0.045 * sin(6 * x)) shade = {light * 0.63, light * 0.026, light * 0.008};
+        if (species == "Blanketflower" && t < 0.68 + 0.045 * sin(6 * x))
+          shade = {light * 0.63, light * 0.026, light * 0.008};
         if (species == "Flannel Flower" && t > 0.864) shade *= Colour("#afbc77");
         if (species == "Tidy Tips" && t > 0.71 + 0.043 * cos(5 * x)) shade = {light, light, light * 0.94};
         if (species == "Royal Bluebell") shade = shade.lerp(Colour("#d3d6ff"), 0.83 * pow(1 - t, 3));
@@ -147,26 +149,19 @@ void Surfaces::compassLeaf(const V3& base, const V3& direction, double length, d
   }
 }
 
-void Surfaces::fanLeaf(const V3& origin, const V3& forward, const Colour& colour, bool is_bloodroot) {
+void Surfaces::fanLeaf(const V3& origin, const V3& forward, const Colour& colour) {
+  constexpr int steps = 64;
   const V3 side = forward.cross(up);
-  const int steps = is_bloodroot ? 112 : 64;
   for (int j = 0; j <= 8; j++) {
     const double t = j / 8.0;
     for (int i = 0; i <= steps; i++) {
-      const double u = 2.0 * i / steps - 1;
-      const double a = u * (is_bloodroot ? 2.48 : 2.94);
-      const double lobe = cos(7 * PI * u);
-      const double r =
-          t * (is_bloodroot ? .091 * (1 - .32 * u * u) * (.98 - .37 * pow(.5 - .5 * lobe, 3) + .043 * cos(35 * PI * u))
-                            : (.051 + .019 * cos(a)) * (1 - .92 * pow(abs(u), 12)));
-      V3 place = origin + side * (r * sin(a) * (is_bloodroot ? .84 : 1.04));
-      place += forward * (r * (is_bloodroot ? .26 * cos(a) + .72 * square(sin(a)) : cos(a)));
-      place.y += r * (is_bloodroot ? .29 + .68 * cos(a) + .035 * lobe : .38 - .72 * t + .06 * cos(6 * a));
-      // The shape holds the lobes. The picture only gives its solid middle.
-      const double reach = is_bloodroot ? .085 : .4;
-      vertex(place, 0, .5 + reach * t * sin(a), .5 + reach * t * cos(a),
-             colour * (is_bloodroot ? .8 + .11 * lobe : .98 + .08 * cos(6 * a)));
-      if (i && j) stitch(sink_.count - 1, uint32_t(steps));
+      const double u = 2.0 * i / steps - 1, a = u * 2.94;
+      const double r = t * (.051 + .019 * cos(a)) * (1 - .92 * pow(abs(u), 12));
+      V3 place = origin + side * (r * sin(a) * 1.04) + forward * (r * cos(a));
+      place.y += r * (.38 - .72 * t + .06 * cos(6 * a));
+      // The shape holds the notch. The picture only gives its solid middle.
+      vertex(place, 0, .5 + .4 * t * sin(a), .5 + .4 * t * cos(a), colour * (.98 + .08 * cos(6 * a)));
+      if (i && j) stitch(sink_.count - 1, steps);
     }
   }
 }
