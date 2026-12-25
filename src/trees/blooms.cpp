@@ -22,7 +22,18 @@ constexpr struct {
               {"American Persimmon", "persimmon", 0.389, 0.371}, {"Pear Tree", "pear", 0.303, 0.423},
               {"Avocado Tree", "avocado", 0.318, 0.448},         {"Lemon Tree", "lemon", 0.326, 0.446},
               {"Peach Tree", "peach", 0.37, 0.38},               {"Almond Tree", "almond", 0.218, 0.303},
-              {"Apricot Tree", "apricot", 0.29, 0.302},          {"Sweet Cherry Tree", "cherry", 0.218, 0.229}};
+              {"Apricot Tree", "apricot", 0.29, 0.302},          {"Sweet Cherry Tree", "cherry", 0.218, 0.229},
+              {"Annona crassiflora", "scaled", 0.43, 0.42}};
+
+// Small fruit in groups on slender stalks.
+constexpr struct FruitGroup {
+  std::string_view species;
+  int full, few;  // seen from close by and from afar
+  double radius, half, spread, drop;
+  std::string_view unripe;
+} groups[] = {{"Brazilian Pepper Tree", 30, 13, 0.07, 0.07, 0.33, 1.05, "#dd4a38"},
+              {"Rio Grande Cherry", 4, 2, 0.12, 0.148, 0.24, 0.9, "#e5471f"},
+              {"Sweet Cherry Tree", 5, 3, 0.155, 0.15, 0.36, 0.95, "#e0321f"}};
 
 // Draws one flower. `at(along, out, angle)` says where things are: along the stalk from its start and away from it,
 // as shares of the length of the card.
@@ -30,7 +41,7 @@ class Bloom {
  public:
   Bloom(Surfaces& brush, const Recipe& p, const LeafCard& card, bool is_compact)
       : brush_(brush), p_(p), around_(card.dir), base_(card.base), dir_(card.dir), length_(card.length), phase_(card.phase),
-        green_(card.green), colour_(Colour(p.tips) * card.tint), is_compact_(is_compact) {
+        green_(card.green), tint_(card.tint), colour_(Colour(p.tips) * card.tint), is_compact_(is_compact) {
     start_ = base_ + dir_ * (length_ * 0.2);
   }
   void grow();
@@ -57,6 +68,7 @@ class Bloom {
   void flame();
   void cone();
   void fruit();
+  void fruitGroup(const FruitGroup& group);
   void banksia();
   void fringe();
   void wingnut();
@@ -70,7 +82,7 @@ class Bloom {
   Frame around_;
   V3 base_, dir_, start_;
   double length_, phase_;
-  Colour green_, colour_;
+  Colour green_, tint_, colour_;
   Colour pollen_{"#ffbf4d"};
   bool is_compact_;
 };
@@ -176,7 +188,29 @@ void Bloom::cone() {
   }
 }
 
+void Bloom::fruitGroup(const FruitGroup& group) {
+  const bool is_pepper = group.full > 9, is_far_pepper = is_compact_ && is_pepper;
+  // Dense heads need fewer berries from afar, which are a little fatter.
+  const int count = is_compact_ ? group.few : group.full;
+  const double size = is_far_pepper ? 1.24 : 1;
+  const Colour unripe = Colour(group.unripe) * tint_;
+  if (is_pepper) tube(start_, along(base_, group.drop), 0.012, 0.006, green_, 3);
+  for (int i = 0; i < count; i++) {
+    const double t = (i + 0.5) / count;
+    const double reach = group.spread * (is_pepper ? 1.12 - 0.8 * t : 0.62 + 0.38 * std::sin(i * 5 + phase_));
+    const double fall = is_pepper ? 0.24 + (group.drop - 0.24) * t : group.drop * (0.72 + 0.28 * std::cos(i * 3 + phase_));
+    const V3 at = out(along(base_, fall), around_(phase_ + i * golden), reach);
+    if (!is_far_pepper) tube(along(base_, is_pepper ? fall * 0.82 : 0.06), at, 0.011, 0.008, green_, 3);
+    const Colour ripe = colour_.lerp(unripe, std::fmod(i * 0.618 + phase_, 1) > 0.72 ? 0.8 : 0.1);
+    bead(at, dir_, size * group.radius, size * group.half, ripe, is_compact_ ? (is_pepper ? 4 : 8) : 12, is_compact_ ? (is_pepper ? 3 : 5) : 8);
+    if (group.species != "Rio Grande Cherry") continue;
+    for (int k = 0; k < 3; k++) blade(along(at, size * group.half * 0.9), dir_, around_(k * 2.1), 0.07, 0.025, 0.03, 0, green_, {.rows = 2, .cols = 2});
+  }
+}
+
 void Bloom::fruit() {
+  const auto* group = std::ranges::find(groups, std::string_view(p_.species), &FruitGroup::species);
+  if (group != std::end(groups)) return fruitGroup(*group);
   const bool is_apple = p_.shape == "apple";
   std::string_view profile = p_.shape;
   double radius = is_apple ? 0.41 : 0.39, half = 0.39;
