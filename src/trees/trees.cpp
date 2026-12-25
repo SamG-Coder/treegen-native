@@ -375,7 +375,8 @@ void Tree::growCrown() {
   };
   if (const double heads = flower->number("apex"))
     for (const Limb& leader : leaders)
-      leaves.heads(leader, heads, flower->number("apexAt.0", 0.93), flower->number("apexAt.1", 0.965), leader[0], onBark(0.8));
+      leaves.heads(leader, heads, flower->number("apexAt.0", 0.93), flower->number("apexAt.1", 0.965), leader[0],
+                   onBark(0.8));
   if (const double heads = flower->number("trunk")) leaves.heads(trunk, heads, 0.03, 0.62, trunk[0], onBark(0.94));
 }
 

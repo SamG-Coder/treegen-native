@@ -101,7 +101,8 @@ class Builder {
   double pick(const FlowerDesign::Pair& pair) const { return pair[is_full_]; }
 
   uint32_t put(const V3& at, int panel, double s, double t, const Colour& colour, double light = 1);
-  void lathe(const V3& at, const V3& axis, Outline rows, int sides, const Colour& low, const Colour& high, const Lathe& o);
+  void lathe(const V3& at, const V3& axis, Outline rows, int sides, const Colour& low, const Colour& high,
+             const Lathe& o);
   void stem(const V3& from, const V3& to, double radius);
   void filament(const V3& from, const V3& to, double radius, const Colour& foot, const Colour& tip, int i);
   void pedicel(const V3& from, const V3& to, int i);
@@ -178,7 +179,8 @@ void Builder::lathe(const V3& at, const V3& axis, Outline rows, int sides, const
 void Builder::stem(const V3& from, const V3& to, double radius) {
   static constexpr Station rows[] = {{0, 1}, {1, 0.72}};
   const V3 axis = to - from;
-  lathe(from, axis.normalized(), rows, is_full_ ? 4 : 3, stalk_, stalk_, {.radius = radius, .half = axis.length(), .panel = 0});
+  lathe(from, axis.normalized(), rows, is_full_ ? 4 : 3, stalk_, stalk_,
+        {.radius = radius, .half = axis.length(), .panel = 0});
 }
 
 // A single sliver, broad where the pollen or the base is.
@@ -309,7 +311,13 @@ void Builder::bell(const V3& at, const V3& axis, double r, double spin) {
   const Outline rows = is_full_ ? Outline(fine) : s_.sides ? Outline(plain) : Outline(coarse);
   const int sides = is_full_ ? 15 : int(s_.sides ? pick(*s_.sides) : s_.around);
   lathe(at, axis, rows, sides, s_.eye.value_or(petal_), petal_,
-        {.radius = r, .half = r * s_.length, .ribs = 5, .rib = is_full_ ? 0.12 : 0, .panel = 1, .spin = spin, .blend = s_.eye_reach});
+        {.radius = r,
+         .half = r * s_.length,
+         .ribs = 5,
+         .rib = is_full_ ? 0.12 : 0,
+         .panel = 1,
+         .spin = spin,
+         .blend = s_.eye_reach});
   if (is_full_ && s_.has_lobes) {
     const Across ray(axis);
     for (int i = 0; i < 5; i++) {
@@ -318,7 +326,8 @@ void Builder::bell(const V3& at, const V3& axis, double r, double spin) {
              {.style = "lobe", .glow = 1.2, .wide = 0.72, .cup = s_.lobe_cup, .curl = -0.5, .fold = 0.3});
     }
   }
-  if (s_.boss) lathe(at + axis * (r * s_.length * 0.86), axis, ball, 4, *s_.boss, *s_.boss, {.radius = r * 0.24, .half = r * 0.5});
+  if (s_.boss)
+    lathe(at + axis * (r * s_.length * 0.86), axis, ball, 4, *s_.boss, *s_.boss, {.radius = r * 0.24, .half = r * 0.5});
 }
 
 // Coral trees: one long petal folded around the stamens.
@@ -336,10 +345,17 @@ void Builder::pea(const V3& at, const V3& axis, double r, double spin) {
   const V3 upward = ray(spin);
   if (is_full_) lathe(at, axis, drop, 5, stalk_, stalk_, {.radius = r * 0.17, .half = r * 0.22, .panel = 0});
   lamina(at, axis, upward, r * 0.86,
-         {.style = "notch", .wide = s_.wide.value_or(0.52), .cup = 0.75, .curl = -0.35, .fold = 0.24, .claw_at = 0.45, .claw = s_.eye});
+         {.style = "notch",
+          .wide = s_.wide.value_or(0.52),
+          .cup = 0.75,
+          .curl = -0.35,
+          .fold = 0.24,
+          .claw_at = 0.45,
+          .claw = s_.eye});
   lamina(at, upward, axis, r * 0.74, {.style = "point", .wide = 0.3, .cup = -0.2, .curl = 0.45, .fold = 1.05});
   if (!is_full_) return;
-  for (const int side : {-1, 1}) lamina(at, axis, ray(spin + side * 1.9), r * 0.66, {.wide = 0.34, .cup = 0.95, .fold = 0.3});
+  for (const int side : {-1, 1})
+    lamina(at, axis, ray(spin + side * 1.9), r * 0.66, {.wide = 0.34, .cup = 0.95, .fold = 0.3});
 }
 
 // Two lips on a short tube: a narrow hood over a broad, marked apron.
@@ -352,7 +368,13 @@ void Builder::lipped(const V3& at, const V3& axis, double r, double spin) {
   for (const double side : {-0.62, 0.0, 0.62})
     if (is_full_ || !side)
       lamina(mouth, axis, ray(spin + PI + side), r * (side ? 0.55 : 0.68),
-             {.style = "lobe", .wide = is_full_ ? 0.26 : 0.46, .cup = 0.35, .curl = -0.9, .fold = -0.2, .claw_at = 0.6, .claw = s_.eye});
+             {.style = "lobe",
+              .wide = is_full_ ? 0.26 : 0.46,
+              .cup = 0.35,
+              .curl = -0.9,
+              .fold = -0.2,
+              .claw_at = 0.6,
+              .claw = s_.eye});
 }
 
 // A flat flower with five corners, for dense heads of minute ones.
@@ -376,13 +398,15 @@ void Builder::floret(const V3& at, const V3& axis, double r, double spin) {
     if (!s_.boss) return;
     const uint32_t q = sink_.count;
     for (int i = 0; i < 4; i++)
-      put(at + ray(spin + PI * i / 2) * (r * s_.boss_size.value_or(0.3)) + axis * (r * 0.17), 3, i / 4.0, 0.5, *s_.boss);
+      put(at + ray(spin + PI * i / 2) * (r * s_.boss_size.value_or(0.3)) + axis * (r * 0.17), 3, i / 4.0, 0.5,
+          *s_.boss);
     sink_.quad(q, q + 1, q + 2, q + 3);
     return;
   }
   const int m = min(n, 5);
   for (int i = 0; i < m; i++)
-    put(at + ray(spin + 2 * PI * i / m) * (r * (1 + 0.12 * cos(i * 9))) + axis * (r * 0.24 * (1 + sin(i * 4))), 1, double(i) / m, 0.8, petal_);
+    put(at + ray(spin + 2 * PI * i / m) * (r * (1 + 0.12 * cos(i * 9))) + axis * (r * 0.24 * (1 + sin(i * 4))), 1,
+        double(i) / m, 0.8, petal_);
   for (int i = 0; i < m; i++) sink_.tri(hub, hub + 1 + uint32_t(i), hub + 1 + uint32_t((i + 1) % m));
 }
 
@@ -394,30 +418,37 @@ void Builder::puff(const V3& at, const V3& axis, double r, double spin) {
   for (int i = 0; i < count; i++) {
     const double z = 1 - (2.0 * i + 1) / count * s_.hair_cover;
     const V3 way = ray(spin + i * golden) * sqrt(max(0.0, 1 - z * z)) + axis * z;
-    filament(at + way * (r * core * 0.8), at + way * (r * (0.93 + 0.09 * sin(i * 13))), r * s_.hair * (is_full_ ? 0.62 : 1),
-             filaments_, s_.anther ? anther_ : petal_, i);
+    filament(at + way * (r * core * 0.8), at + way * (r * (0.93 + 0.09 * sin(i * 13))),
+             r * s_.hair * (is_full_ ? 0.62 : 1), filaments_, s_.anther ? anther_ : petal_, i);
   }
   if (s_.core && (is_full_ || !s_.is_airy)) {
     const Colour colour = s_.boss.value_or(petal_);
-    lathe(at, axis, is_full_ ? Outline(sphere) : Outline(ball), is_full_ ? 10 : 5, colour, colour, {.radius = r * core, .half = r * core});
+    lathe(at, axis, is_full_ ? Outline(sphere) : Outline(ball), is_full_ ? 10 : 5, colour, colour,
+          {.radius = r * core, .half = r * core});
   }
 }
 
 void Builder::fruit(const V3& at, const V3& axis, double r, double spin) {
   const bool is_bead = !is_full_ && s_.profile == "ball" && n_ > 9;
-  lathe(at, axis, is_bead ? Outline(bead) : solidOutline(s_.profile), s_.sides ? int(pick(*s_.sides)) : is_full_ ? 12 : 5,
+  lathe(at, axis, is_bead ? Outline(bead) : solidOutline(s_.profile),
+        s_.sides   ? int(pick(*s_.sides))
+        : is_full_ ? 12
+                   : 5,
         petal_ * s_.shade, petal_,
         {.radius = r * s_.girth, .half = r, .ribs = s_.ribs, .rib = s_.ribs ? s_.rib : 0, .spin = spin});
   const double size = s_.boss_size.value_or(0.2);
-  if (s_.boss) lathe(at + axis * r, axis, ball, is_full_ ? 6 : 3, *s_.boss, *s_.boss, {.radius = r * size, .half = r * size});
+  if (s_.boss)
+    lathe(at + axis * r, axis, ball, is_full_ ? 6 : 3, *s_.boss, *s_.boss, {.radius = r * size, .half = r * size});
 }
 
 // Two papery bracts of different size hang at both sides of a dark ball of stamens.
 void Builder::veil(const V3& at, const V3& axis, double r, double spin) {
   const Across ray(axis);
   for (const int i : {0, 1})
-    lamina(at, axis, ray(spin + i * PI), r * (i ? 0.72 : 1), {.style = "veil", .wide = 0.44, .cup = 0.45, .curl = 1.25, .fold = -0.3});
-  lathe(at + axis * (r * 0.16), axis, ball, is_full_ ? 9 : 5, *s_.boss, *s_.boss, {.radius = r * 0.13, .half = r * 0.14});
+    lamina(at, axis, ray(spin + i * PI), r * (i ? 0.72 : 1),
+           {.style = "veil", .wide = 0.44, .cup = 0.45, .curl = 1.25, .fold = -0.3});
+  lathe(at + axis * (r * 0.16), axis, ball, is_full_ ? 9 : 5, *s_.boss, *s_.boss,
+        {.radius = r * 0.13, .half = r * 0.14});
 }
 
 // --- Heads ------------------------------------------------------------------------
@@ -437,7 +468,8 @@ void Builder::umbel() {
   stem({}, hub, s_.stem_width.value_or(0.014));
   if (s_.sepals) {
     const Across ray(ahead);
-    for (int i = 0; i < 5; i++) lamina(hub + ahead * -0.02, ahead, ray(i * 1.2566), s_.r * 1.7, {.cup = 0.25, .colour = s_.sepals});
+    for (int i = 0; i < 5; i++)
+      lamina(hub + ahead * -0.02, ahead, ray(i * 1.2566), s_.r * 1.7, {.cup = 0.25, .colour = s_.sepals});
   }
   const int n = int(n_);
   for (int i = 0; i < n; i++) {
@@ -465,7 +497,8 @@ void Builder::mop() {
   const uint32_t sides = s_.berries ? 3 : is_full_ ? 6 : 4;
   const auto shade = [&](int i) { return s_.shades.empty() ? petal_ : s_.shades[size_t(i) % s_.shades.size()]; };
   for (int i = 0; i < int(n_); i++) {
-    const double a = i * golden + card_.phase, q = sqrt((i + 0.5) / n_), length = s_.r * (0.78 + 0.22 * sin(i * 5 + card_.phase));
+    const double a = i * golden + card_.phase, q = sqrt((i + 0.5) / n_),
+                 length = s_.r * (0.78 + 0.22 * sin(i * 5 + card_.phase));
     V3 way = V3{q * cos(a), q * sin(a), 1.15 - q}.normalized(), at = hub;
     uint32_t last = 0;
     for (int j = 0; j <= steps; j++) {
@@ -482,8 +515,8 @@ void Builder::mop() {
         // Round berries on short stalks around a thin arm.
         const double size = s_.berries * (0.8 + 0.4 * abs(sin(i * 7 + j * 3)));
         const Colour colour = shade(i * 3 + j * j);
-        lathe(at + ray(j * 2.4 + i) * (s_.f + size * 0.8), way, is_full_ ? Outline(star) : Outline(bead), is_full_ ? 6 : 3,
-              colour, colour, {.radius = size, .half = size});
+        lathe(at + ray(j * 2.4 + i) * (s_.f + size * 0.8), way, is_full_ ? Outline(star) : Outline(bead),
+              is_full_ ? 6 : 3, colour, colour, {.radius = size, .half = size});
       }
       const Colour colour = shade(i).lerp(stalk_, s_.berries ? 1 : j ? 0 : 0.8);
       const uint32_t first = sink_.count;
@@ -502,10 +535,13 @@ void Builder::spike() {
   const int n = int(n_);
   stem({}, {0, 0, 0.96}, s_.stem_width.value_or(0.014));
   if (!s_.solid.empty())
-    lathe({0, 0, (from + 1) / 2}, ahead, solidOutline(s_.solid), is_full_ ? 14 : 7, *s_.core0, *s_.core1, {.radius = s_.r, .half = (1 - from) / 2});
+    lathe({0, 0, (from + 1) / 2}, ahead, solidOutline(s_.solid), is_full_ ? 14 : 7, *s_.core0, *s_.core1,
+          {.radius = s_.r, .half = (1 - from) / 2});
   for (int i = 0; i < n; i++) {
-    const double t = (i + 0.5) / n, a = i * golden + card_.phase, z = mix(from, 1, is_cone ? 1 - sqrt(1 - t) * 0.98 : t);
-    const double q = s_.r * (is_cone ? (1 - (z - from) / (1 - from)) * (0.45 + 0.55 * sqrt(std::fmod(i * 0.618, 1))) : 1 - s_.taper * t);
+    const double t = (i + 0.5) / n, a = i * golden + card_.phase,
+                 z = mix(from, 1, is_cone ? 1 - sqrt(1 - t) * 0.98 : t);
+    const double q = s_.r * (is_cone ? (1 - (z - from) / (1 - from)) * (0.45 + 0.55 * sqrt(std::fmod(i * 0.618, 1)))
+                                     : 1 - s_.taper * t);
     const double lean = mix(s_.lean, lean_tip, t);
     const V3 at{q * cos(a), q * sin(a), z}, axis{cos(lean) * cos(a), cos(lean) * sin(a), sin(lean)};
     if ((is_full_ || n < 8) && q > 0.03 && s_.solid.empty()) pedicel({0, 0, max(0.0, z - q * 0.5)}, at, i);
@@ -719,7 +755,8 @@ void FlowerHead::paint(Canvas& canvas) const {
         canvas.height[k] = 0;
       }
     for (const auto& [a, b, d] : sketch.triangles) {
-      const double ax = xs[a], ay = ys[a], az = zs[a], bx = xs[b], by = ys[b], bz = zs[b], dx = xs[d], dy = ys[d], dz = zs[d];
+      const double ax = xs[a], ay = ys[a], az = zs[a], bx = xs[b], by = ys[b], bz = zs[b], dx = xs[d], dy = ys[d],
+                   dz = zs[d];
       const double area = (bx - ax) * (dy - ay) - (dx - ax) * (by - ay);
       if (abs(area) < 1e-6) continue;
       const double steep = std::hypot(bz - az, dz - az) * px;

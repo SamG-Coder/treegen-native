@@ -433,16 +433,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
 
 void Foliage::plume(const V3& tip, const V3& cluster, double tint) {
   const Recipe& p = p_;
-  if (isOne(p.species, {"Coast Banksia", "Firewood Banksia"}) && p.shape == "brush") {
-    // One upright spike on each flowering shoot, as two crossed cards from afar and one that is modelled up close.
-    if (random() > p.density * 0.24) return;
-    const V3 dir = (radial(random() * 2 * PI) * 0.26 + up).normalized();
-    const double size = scale * p.leaf_size * (1.05 + 0.16 * j());
-    const V3 side = dir.cross(radial(0)).normalized();
-    for (int k = 0; k < (p.isCloseup() ? 1 : 2); k++) blade(tip, dir, side.turned(dir, k * PI / 2), size, cluster, tint, 0.29, true);
-    return;
-  }
-  const int count = int(rounded(p.density * (p.shape == "silk" ? 3 : p.species == "Chinese Fringetree" ? 8 : 5)));
+  const int count = int(rounded(p.density * (p.shape == "silk" ? 3 : 5)));
   const double phase = random() * 2 * PI;
   for (int k = 0; k < count; k++) {
     const double a = phase + k * 2.4;
@@ -454,7 +445,6 @@ void Foliage::plume(const V3& tip, const V3& cluster, double tint) {
 void Foliage::flowers(const Limb& line, const V3& cluster, double tint) {
   const Recipe& p = p_;
   const bool is_pendant = p.shape == "raceme";
-  const double direction = p.species == "Brazilian Coral Tree" ? 1 : -1;
   const int count = int(rounded(p.density * (is_pendant ? 2 : double(line.size()) * 1.43)));
   for (int i = 0; i < count; i++) {
     const V3 start = line.at((i + random()) / count);
@@ -463,8 +453,8 @@ void Foliage::flowers(const Limb& line, const V3& cluster, double tint) {
     const int n = is_pendant ? 17 : 6;
     for (int k = 0; k < n; k++) {
       const double t = double(k) / n, az = a + k * 2.4;
-      const V3 base = is_pendant ? start + up * (direction * t * length) + radial(a) * (t * t * length * 0.13) : start;
-      const V3 dir = (radial(az) + up * (is_pendant ? direction * (0.55 + t) : 0.93 * j())).normalized();
+      const V3 base = is_pendant ? start + up * (-t * length) + radial(a) * (t * t * length * 0.13) : start;
+      const V3 dir = (radial(az) + up * (is_pendant ? -(0.55 + t) : 0.93 * j())).normalized();
       const double size = p.leaf_size * scale * (is_pendant ? 0.55 - 0.23 * t : 0.46) * (1 + 0.19 * j());
       blade(base, dir, radial(az + PI / 2).turned(dir, j() * 0.85), size, cluster, tint, 0.54, true);
     }

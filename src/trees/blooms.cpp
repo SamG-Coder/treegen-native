@@ -69,8 +69,6 @@ class Bloom {
   void cone();
   void fruit();
   void fruitGroup(const FruitGroup& group);
-  void banksia();
-  void fringe();
   void wingnut();
   void stamens();
   void wattle();
@@ -103,8 +101,6 @@ void Bloom::grow() {
   if (is_bloom && name == "Flame of the Forest") return flame();
   if (form == "cone") return cone();
   if (isFruitShape(form)) return fruit();
-  if (form == "brush" && isOne(name, {"Coast Banksia", "Firewood Banksia"})) return banksia();
-  if (form == "brush" && name == "Chinese Fringetree") return fringe();
   if (form == "raceme" && name == "Chinese Wingnut") return wingnut();
   if (form == "brush" || form == "silk") return stamens();
   if (form == "wattle") return wattle();
@@ -198,13 +194,16 @@ void Bloom::fruitGroup(const FruitGroup& group) {
   for (int i = 0; i < count; i++) {
     const double t = (i + 0.5) / count;
     const double reach = group.spread * (is_pepper ? 1.12 - 0.8 * t : 0.62 + 0.38 * std::sin(i * 5 + phase_));
-    const double fall = is_pepper ? 0.24 + (group.drop - 0.24) * t : group.drop * (0.72 + 0.28 * std::cos(i * 3 + phase_));
+    const double fall = is_pepper ? 0.24 + (group.drop - 0.24) * t
+                                  : group.drop * (0.72 + 0.28 * std::cos(i * 3 + phase_));
     const V3 at = out(along(base_, fall), around_(phase_ + i * golden), reach);
     if (!is_far_pepper) tube(along(base_, is_pepper ? fall * 0.82 : 0.06), at, 0.011, 0.008, green_, 3);
     const Colour ripe = colour_.lerp(unripe, std::fmod(i * 0.618 + phase_, 1) > 0.72 ? 0.8 : 0.1);
-    bead(at, dir_, size * group.radius, size * group.half, ripe, is_compact_ ? (is_pepper ? 4 : 8) : 12, is_compact_ ? (is_pepper ? 3 : 5) : 8);
+    bead(at, dir_, size * group.radius, size * group.half, ripe, is_compact_ ? (is_pepper ? 4 : 8) : 12,
+         is_compact_ ? (is_pepper ? 3 : 5) : 8);
     if (group.species != "Rio Grande Cherry") continue;
-    for (int k = 0; k < 3; k++) blade(along(at, size * group.half * 0.9), dir_, around_(k * 2.1), 0.07, 0.025, 0.03, 0, green_, {.rows = 2, .cols = 2});
+    for (int k = 0; k < 3; k++)
+      blade(along(at, size * group.half * 0.9), dir_, around_(k * 2.1), 0.07, 0.025, 0.03, 0, green_, {.rows = 2, .cols = 2});
   }
 }
 
@@ -228,27 +227,6 @@ void Bloom::fruit() {
   BladeStyle sepal;
   if (is_compact_) sepal.rows = sepal.cols = 2;
   for (int i = 0; i < 5; i++) blade(is_apple ? along(start_, 0.063) : start_, dir_, around_(i * 2 * PI / 5), 0.16, 0.029, 0.018, -0.017, green_, sepal);
-}
-
-void Bloom::banksia() {
-  const bool is_firewood = p_.species == "Firewood Banksia";
-  const Colour style = is_firewood ? colour_.lerp(Colour("#ffe1cf"), 0.77) : colour_;
-  tube(start_, along(base_, 0.96), 0.109, 0.094, colour_, 9);
-  for (int i = 0; i < 66; i++) {
-    const double t = (i + 0.5) / 66;
-    const V3 foot = along(start_, 0.74 * t), ray = around_(phase_ + i * golden);
-    const V3 tip = along(out(foot, ray, (is_firewood ? 0.25 - 0.102 * t * t : 0.22) + 0.024 * std::sin(i * 19)), 0.057);
-    tube(foot, tip, 0.037, 0.019, colour_, 4);
-    bead(tip, ray, 0.024, 0.033, style, 4, 2);
-  }
-}
-
-void Bloom::fringe() {
-  for (int j = 0; j < 5; j++) {
-    const V3 root = along(out(start_, around_(phase_ + j * golden), 0.235), 0.25 + j * 0.055);
-    tube(start_, root, 0.014, 0.009, green_, 4);
-    for (int k = 0; k < 4; k++) blade(root, dir_, around_(phase_ + j * golden + k * PI / 2), 0.364, 0.041, 0.215, 0.094, colour_, {.rows = 5, .cols = 2});
-  }
 }
 
 void Bloom::wingnut() {
@@ -359,7 +337,7 @@ void drawSimple(Batch& batch, const Recipe& p) {
   const Colour green(p.leaf), colour(p.tips);
   const std::string_view form = p.shape, name = p.species;
   const bool is_bloom = form == "bloom";
-  const bool is_woody = isOne(name, {"Serviceberry", "Common Ninebark", "American Elderberry", "Winterberry", "Black Chokeberry", "Staghorn Sumac", "Black Cherry"});
+  const bool is_woody = isOne(name, {"Common Ninebark", "American Elderberry", "Winterberry", "Black Chokeberry", "Staghorn Sumac", "Black Cherry"});
   if (isFruitShape(form) || form == "cone" || form == "ulmo" || form == "longstalk" || (is_bloom && is_woody) ||
       isGumBlossom(p) || (is_bloom && name == "Flame of the Forest")) {
     const LeafCard card{.base = base, .dir = dir, .length = 1, .green = green};

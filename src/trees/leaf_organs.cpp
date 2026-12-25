@@ -19,11 +19,8 @@ Organs::Organs(const Design& design) : shape_(design.shape) {
   static constexpr Word<Plant> plants[] = {
       {"American Elderberry", Plant::elderberry},
       {"Staghorn Sumac", Plant::sumac},
-      {"Serviceberry", Plant::serviceberry},
       {"Indian Gooseberry", Plant::gooseberry},
       {"Surinam Cherry", Plant::surinam_cherry},
-      {"Coast Banksia", Plant::coast_banksia},
-      {"Firewood Banksia", Plant::firewood_banksia},
       {"Brittlebush", Plant::brittlebush},
       {"Sickle Bush", Plant::sickle_bush},
       {"Flowering Dogwood", Plant::dogwood},
@@ -71,16 +68,15 @@ Organs::Kind Organs::kindOf(int variant, const Design& design) const {
   const Recipe& p = design.recipe;
   const std::string_view organ = organShape(p);
   const bool is_native = !are_chosen_, is_last = variant == 3;
-  if (organ == "bloom" && is_native && (p.species == "Serviceberry" || p.species == "Common Ninebark" ||
-                                        p.species == "American Elderberry" || p.species == "Staghorn Sumac"))
+  if (organ == "bloom" && is_native && (p.species == "Common Ninebark" || p.species == "American Elderberry" ||
+                                        p.species == "Staghorn Sumac"))
     return Kind::panicle;
   if (organ == "cone") return Kind::cone;
   if (are_round_) return Kind::fruit;
   if (isGumBlossom(p)) return Kind::gum;
   if (organ == "wattle") return p.species == "Babul" ? Kind::mimosa : Kind::wattle;
   if (organ == "firebush") return Kind::firebush;
-  if (is_native && (shape_ == Shape::brush || shape_ == Shape::silk))
-    return plant_ == Plant::coast_banksia || plant_ == Plant::firewood_banksia ? Kind::banksia : Kind::plume;
+  if (is_native && (shape_ == Shape::brush || shape_ == Shape::silk)) return Kind::plume;
   if (organ != "bloom") return Kind::corolla;
   if (is_last && (bloom_ == Bloom::bells || bloom_ == Bloom::lacecap || plant_ == Plant::brittlebush))
     return Kind::calyx;
@@ -123,13 +119,6 @@ Mark Organs::draw(const Spot& p) const {
       break;
     }
     case Kind::firebush: drawFirebush(p, mark); break;
-    case Kind::banksia: {
-      const double edge = (plant_ == Plant::firewood_banksia ? 0.93 - 0.34 * f * f : 0.77) +
-                          0.09 * sin(f * 139 + p.strand.variant) + 0.054 * p.grain;
-      mark.is_leaf = p.is_stem || (f > 0.1 && f < 1 && x < edge * pow(clamp(sin((f - 0.1) * PI / 0.9)), 0.16));
-      mark.vein = 0.4 + 0.23 * cos(f * 163 + 3 * x) + 0.26 * (1 - x);
-      break;
-    }
     case Kind::plume: drawPlume(p, mark); break;
     case Kind::calyx:
       mark.is_leaf = isOnCard(p) && x < 0.47 - 0.21 * f;
@@ -189,8 +178,7 @@ Mark Organs::draw(const Spot& p) const {
 void Organs::drawPanicle(const Spot& p, Mark& mark) const {
   const double f = p.strand.f, x = p.x;
   const double edge =
-      plant_ == Plant::sumac          ? 0.8 * (1 - f * f)
-      : plant_ == Plant::serviceberry ? 0.48 + 0.25 * sin(f * 31)
+      plant_ == Plant::sumac ? 0.8 * (1 - f * f)
       : 0.94 * std::sqrt(max(0.0, 1 - square((f - 0.71) / (plant_ == Plant::elderberry ? 0.155 : 0.29))));
   mark.is_leaf = (x < 0.03 && f < 0.77) || (f > 0.13 && x < edge + 0.15 * (p.speck - 0.5) && edge > 0);
   mark.vein = 0.4 * p.speck;

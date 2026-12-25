@@ -19,16 +19,15 @@ class Organs {
 
  private:
   enum class Kind {
-    none, panicle, cone, fruit, gum, mimosa, wattle, firebush, banksia, plume, calyx, bell, pincushion, forsythia,
-    sickle, pendant, buttonbush, poinsettia, protea, ulmo, longstalk, corolla,
+    none, panicle, cone, fruit, gum, mimosa, wattle, firebush, plume, calyx, bell, pincushion, forsythia, sickle,
+    pendant, buttonbush, poinsettia, protea, ulmo, longstalk, corolla,
   };
   // How shrubs flower, as far as it changes the picture.
   enum class Bloom { other, bells, lacecap, trumpets, pincushion, forsythia, pendant, bracts };
   // Plants whose flowers or fruit look like no other.
   enum class Plant {
-    other, elderberry, sumac, serviceberry, gooseberry, surinam_cherry, coast_banksia, firewood_banksia, brittlebush,
-    sickle_bush, dogwood, jungle_geranium, kerda, aak, rockrose, andean_fuchsia, red_trumpet, blushing_bride,
-    king_protea, manuka,
+    other, elderberry, sumac, gooseberry, surinam_cherry, brittlebush, sickle_bush, dogwood,
+    jungle_geranium, kerda, aak, rockrose, andean_fuchsia, red_trumpet, blushing_bride, king_protea, manuka,
   };
   Kind kindOf(int variant, const Design& design) const;
 

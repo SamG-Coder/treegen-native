@@ -26,9 +26,11 @@ struct FlowerDesign {
   std::optional<double> stem, stem_width, wide, boss_size, boss_height, notch, core, lean_tip, spin, tilt;
   double pale = 0, face = 0;
 
-  double petals = 5, whorls = 1, cup = 0.3, curl = 0, fold = 0.18, claw_at = 0.35, tube = 0, bore = 0.09, boss_at = 0.06;
+  double petals = 5, whorls = 1, cup = 0.3, curl = 0, fold = 0.18, claw_at = 0.35, tube = 0, bore = 0.09,
+         boss_at = 0.06;
   double stamen = 0.4, stamen_spread = 0.24, stamen_width = 0.035;
-  double frill = 0, around = 5, length = 2, lip = 1, waist = 0.4, throat = 0.6, lobe = 0.75, lobe_cup = 0.15, eye_reach = 1;
+  double frill = 0, around = 5, length = 2, lip = 1, waist = 0.4, throat = 0.6, lobe = 0.75, lobe_cup = 0.15,
+         eye_reach = 1;
   double calyx = 0.35, arch = 0.55, rays = 0, hair_cover = 1, hair = 0.05;
   double shade = 0.82, ribs = 0, rib = 0.12, girth = 1;
   double cover = 0.8, rise = 0.3, steps = 12, coarse = 4, berries = 0, sag = 1;

@@ -38,7 +38,12 @@ struct Site {
 // Every surface is a grid, and gets its normals once all are there.
 class Brush {
  public:
-  Brush(Batch& batch, const Recipe& p) : batch_(batch), is_fine_(p.isCloseup()), has_panels_(isTreeMesh(p)), first_(batch.count), index_(batch.mesh.index.size()) {}
+  Brush(Batch& batch, const Recipe& p)
+      : batch_(batch),
+        is_fine_(p.isCloseup()),
+        has_panels_(isTreeMesh(p)),
+        first_(batch.count),
+        index_(batch.mesh.index.size()) {}
 
   // A cord that leaves `a` and sags on its way to `b`.
   void cord(const V3& a, const V3& b, double r, const Colour& colour, double sag = 0, int sides = 4, int steps = 1) {
@@ -82,7 +87,8 @@ class Brush {
   }
 
   // A flat bristle.
-  void hair(const V3& root, const V3& out, const V3& side, double length, double width, const Colour& a, const Colour& c) {
+  void hair(const V3& root, const V3& out, const V3& side, double length, double width, const Colour& a,
+            const Colour& c) {
     grids_.push_back({1, 1, false});
     const uint32_t k = batch_.count;
     for (const auto& [t, x] : {std::pair{0.0, -1.0}, {0.0, 1.0}, {1.0, -0.15}, {1.0, 0.15}})
@@ -110,7 +116,8 @@ class Brush {
     for (int j = 0; j <= rows; j++)
       for (int i = 0; i <= cols; i++) {
         const auto [at, colour] = place(double(j) / rows, double(i) / cols, j, i, cols);
-        batch_.vertex(at, down, has_panels_ ? 0.85 + 0.05 * i / cols : patch, has_panels_ ? 0.6 + 0.05 * j / rows : patch, colour);
+        batch_.vertex(at, down, has_panels_ ? 0.85 + 0.05 * i / cols : patch,
+                      has_panels_ ? 0.6 + 0.05 * j / rows : patch, colour);
         if (!i || !j) continue;
         // Every other quad is turned, so that raised points stay pyramids and do not become ridges.
         const uint32_t k = batch_.count - 1, below = k - uint32_t(cols) - 1;
@@ -221,12 +228,14 @@ Fruit::Fruit(Batch& batch, const Recipe& p, const Row& design)
     : rng(p.seed + 60607), b_(batch, p), group_(int(design.number("group"))), a_(design.text("colour")),
       c_(design.text("second")), is_fine_(p.isCloseup()), is_on_twigs_(design.text("site") == "twig") {
   static const std::map<std::string_view, void (Fruit::*)()> forms{
-      {"knobbly", &Fruit::knobbly}, {"spiny", &Fruit::spiny},     {"soursop", &Fruit::soursop}, {"scaled", &Fruit::scaled},
-      {"round", &Fruit::round},     {"egg", &Fruit::quince},      {"pod", &Fruit::pod},         {"bell", &Fruit::bell},
-      {"cashew", &Fruit::cashew},   {"hairy", &Fruit::hairy},     {"bunch", &Fruit::bunch},     {"corymb", &Fruit::corymb},
-      {"axil", &Fruit::axil},       {"stalked", &Fruit::stalked}, {"string", &Fruit::string},   {"figs", &Fruit::figs},
-      {"wings", &Fruit::wings},     {"fourwing", &Fruit::fourwing}, {"balloon", &Fruit::balloon}, {"disc", &Fruit::disc},
-      {"bean", &Fruit::bean},       {"sausage", &Fruit::sausage}, {"aril", &Fruit::aril},       {"burr", &Fruit::burr}};
+      {"knobbly", &Fruit::knobbly}, {"spiny", &Fruit::spiny},     {"soursop", &Fruit::soursop},
+      {"scaled", &Fruit::scaled},   {"round", &Fruit::round},     {"egg", &Fruit::quince},
+      {"pod", &Fruit::pod},         {"bell", &Fruit::bell},       {"cashew", &Fruit::cashew},
+      {"hairy", &Fruit::hairy},     {"bunch", &Fruit::bunch},     {"corymb", &Fruit::corymb},
+      {"axil", &Fruit::axil},       {"stalked", &Fruit::stalked}, {"string", &Fruit::string},
+      {"figs", &Fruit::figs},       {"wings", &Fruit::wings},     {"fourwing", &Fruit::fourwing},
+      {"balloon", &Fruit::balloon}, {"disc", &Fruit::disc},       {"bean", &Fruit::bean},
+      {"sausage", &Fruit::sausage}, {"aril", &Fruit::aril},       {"burr", &Fruit::burr}};
   form_ = forms.at(design.text("form"));
   is_corymb_ = design.text("form") == "corymb";
   // A little larger than life, like the leaves beside them.
@@ -256,9 +265,12 @@ void Fruit::knobbly() {
   const double length = size_ * vary(0.72, 0.36);
   hang(size_ * vary(0.18, 0.3), size_ * 0.028);
   const double lean = 0.07 * (rng() - 0.5);
-  b_.solid({tip_, axis_, length, length * 0.29, 16, 22, lean}, a_, c_,
-           [&](double t, double a, int j, int i) { return egg(t) * (1 + 0.09 * cos(2 * a + phase_) + (isOdd(i, j) ? 0.055 : -0.055)); },
-           [](double, double, int j, int i) { return isOdd(i, j) ? 0 : 0.85; });
+  b_.solid(
+      {tip_, axis_, length, length * 0.29, 16, 22, lean}, a_, c_,
+      [&](double t, double a, int j, int i) {
+        return egg(t) * (1 + 0.09 * cos(2 * a + phase_) + (isOdd(i, j) ? 0.055 : -0.055));
+      },
+      [](double, double, int j, int i) { return isOdd(i, j) ? 0 : 0.85; });
 }
 
 void Fruit::spiny() {
@@ -283,7 +295,8 @@ void Fruit::soursop() {
   for (int k = 0; k < 60; k++) {
     const double t = 0.08 + 0.84 * ((k + 0.5) / 60);
     const V3 out = ray(k * golden);
-    const V3 at = tip_ + axis_ * (length * (0.5 - 0.5 * cos(PI * t))) + out * (length * 0.385 * egg(t) * (1.12 - 0.34 * t));
+    const V3 at =
+        tip_ + axis_ * (length * (0.5 - 0.5 * cos(PI * t))) + out * (length * 0.385 * egg(t) * (1.12 - 0.34 * t));
     b_.hair(at, (out + axis_ * 0.45).normalized(), out.cross(axis_), length * 0.1, length * 0.028, c_, c_);
   }
 }
@@ -302,7 +315,8 @@ void Fruit::round() {
   hang(size_ * 0.4, size_ * 0.05);
   b_.solid({tip_, axis_, length, length * 0.5, 8, 12}, a_, c_, along(ball),
            [&](double t, double a, int, int) { return 0.5 * ripe + 0.45 * (1 - t) * (0.6 + 0.4 * cos(a + phase_)); });
-  b_.solid({tip_ + axis_ * (length * 0.965), axis_, length * 0.055, length * 0.11, 2, 5}, stalk, stalk, always(1), always(1));
+  b_.solid({tip_ + axis_ * (length * 0.965), axis_, length * 0.055, length * 0.11, 2, 5}, stalk, stalk, always(1),
+           always(1));
 }
 
 void Fruit::quince() {
@@ -328,12 +342,15 @@ void Fruit::bell() {
     const V3 axis = fan(i, n, 0.75), foot = tip_ + axis * (size_ * 0.32);
     b_.cord(tip_, foot, size_ * 0.02, stalk);
     // The broad end is hollow around the four dark points of the calyx.
-    b_.solid({foot, axis, length, length * 0.46, 8, 10}, a_, c_,
-             [](double t, double a, int, int) {
-               return (t < 0.93 ? 0.14 + 0.9 * pow(sin(PI * 0.5 * min(1.0, t * 1.24)), 1.4) : 0.62) * (1 + 0.05 * cos(4 * a));
-             },
-             along([](double t) { return pow(1 - t, 1.6); }));
-    b_.solid({foot + axis * (length * 0.96), axis, length * 0.08, length * 0.2, 2, 5}, stalk, stalk, always(1), always(0));
+    b_.solid(
+        {foot, axis, length, length * 0.46, 8, 10}, a_, c_,
+        [](double t, double a, int, int) {
+          return (t < 0.93 ? 0.14 + 0.9 * pow(sin(PI * 0.5 * min(1.0, t * 1.24)), 1.4) : 0.62) *
+                 (1 + 0.05 * cos(4 * a));
+        },
+        along([](double t) { return pow(1 - t, 1.6); }));
+    b_.solid({foot + axis * (length * 0.96), axis, length * 0.08, length * 0.2, 2, 5}, stalk, stalk, always(1),
+             always(0));
   }
 }
 
@@ -345,8 +362,8 @@ void Fruit::cashew() {
            along([&](double t) { return ripe > 0.62 ? 0.9 : 0.55 * (1 - t); }));
   // The nut hangs crosswise from the swollen stalk, like a kidney.
   const V3 side = Frame(axis_)(phase_);
-  b_.solid({tip_ + axis_ * (length * 1.05) + side * (-length * 0.24), side, length * 0.48, length * 0.15, 6, 7, -0.18}, nut, stalk,
-           along(egg), always(0.3));
+  b_.solid({tip_ + axis_ * (length * 1.05) + side * (-length * 0.24), side, length * 0.48, length * 0.15, 6, 7, -0.18},
+           nut, stalk, along(egg), always(0.3));
 }
 
 void Fruit::hairy() {
@@ -455,7 +472,8 @@ void Fruit::wings() {
     b_.sheet(foot, axis, side, axis.cross(side), length, length * 0.36, i % 2 ? a_ : c_, c_, 0.16);
     // The seed thickens the middle of the wing.
     if (is_fine_)
-      b_.solid({foot + axis * (length * 0.18), axis, length * 0.6, length * 0.075, 3, 3}, a_ * 0.92, a_, along(egg), always(0));
+      b_.solid({foot + axis * (length * 0.18), axis, length * 0.6, length * 0.075, 3, 3}, a_ * 0.92, a_, along(egg),
+               always(0));
   }
 }
 
@@ -496,8 +514,9 @@ void Fruit::disc() {
     const V3 normal = ray(angle + PI / 2);
     b_.sheet(tip_, axis, ray(angle), normal, length, length * 0.5, a_, a_, 0.12);
     // Bristles make the case of the seed look dark and much thicker than the wing.
-    b_.solid({tip_ + axis * (length * 0.5) + normal * (-length * 0.12), normal, length * 0.24, length * 0.21, 4, 12}, a_, c_,
-             [](double t, double, int j, int k) { return ball(t) * (isOdd(k, j) ? 1.12 : 0.9); }, always(1));
+    b_.solid(
+        {tip_ + axis * (length * 0.5) + normal * (-length * 0.12), normal, length * 0.24, length * 0.21, 4, 12}, a_, c_,
+        [](double t, double, int j, int k) { return ball(t) * (isOdd(k, j) ? 1.12 : 0.9); }, always(1));
   }
 }
 
@@ -520,7 +539,8 @@ void Fruit::bean() {
 void Fruit::sausage() {
   const double length = size_ * vary(0.75, 0.4);
   hang(size_ * vary(2.2, 3), size_ * 0.022, 0.02);
-  b_.solid({tip_, axis_, length, length * 0.125, 10, 12, 0.03}, a_, c_, along([](double t) { return pow(sin(PI * t), 0.4); }),
+  b_.solid({tip_, axis_, length, length * 0.125, 10, 12, 0.03}, a_, c_,
+           along([](double t) { return pow(sin(PI * t), 0.4); }),
            [](double, double, int j, int i) { return 0.4 + 0.4 * sin(5 * i + 3 * j); });
 }
 
@@ -534,9 +554,11 @@ void Fruit::aril() {
     b_.cord(tip_ + down * (size_ * 0.3 * i), foot, size_ * 0.05, bract, 0, 3);
     b_.solid({foot, axis, size_ * 0.62, size_ * 0.46, 3, 6}, bract, c_,
              along([](double t) { return pow(sin(PI * min(0.62, t)), 0.7); }), always(0.3));
-    b_.solid({foot + axis * (size_ * 0.18), axis, size_ * 0.8, size_ * 0.43, 4, 7}, a_, a_,
-             [](double t, double, int j, int k) { return pow(sin(PI * t), 0.8) * (isOdd(k, j) ? 1.06 : 0.92); }, always(0));
-    b_.solid({foot + axis * (size_ * 0.66), axis, size_ * 0.56, size_ * 0.33, 3, 6}, seed, seed, along(ball), always(0));
+    b_.solid(
+        {foot + axis * (size_ * 0.18), axis, size_ * 0.8, size_ * 0.43, 4, 7}, a_, a_,
+        [](double t, double, int j, int k) { return pow(sin(PI * t), 0.8) * (isOdd(k, j) ? 1.06 : 0.92); }, always(0));
+    b_.solid({foot + axis * (size_ * 0.66), axis, size_ * 0.56, size_ * 0.33, 3, 6}, seed, seed, along(ball),
+             always(0));
   }
 }
 
@@ -557,7 +579,8 @@ void Fruit::burr() {
     for (int k = 0; k < spikes; k++) {
       const double z = 1 - 2 * (k + 0.5) / spikes;
       const V3 out = ray(k * 2.39996) * sqrt(1 - z * z) + axis * z;
-      b_.hair(at + axis * r + out * (0.86 * r), out, out.cross(axis).normalized(), r * 0.95, r * (is_fine_ ? 0.09 : 0.17), a_, c_);
+      b_.hair(at + axis * r + out * (0.86 * r), out, out.cross(axis).normalized(), r * 0.95,
+              r * (is_fine_ ? 0.09 : 0.17), a_, c_);
     }
   }
 }
@@ -581,7 +604,8 @@ std::vector<Site> outerTips(const Recipe& p, const std::vector<V3>& tips, const 
       reach = max(reach, std::hypot(tip.x, tip.z));
     }
     std::vector<std::pair<double, size_t>> ranked;  // the furthest out first
-    for (size_t i = 0; i < tips.size(); i++) ranked.push_back({widest[bin(tips[i])] - std::hypot(tips[i].x, tips[i].z), i});
+    for (size_t i = 0; i < tips.size(); i++)
+      ranked.push_back({widest[bin(tips[i])] - std::hypot(tips[i].x, tips[i].z), i});
     std::ranges::sort(ranked);
     const size_t outer = max(min(count, tips.size()), size_t(std::ceil(double(tips.size()) * 0.3)));
     ranked.resize(min(outer, ranked.size()));
@@ -620,7 +644,9 @@ std::vector<Site> oldWood(const Recipe& p, const Wood& wood, const Row& design, 
                      : form == "sausage" ? 0.42 + 0.5 * rng()
                                          : 0.12 + 0.42 * rng();
     const int row = max(1, min(limb.segments - 1, int(rounded(t * limb.segments))));
-    const auto at = [&](int side) { return wood.batch.mesh.position(limb.start + size_t(row * (limb.sides + 1) + side)); };
+    const auto at = [&](int side) {
+      return wood.batch.mesh.position(limb.start + size_t(row * (limb.sides + 1) + side));
+    };
     V3 centre;
     for (int s = 0; s < limb.sides; s++) centre += at(s);
     centre *= 1.0 / limb.sides;
@@ -653,7 +679,8 @@ std::vector<Site> oldWood(const Recipe& p, const Wood& wood, const Row& design, 
 void growFruit(Batch& leaves, const Recipe& p, const Row& design, const Wood& wood) {
   Fruit fruit(leaves, p, design);
   const bool on_shoots = design.text("site") == "tip" || design.text("site") == "twig";
-  for (const Site& site : on_shoots ? outerTips(p, wood.shoot_ends, design) : oldWood(p, wood, design, fruit.rng)) fruit.grow(site);
+  for (const Site& site : on_shoots ? outerTips(p, wood.shoot_ends, design) : oldWood(p, wood, design, fruit.rng))
+    fruit.grow(site);
   fruit.finish();
 }
 
