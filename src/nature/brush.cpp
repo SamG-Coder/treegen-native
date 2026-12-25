@@ -18,7 +18,9 @@ void Brush::sweep(const Path& path, const Radius& radius, const Colour& colour, 
   patch(style.rows.value_or(6), style.cols.value_or(close ? 10 : 7), style.tile, [&](double u, double t) -> Dot {
     if (t != row) {
       centre = path(t);
-      axis = (path(std::min(1.0, t + 0.001)) - path(max(0.0, t - 0.001))).normalized();
+      // One after the other: some paths draw random numbers.
+      const V3 ahead = path(std::min(1.0, t + 0.001)), behind = path(max(0.0, t - 0.001));
+      axis = (ahead - behind).normalized();
       if (axis.lengthSq() < 0.1) axis = upward;
       if (row < 0 || abs(axis.dot(side)) > 0.998) side = Frame(axis)(0);
       else side = (side + axis * -axis.dot(side)).normalized();

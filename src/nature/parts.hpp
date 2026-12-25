@@ -13,6 +13,11 @@
 
 namespace treegen {
 
+// The part of a direction that stands off an axis.
+inline V3 awayFrom(const V3& axis, const V3& direction) {
+  return (direction + axis * -direction.dot(axis)).normalized();
+}
+
 // A petal or leaf that bends along an arc of a circle. The tilt runs from the axis: 0 stands along it, PI / 2 lies flat
 // and more than that hangs back down.
 struct SheetStyle {
@@ -48,6 +53,11 @@ struct HairStyle {
   int tile = 0;
 };
 void addHair(Brush& b, const Brush::Path& path, double width, const Colour& colour, const HairStyle& style = {});
+// Straight, or rising between its ends like the half of a wave.
+inline void addHairBetween(Brush& b, const V3& from, const V3& to, double width, const Colour& colour,
+                           const HairStyle& style = {}, double rise = 0) {
+  addHair(b, [&](double t) { return from.lerp(to, t) + upward * (rise * std::sin(PI * t)); }, width, colour, style);
+}
 
 struct StamenStyle {
   std::optional<Colour> anther{};  // the same as the filaments
