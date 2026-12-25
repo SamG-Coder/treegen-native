@@ -35,6 +35,7 @@ class Organs {
   void drawPanicle(const Spot& spot, Mark& mark) const;
   void drawCone(const Spot& spot, Mark& mark) const;
   void drawFruit(const Spot& spot, Mark& mark) const;
+  void drawFruitGroup(const Spot& spot, Mark& mark) const;
   void drawGum(const Spot& spot, Mark& mark) const;
   void drawFirebush(const Spot& spot, Mark& mark) const;
   void drawPlume(const Spot& spot, Mark& mark) const;
@@ -50,6 +51,7 @@ class Organs {
   bool has_berries_, has_funnel_, is_silk_, is_apple_;
   Colour own_colour_;
   double petals_;  // how many
+  int across_ = 0, down_ = 0;  // how many small fruit one card holds, 0 for a single large one
   bool has_bracts_;
 };
 

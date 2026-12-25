@@ -60,6 +60,7 @@ const Row& cover(std::string_view species);    // `cover` in plants/catalog.js
 const Row& country_flowers(std::string_view species);  // `countryFlowers` in plants/countries/index.js, only the form
 const Row& plant_kind(std::string_view species);  // `plantKind` in plants/catalog.js, as "value"
 const Row& leaf_profiles(std::string_view species);  // `foliageProfiles` in foliage.js
+const Row& shrub_leaves(std::string_view species);   // `shrubLeaves` in plants/shrub-styles.js
 const Row& broadleaves(std::string_view species);    // crown and blade in plants/broadleaves.js
 const Row& evergreens(std::string_view species);     // which species plants/evergreens.js knows
 const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js

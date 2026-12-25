@@ -20,6 +20,7 @@ const TABLES = {
   woody_shrubs: ['plants/woody.js', 'woodyShrubs'],
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
+  shrub_leaves: ['plants/shrub-styles.js', 'shrubLeaves'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
   evergreens: ['plants/evergreens.js', 'evergreenPresets', 'barkType'],
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
