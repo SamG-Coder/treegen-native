@@ -16,8 +16,8 @@ Flowering::Flowering(const Row& design, const Recipe& p)
   half_width = head.halfWidth();
   // Settings count as shares of what is usual for the species.
   const bool has_own = design.has("own.length");
-  rate = (has_own ? p.organ_density / design.number("own.0") : 1) * std::min(1.4, p.density);
-  size = p.leaf_size * design.number("size") * (has_own ? p.organ_size / design.number("own.1") : 1);
+  rate = has_own ? p.organ_density / design.number("own.0") : 1;
+  size = design.number("size") * (has_own ? p.organ_size / design.number("own.1") : 1);
 }
 
 void Foliage::heads(const Limb& line, double count, double from, double to, const V3& cluster,
@@ -32,7 +32,7 @@ void Foliage::placeHeads(const Limb& line, double count, double from, double to,
   Flowering& flowering = *flowering_;
   Random& rand = flowering.random;
   const std::string_view pose = flowering.design.text("pose");
-  const int heads = int(std::floor(count * flowering.rate + rand()));
+  const int heads = int(std::floor(count * (flowering.rate * std::min(1.4, p_.density)) + rand()));
   for (int i = 0; i < heads; i++) {
     const double t = std::min(1.0, from + (to - from) * (1 - (i + 0.7 * rand()) / heads));
     V3 start = line.at(t);
@@ -62,7 +62,7 @@ void Foliage::placeHeads(const Limb& line, double count, double from, double to,
     dir = dir.normalized();
     V3 side = radial(a + PI / 2);
     side = (side + dir * -side.dot(dir)).normalized();
-    const double size = scale * flowering.size * (0.86 + 0.28 * rand());
+    const double size = scale * p_.leaf_size * flowering.size * (0.86 + 0.28 * rand());
     // A model takes the place of each card if the leaves are models too. Otherwise two cross.
     if (is_detailed_) {
       blade(start, dir, side, size, cluster, 1.5 * flowering.light, flowering.half_width, true, 0);

@@ -451,8 +451,9 @@ void Tree::shade() {
   for (const Cap& cap : caps)
     for (uint32_t i = cap.first; i <= cap.first + uint32_t(cap.sides + cap.is_cut); i++)
       mesh.setColour(i, cap.is_cut ? V3{0.45, 0.45, 0.45} + mesh.colour(i) * 0.55 : mesh.colour(i) * 0.42 + V3{1.35, 1.05, 0.72} * 0.58);
-  deposit(p, mesh, false, caps);
+  // Fruit hang from the bark itself, not from the moss or snow on it.
   if (const Row* fruit = treeFruit(p)) growFruit(leaves.batch, p, *fruit, wood);
+  deposit(p, mesh, false, caps);
   deposit(p, leaves.batch.mesh, true);
 }
 
