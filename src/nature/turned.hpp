@@ -22,8 +22,8 @@ struct VesselStyle {
   std::function<Colour(double, double, bool)> paint{};         // (k, a, is_inner)
   std::function<V3(const V3&)> place{};  // moves the finished point, for vessels that do not stand upright
 };
-// A closed wall. The inner face is offset along its normal, so the wall keeps an even thickness and closes with a rounded
-// lip instead of two crossing sheets.
+// A closed wall. The inner face is offset along its normal, so the wall keeps an even thickness and closes with a
+// rounded lip instead of two crossing sheets.
 void addVessel(Brush& b, const V3& foot, const Profile& profile, double wall, const VesselStyle& style);
 
 struct DeadwoodStyle {

@@ -14,8 +14,8 @@ struct FanLip {
   std::function<Colour(const Colour&, double, double)> paint{};
 };
 
-// Every flower has a frame that faces out of its spray: three sepals, two petals, a lip at the bottom and a small smooth
-// column in the centre.
+// Every flower has a frame that faces out of its spray: three sepals, two petals, a lip at the bottom and a small
+// smooth column in the centre.
 class Orchid {
  public:
   Orchid(Brush& b, const V3& at, const V3& axis, double r, const OrchidStyle& style)
@@ -51,14 +51,15 @@ class Orchid {
     const Colour tone = b_.varied(colour, 0.1);
     const double spin = b_.rng() * tau, full = shape.fullness;
     const bool is_full = full > 0.5, is_small = style_.is_small;
-    b_.patch(is_small ? 6 : b_.close ? 10 : 7, is_small ? 2 : b_.close ? 8 : 4, 2, [&](double u, double t) -> Brush::Dot {
+    b_.patch(is_small ? 6 : b_.close ? 10 : 7, is_small ? 2 : b_.close ? 8 : 4, 2,
+             [&](double u, double t) -> Brush::Dot {
       const double x = 2 * u - 1;
       const double w = shape.width * (0.1 * (1 - t) +
                                       (is_full ? pow(sin(PI * pow(min(1.0, 0.03 + t * 0.97), 0.82)), 0.55)
                                                : pow(sin(PI * pow(t, 0.62)), 0.8) * (1 - 0.25 * t)));
       const double out = shape.length * t * (1 - 0.06 * x * x * full);
-      const double lift = z + style_.curl * (sin(PI * t * 0.9) - 1.3 * t * t) + 0.35 * w * x * x * (is_full ? 0.35 : 0.7) +
-                          ruffle * t * x * x * sin(13 * t + 5 * x + spin);
+      const double lift = z + style_.curl * (sin(PI * t * 0.9) - 1.3 * t * t) +
+                          0.35 * w * x * x * (is_full ? 0.35 : 0.7) + ruffle * t * x * x * sin(13 * t + 5 * x + spin);
       const Colour shade = tone * (1.03 + 0.09 * t - 0.04 * abs(x));
       return {at_ + d * (r_ * out) + side * (r_ * x * w) + axis_ * (r_ * lift),
               style_.blotch ? style_.blotch(shade, t, x) : shade.lerp(tone * 0.86, abs(x) < 0.04 ? 0.35 * (1 - t) : 0)};
@@ -163,8 +164,8 @@ class Orchid {
       const double a = (i / 45.0 * 2 - 1) * 1.8 + 0.05 * b_.random(), length = 0.34 + 0.2 * b_.rng(),
                    wave = b_.random();
       addStrand(b_, [&](double t) {
-        return place(sin(a) * (0.58 + length * t) + 0.05 * wave * sin(4 * t), -cos(a) * (0.58 + length * t) - 0.1 * t * t,
-                     0.1 + 0.05 * t * wave);
+        return place(sin(a) * (0.58 + length * t) + 0.05 * wave * sin(4 * t),
+                     -cos(a) * (0.58 + length * t) - 0.1 * t * t, 0.1 + 0.05 * t * wave);
       }, 0.05 * r_, lip_tint_ * 0.9, {.rows = 2, .side = ray(a + PI / 2)});
     }
   }
@@ -175,7 +176,8 @@ class Orchid {
     const Colour green("#dfeab0"), white;
     b_.patch(8, 8, 2, [&](double u, double t) -> Brush::Dot {
       const double x = 2 * u - 1, w = wide * pow(sin(PI * pow(min(1.0, 0.1 + 0.9 * t), 0.72)), 0.75) * (1 - 0.15 * t);
-      return {place(x * w * (1 - 0.1 * x * x), -length * t, 0.07 + 0.16 * sin(PI * t) + 0.42 * w * x * x - 0.12 * t * t),
+      return {place(x * w * (1 - 0.1 * x * x), -length * t,
+                    0.07 + 0.16 * sin(PI * t) + 0.42 * w * x * x - 0.12 * t * t),
               lip_tint_.lerp(green, 0.6 * pow(1 - t, 3)).lerp(white, 0.2)};
     });
   }

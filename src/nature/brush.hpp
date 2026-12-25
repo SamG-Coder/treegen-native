@@ -38,7 +38,8 @@ struct BeadStyle {
 };
 
 struct LeafStyle {
-  std::optional<int> rows{}, cols{};  // broad ones 16 and 8 from close by, 10 and 6 otherwise, the rest 12 and 6, 7 and 4
+  // From close by 12 and 6, or 16 and 8 for broad ones. Otherwise 7 and 4, or 10 and 6.
+  std::optional<int> rows{}, cols{};
   int tile = 1;
   std::optional<double> arch{};  // a tenth of the length
   double fold = 0.18, curve = 0, twist = 0, power = 0.72, flare = 0, ripple = 0;

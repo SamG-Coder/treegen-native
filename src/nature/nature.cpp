@@ -44,8 +44,8 @@ class Painter {
   const Recipe& p_;
   Noise field_;
   std::string_view kind_, form_;
-  bool is_timber_, is_fungus_, is_shell_, is_coral_, is_parallel_, is_broad_, is_waxy_, is_lobed_, is_barked_, is_hosted_;
-  bool is_freckled_, is_glossy_;
+  bool is_timber_, is_fungus_, is_shell_, is_coral_, is_parallel_, is_broad_, is_waxy_, is_lobed_, is_barked_;
+  bool is_hosted_, is_freckled_, is_glossy_;
   double satin_, gills_, ribs_;
   std::optional<CoralChannels> channels_;
   std::optional<MorelPits> pits_;

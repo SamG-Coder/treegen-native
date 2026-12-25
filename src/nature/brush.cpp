@@ -72,7 +72,8 @@ V3 Brush::blade(const V3& at, const V3& d, double length, double rise, double w,
     const double twist = t * style.twist;
     const V3 place = path(t) + side * (x * half * cos(twist)) +
                      n * (half * (style.fold * x * x + x * sin(twist) + style.ripple * sin(17 * t + 5 * x) * b));
-    const Colour shade = tint * ((0.59 + 0.54 * sqrt(t)) * (1 - 0.095 * b + midrib * pow(1 - b, 12) + 0.05 * cos(7 * x + 6 * t)));
+    const Colour shade = tint * ((0.59 + 0.54 * sqrt(t)) *
+                                 (1 - 0.095 * b + midrib * pow(1 - b, 12) + 0.05 * cos(7 * x + 6 * t)));
     return {place, style.paint ? style.paint(t, x, shade) : shade};
   });
   return path(1);

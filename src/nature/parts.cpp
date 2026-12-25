@@ -134,8 +134,8 @@ void addSpeck(Brush& b, const V3& at, const V3& axis, double r, const Colour& co
   }, true);
 }
 
-// A lobed palmate blade that fans out from the end of its stalk. Lobes are rounded, teeth ripple the edge and the pleats
-// follow the main veins.
+// A lobed palmate blade that fans out from the end of its stalk. Lobes are rounded, teeth ripple the edge and the
+// pleats follow the main veins.
 void addFan(Brush& b, const V3& at, double angle, double r, const Colour& colour, const FanStyle& style) {
   const double tilt = style.tilt;
   const V3 side = polar(angle + PI / 2), lean = polar(angle, sin(tilt), cos(tilt));

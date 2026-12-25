@@ -47,8 +47,8 @@ std::vector<std::vector<Crest>> addPleated(Brush& b, const Brush::Path& path, co
   return lines;
 }
 
-void visitAreoles(const std::vector<std::vector<Crest>>& lines, int tiers, const std::function<void(const Areole&)>& visit,
-                  double from, double to) {
+void visitAreoles(const std::vector<std::vector<Crest>>& lines, int tiers,
+                  const std::function<void(const Areole&)>& visit, double from, double to) {
   for (int k = 0; k < int(lines.size()); k++) {
     const auto& line = lines[size_t(k)];
     for (int j = 0; j < tiers; j++) {
@@ -206,8 +206,8 @@ void addClefts(Brush& b, const V3& at, const V3& direction, double length, const
       });
     }
   // The raised midrib covers the line where the lobes meet.
-  b.sweep([&](double t) { return place(0.17 + 0.8 * t, 0, 1); }, [&](double t) { return length * 0.014 * (1 - 0.8 * t); },
-          style.vein, {.rows = 7, .cols = 4, .tile = 3});
+  b.sweep([&](double t) { return place(0.17 + 0.8 * t, 0, 1); },
+          [&](double t) { return length * 0.014 * (1 - 0.8 * t); }, style.vein, {.rows = 7, .cols = 4, .tile = 3});
 }
 
 Outline heartOutline(const HeartStyle& style) {

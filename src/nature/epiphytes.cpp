@@ -146,8 +146,8 @@ void spanishMoss(Brush& b) {
                  drop = 0.06 * b.rng();
     const V3 root = polar(a, sqrt(double(i) / ropes) * 0.15, 1 - drop);
     const auto path = [&](double t) {
-      return root + polar(a) * (0.05 * t + 0.02 * sin(5 * t + i)) + polar(a + PI / 2) * (0.045 * swing * sin(3.4 * t) * t) +
-             upward * (-(h - drop) * t);
+      return root + polar(a) * (0.05 * t + 0.02 * sin(5 * t + i)) +
+             polar(a + PI / 2) * (0.045 * swing * sin(3.4 * t) * t) + upward * (-(h - drop) * t);
     };
     b.sweep(path, [](double t) { return 0.0026 * (1 - 0.6 * t); }, silver, {.rows = 9, .cols = 3, .tile = 3});
     const int n = int(rounded(88 * h));

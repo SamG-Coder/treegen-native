@@ -47,8 +47,8 @@ struct Areole {
   int k, j;  // which rib, and which one on it
 };
 // Evenly spaced along the crests.
-void visitAreoles(const std::vector<std::vector<Crest>>& lines, int tiers, const std::function<void(const Areole&)>& visit,
-                  double from = 0.03, double to = 0.985);
+void visitAreoles(const std::vector<std::vector<Crest>>& lines, int tiers,
+                  const std::function<void(const Areole&)>& visit, double from = 0.03, double to = 0.985);
 
 // A star of radial spines around one areole, each leaning out of the stem.
 struct SpineStyle {
@@ -108,8 +108,8 @@ struct Rim {
 // (t, s, j): t runs along the margin, s is -1 or 1 for the two halves and j the row.
 using Outline = std::function<Rim(double, double, double)>;
 
-// A broad blade whose rows follow the side veins from the midrib to the margin, so basal lobes can sweep back behind the
-// stalk.
+// A broad blade whose rows follow the side veins from the midrib to the margin, so basal lobes can sweep back behind
+// the stalk.
 struct LaminaStyle {
   Outline outline{};
   int rows = 0;
