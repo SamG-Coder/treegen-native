@@ -11,6 +11,7 @@ namespace treegen {
 
 struct TreeMaps {
   Maps bark, leaves;
+  Maps cut;  // the ends of lopped and broken limbs, empty without any: cut_wood.cpp
 };
 TreeMaps paintTree(const Recipe& recipe);
 

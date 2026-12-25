@@ -1,6 +1,7 @@
 // The pictures of leaves, with a different one in every quarter. If a tree flowers or bears fruit, that fills the two
 // upper ones. Ported from `paintLeaves` and `bladeContours` in maps.js.
 #include "../bands.hpp"
+#include "flower_heads.hpp"
 #include "leaf_blades.hpp"
 #include "leaf_marks.hpp"
 #include "leaf_organs.hpp"
@@ -205,8 +206,10 @@ void paintTreeLeaves(Canvas& canvas, const Recipe& p) {
   paintBlades(canvas, p);
   const LeafProfile profile = leafProfile(p);
   if (profile.sprig) paintSprigs(canvas, p, *profile.sprig);
+  // The two upper quarters.
   paintShrubBlooms(canvas, p);
-  // Hook: the flowers of trees (`paintFlowers`) go here, into the two upper quarters. `paintFruitPatch` comes only after the normals are made, so its place is `finishMaps`.
+  if (const Row* flower = treeFlower(p)) FlowerHead(*flower, p).paint(canvas);
+  canvas.has_fruit_patch = !isTreeMesh(p) && treeFruit(p);
 }
 
 std::array<Contour, 3> bladeContours(const Recipe& p, int rows) {

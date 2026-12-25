@@ -1,6 +1,7 @@
 // The leaves of a tree as cards: single blades, and how they sit on shoots. Ported from `blade`, `spray`, `plume`,
 // `flowers`, `scales`, `rosette` and `fanBlade` in grow.js, and from shoot-layout.js and autumn.js.
 #pragma once
+#include <functional>
 #include <optional>
 
 #include "kind.hpp"
@@ -29,8 +30,21 @@ class AutumnColours {
   Colour mean_, atlas_, gold_, late_;
 };
 
-// The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
-const Row* treeFlower(const Recipe& recipe);
+// Flowers with a design of their own: `treeFlower`.
+struct Flowering {
+  Flowering(const Row& design, const Recipe& recipe);
+  struct Shoot {
+    Limb line;
+    double count, from, to;
+    V3 cluster;
+  };
+
+  const Row& design;
+  double rate, size, half_width;  // of the heads. Their size is for a tree of ten metres
+  double outer, light;            // how much they keep to the surface of the crown, and how bright models are
+  Random random;
+  std::vector<Shoot> waiting;     // until the whole crown is known
+};
 
 class Foliage {
  public:
@@ -44,6 +58,9 @@ class Foliage {
   }
   void blade(const V3& base, V3 dir, V3 side, double size, const V3& cluster, double tint, double half_width, bool is_blossom,
              int tile = -1);
+  // Turns the straight blade that was drawn last into an arc that tightens towards its tip, with both flanks raised
+  // into a channel: `bendBlade` in coast-models.js.
+  void bend(double size, const V3& dir, const V3& side, double turn, double fold);
   // A card with a flower or fruit of a shrub, with a normal of its own: `bloomCard`. `cup` lifts its rim towards the
   // viewer, and `round` turns the normals of the two flanks.
   void bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
@@ -58,6 +75,12 @@ class Foliage {
   void plume(const V3& tip, const V3& cluster, double tint);
   // Flowers along a branch, or strings of them that hang from it.
   void flowers(const Limb& line, const V3& cluster, double tint);
+  // Whole heads of flowers with a design of their own, about `count` of them between two places on a limb. With
+  // `radius` they sit on its bark.
+  void heads(const Limb& line, double count, double from, double to, const V3& cluster,
+             const std::function<double(double)>& radius = {});
+  // Grows those that had to wait for the rest of the crown.
+  void openShoots();
   // The overlapping leaves of araucarias.
   void scales(const Limb& line, double tint);
   // Sword leaves around the end of an arm. The old ones are dry and hang.
@@ -67,6 +90,7 @@ class Foliage {
   Random random;
   Batch batch;
   int leaves = 0;
+  const Limb* trunk = nullptr;  // has to be there before any flowers
 
   const LeafProfile profile;
   double scale;                   // a tenth of the height of the tree
@@ -98,6 +122,9 @@ class Foliage {
   double place(const Bank& bank, const Limb& line, size_t segment, int i, double t, V3& dir, V3& side);
   double burst(const Bank& bank, const V3& tangent, int i, double t, V3& dir, V3& side);
 
+  void placeHeads(const Limb& line, double count, double from, double to, const V3& cluster,
+                  const std::function<double(double)>& radius);
+
   const Recipe& p_;
   const Kind& kind_;
   HeightResponse response_;
@@ -109,6 +136,7 @@ class Foliage {
   double bare_;           // the share of leaves that are missing while it flowers
   Colour leaf_colour_, tip_colour_;
   std::optional<AutumnColours> autumn_;
+  std::optional<Flowering> flowering_;
   Random organ_random_, spray_random_, bare_random_;
   std::optional<double> spray_t_;  // where on a shoot the leaf stands that `spray` is placing
 };

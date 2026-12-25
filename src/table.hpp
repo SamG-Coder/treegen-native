@@ -75,6 +75,9 @@ const Row& bark_flakes(std::string_view species);    // `flaked` there: colours 
 const Row& bark_plates(std::string_view species);    // `planes` there, with the same colours
 const Row& bark_canes(std::string_view species);     // `canes` there: scars of leaves, and how dark they are
 const Row& tree_flowers(std::string_view species);   // `flowers` in tree-flowers.js, with `flowerOrgans` as `own`
+const Row& tree_fruit(std::string_view species);     // `specs` in plants/tree-fruit.js
+const Row& timbers(std::string_view kind);           // `timbers` in cut-wood.js: what cut wood looks like
+const Row& timber_of(std::string_view species);      // which of them a species has, as "value". Nothing for plain wood
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 const Row& seed_heads(std::string_view species);     // `seedHeads` in plants/seed-heads.js
 const Row& leafy_shoots(std::string_view species);   // `leafyShoots` in plants/seed-heads.js

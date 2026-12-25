@@ -35,15 +35,6 @@ Colour shaftTint(const Row& palm, const Colour& bark, double t, double angle) {
   return Colour(palm.number("shaft.colour.0"), palm.number("shaft.colour.1"), palm.number("shaft.colour.2")) * light;
 }
 
-// The outline of the stem of a tree fern, which roots make thicker towards the ground.
-double fernBole(std::string_view species, double t) {
-  const double s = 1 - t;
-  if (species == "Mamaku") return 0.86 + 0.75 * std::pow(s, 9) + 0.12 * std::cos(8 * t) * s + 0.42 * std::pow(t, 14);
-  if (species == "Whekī") return 0.9 + 0.35 * std::pow(s, 8) + 0.25 * std::pow(t, 9);
-  if (species == "Whekī-ponga") return 0.92 + 0.3 * std::pow(s, 4) + 0.06 * std::sin(9 * t) - 0.42 * std::pow(t, 12);
-  return 0.9 + 0.5 * std::pow(s, 7) + 0.2 * std::pow(t, 8);
-}
-
 double collarOf(double t, int level) { return level && level < 3 ? 1 + 0.28 * std::exp(-t * 15) : 1; }
 
 // The direction of `v`, or another one if it has none.
@@ -56,6 +47,14 @@ V3 along(const std::vector<V3>& points, double t) {
 }
 
 }  // namespace
+
+double fernBole(std::string_view species, double t) {
+  const double s = 1 - t;
+  if (species == "Mamaku") return 0.86 + 0.75 * std::pow(s, 9) + 0.12 * std::cos(8 * t) * s + 0.42 * std::pow(t, 14);
+  if (species == "Whekī") return 0.9 + 0.35 * std::pow(s, 8) + 0.25 * std::pow(t, 9);
+  if (species == "Whekī-ponga") return 0.92 + 0.3 * std::pow(s, 4) + 0.06 * std::sin(9 * t) - 0.42 * std::pow(t, 12);
+  return 0.9 + 0.5 * std::pow(s, 7) + 0.2 * std::pow(t, 8);
+}
 
 Node Limb::at(double t) const { return {along(points, t), id, t}; }
 
@@ -95,6 +94,7 @@ Wood::Wood(const Recipe& p, const Kind& kind, const Noise& noise)
       is_girdled_(has_bands_ || isOne(p.bark_type, {"satin", "lenticel", "scroll"}) || p.species == "Cavanillesia platanifolia"),
       is_shedding_(isOne(p.bark_type, {"ribbon", "spotted", "smooth", "satin", "mottled", "lace", "scribbly"})),
       is_swollen_(p.species == "Water Tupelo"),
+      chart_(cutEnds(p) == CutEnds::none ? std::nullopt : std::optional(CutChart(p))),
       root_random_(uint32_t(int64_t(p.seed)) ^ 0x4f1bbcdd),
       root_relief_(uint32_t(int64_t(p.seed)) ^ 0x221b1097),
       root_forks_(uint32_t(int64_t(p.seed)) ^ 0x2c359b1) {
@@ -253,6 +253,7 @@ Limb Wood::limb(const Node& origin, const V3& delta, double radius, int segments
 }
 
 Limb Wood::rope(std::vector<V3> points, double radius, int sides, int level, double end_ratio) {
+  if (level == 1 && radius > 0.006 * p_.height) sides = std::max(sides, p_.isCloseup() ? 32 : 16);
   if (level == 2 && p_.isCloseup() && radius > 0.002 * p_.height) sides = std::max(sides, 16);
   const double phase = r() * PI;
   const V3 origin = points[0];
@@ -426,16 +427,24 @@ Limb Wood::build(const Node& origin, std::vector<V3> points, double phase, const
       if (i && s) batch.quad(b - columns - 1, b - columns, b, b - 1);
     }
   }
-  if (level && tip_floor > 0.027) {
+  last_segments_ = segments;
+  last_sides_ = sides;
+  const bool is_open = landing == Landing::none && (level ? tip_floor > 0.1 || (isLopped(p.habit) && level < 3 && end_ratio > 0.45)
+                                                          : p.habit == "pollarded" && !kind.palm && !kind.bush);
+  if (is_open || (level && tip_floor > 0.027)) {
     const V3 dir = direction(points[size_t(segments)] - points[size_t(std::max(0, segments - 1))], up);
     V3 side = axis + dir * -axis.dot(dir);
     if (side.lengthSq() < 1e-12) side = direction(V3{1, 0, 0} + dir * -dir.x, {0, 0, 1});
     side = side.normalized();
-    tips_.push_back({start + uint32_t(extra + segments) * columns, sides, dir, side, direction(dir.cross(side), up),
+    tips_.push_back({start + uint32_t(extra + segments) * columns, sides, !is_open ? 0 : level ? 1 : 2, dir, side, direction(dir.cross(side), up),
                      points[size_t(segments)], phase, tile_height});
   }
   if (is_trunk) facet(std::ceil(0.31 * segments));
   if (join) fit(*join, start, sides, points, tile_height);
+  if (landing == Landing::none) {
+    if (level >= 2) shoot_ends.push_back(limb.points.back());
+    else supports.push_back({start + uint32_t(extra) * columns, sides, segments, points.back().y});
+  }
   return limb;
 }
 
@@ -464,21 +473,57 @@ void Wood::facet(double foot) {
   }
 }
 
-// The sides of a limb keep their own picture. Its cut end gets new corners with the picture laid flat on them.
-std::vector<uint32_t> Wood::closeTips() {
-  std::vector<uint32_t> sources;
+void Wood::layCut(uint32_t corner, const std::array<double, 2>& spot) {
+  batch.mesh.uvs[2 * size_t(corner)] = float(spot[0]);
+  batch.mesh.uvs[2 * size_t(corner) + 1] = float(spot[1]);
+  cut_corners.resize(batch.count);
+  cut_corners[corner] = true;
+}
+
+// Its fibres are strips of the end grain along the rings, where the grain runs lengthwise.
+void Wood::splinter() {
+  const auto place = chart_->next(false);
+  const int columns = last_sides_ + 1, corners = (last_segments_ + 1) * columns;
+  const uint32_t first = batch.count - uint32_t(corners);
+  for (int i = 0; i < corners; i++) {
+    const int s = i % columns;
+    const double along = double(i / columns) / last_segments_, shade = 0.7 + 0.3 * along;
+    layCut(first + uint32_t(i), place.at(0.8 * along, 0.5 + 0.3 * std::abs(2.0 * s / last_sides_ - 1)));
+    batch.mesh.setColour(first + uint32_t(i), {shade, shade, shade});
+  }
+}
+
+// The sides of a limb keep their own picture. Its end gets new corners, with the bark laid flat on them or with the
+// rings of open wood.
+std::vector<Cap> Wood::closeTips() {
+  std::vector<Cap> caps;
   for (const Tip& tip : tips_) {
     const uint32_t first = batch.count;
+    caps.push_back({first, tip.rim, tip.sides, tip.cut > 0});
+    if (tip.cut) {
+      const auto place = chart_->next(tip.cut == 2, tip.direction.y > 0.35);
+      for (int s = 0; s <= tip.sides; s++) {
+        const V3 at = batch.mesh.position(tip.rim + uint32_t(s)), offset = at - tip.centre;
+        batch.vertex(at, tip.direction, 0, 0, {});
+        layCut(first + uint32_t(s), place.at(std::atan2(offset.dot(tip.v), offset.dot(tip.u))));
+      }
+      // The rings close around the middle.
+      const uint32_t middle = batch.count;
+      batch.vertex(tip.centre, tip.direction, 0, 0, {});
+      layCut(middle, place.at(0, 0));
+      for (uint32_t s = 0; s < uint32_t(tip.sides); s++) batch.tri(middle, first + s, first + s + 1);
+      continue;
+    }
     for (int s = 0; s <= tip.sides; s++) {
       const uint32_t source = tip.rim + uint32_t(s);
       const V3 at = batch.mesh.position(source), offset = at - tip.centre, colour = batch.mesh.colour(source);
       batch.vertex(at, tip.direction, tip.phase + offset.dot(tip.u) / tip.tile_height,
                    tip.phase + offset.dot(tip.v) / tip.tile_height, {colour.x, colour.y, colour.z});
-      sources.push_back(source);
     }
     for (uint32_t s = 1; s + 1 < uint32_t(tip.sides); s++) batch.tri(first, first + s, first + s + 1);
   }
-  return sources;
+  cut_corners.resize(batch.count);
+  return caps;
 }
 
 }  // namespace treegen

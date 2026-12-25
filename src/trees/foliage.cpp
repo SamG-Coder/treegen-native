@@ -96,6 +96,7 @@ Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const He
       spray_random_(p.seed + 93133),
       bare_random_(p.seed + 9973) {
   const bool is_native = p.organ == "native" && !blossoms;
+  if (blossoms) flowering_.emplace(*blossoms, p);
   const std::string_view host = p.leaf_source == "native" ? p.species : p.leaf_source;
   is_fruit = !has_own_organ_ && isFruitShape(organ);
   has_plumes = is_native && isOne(p.shape, {"rhododendron", "wattle", "firebush", "silk", "brush"});
@@ -161,7 +162,7 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     if ((facing < 0) != (leaves % profile.turned == 2)) side = -side;
   }
   // A flower at the foot of a leaf must not change the shoot.
-  Random& rand = is_axillary_ && is_blossom ? organ_random_ : random;
+  Random& rand = is_blossom && blossoms ? flowering_->random : is_blossom && is_axillary_ ? organ_random_ : random;
   const double shade = (0.945 + (rand() * 2 - 1) * (is_twig ? 0.074 : 0.22)) * tint;
   const double ratio = (is_twig ? 0.25 + rand() * 0.23 : rand() * 0.63 + 0.06) * p.variation;
   Colour colour = leaf_colour_.lerp(tip_colour_, ratio);
@@ -179,6 +180,7 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     for (int c = 0; c < 3; c++) colour[c] = mean + (colour[c] - mean) * 0.22;
   }
   const double roll = rand(), curl = (roll * 2 - 1) * 0.12 + 0.085;
+  if (blossoms && is_blossom) colour = Colour::grey(tint * (0.94 + 0.12 * roll));
 
   // Which quarter of the picture: leaves in the first two or in all, flowers in the last two.
   if (tile < 0) tile = leaves % 2;
@@ -251,6 +253,28 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
   for (uint32_t row = first; row + stride < batch.count; row += stride)
     for (uint32_t i = row; i < row + columns; i++) batch.quad(i, i + 1, i + stride + 1, i + stride);
   leaves++;
+}
+
+void Foliage::bend(double size, const V3& dir, const V3& side, double turn, double fold) {
+  Mesh& mesh = batch.mesh;
+  const size_t first = batch.count - 3 * size_t(blade_rows);
+  const V3 normal = side.cross(dir);
+  const double step = size / (blade_rows - 1);
+  V3 middle = mesh.position(first + 1);
+  for (int row = 0; row < blade_rows; row++) {
+    const double t = double(row) / (blade_rows - 1), angle = turn * std::pow(t, 1.35);
+    if (row) {
+      const double half = turn * std::pow(t - 0.5 / (blade_rows - 1), 1.35);
+      middle += dir * (std::cos(half) * step) + normal * (-std::sin(half) * step);
+    }
+    const V3 across = normal * std::cos(angle) + dir * std::sin(angle);
+    for (int column = 0; column < 3; column++) {
+      const double e = (column - 1) * width * size, lift = std::abs(e) * fold * (1 - 0.5 * t), k = (1 - column) * fold * 0.8;
+      const size_t i = first + 3 * size_t(row) + size_t(column);
+      mesh.setPosition(i, middle + side * e + across * lift);
+      mesh.setNormal(i, (across + side * k) * (1 / std::sqrt(1 + k * k)));
+    }
+  }
 }
 
 void Foliage::bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
@@ -435,16 +459,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
 
 void Foliage::plume(const V3& tip, const V3& cluster, double tint) {
   const Recipe& p = p_;
-  if (isOne(p.species, {"Coast Banksia", "Firewood Banksia"}) && p.shape == "brush") {
-    // One upright spike on each flowering shoot, as two crossed cards from afar and one that is modelled up close.
-    if (random() > p.density * 0.24) return;
-    const V3 dir = (radial(random() * 2 * PI) * 0.26 + up).normalized();
-    const double size = scale * p.leaf_size * (1.05 + 0.16 * j());
-    const V3 side = dir.cross(radial(0)).normalized();
-    for (int k = 0; k < (p.isCloseup() ? 1 : 2); k++) blade(tip, dir, side.turned(dir, k * PI / 2), size, cluster, tint, 0.29, true);
-    return;
-  }
-  const int count = int(rounded(p.density * (p.shape == "silk" ? 3 : p.species == "Chinese Fringetree" ? 8 : 5)));
+  const int count = int(rounded(p.density * (p.shape == "silk" ? 3 : 5)));
   const double phase = random() * 2 * PI;
   for (int k = 0; k < count; k++) {
     const double a = phase + k * 2.4;
@@ -456,7 +471,6 @@ void Foliage::plume(const V3& tip, const V3& cluster, double tint) {
 void Foliage::flowers(const Limb& line, const V3& cluster, double tint) {
   const Recipe& p = p_;
   const bool is_pendant = p.shape == "raceme";
-  const double direction = p.species == "Brazilian Coral Tree" ? 1 : -1;
   const int count = int(rounded(p.density * (is_pendant ? 2 : double(line.size()) * 1.43)));
   for (int i = 0; i < count; i++) {
     const V3 start = line.at((i + random()) / count);
@@ -465,8 +479,8 @@ void Foliage::flowers(const Limb& line, const V3& cluster, double tint) {
     const int n = is_pendant ? 17 : 6;
     for (int k = 0; k < n; k++) {
       const double t = double(k) / n, az = a + k * 2.4;
-      const V3 base = is_pendant ? start + up * (direction * t * length) + radial(a) * (t * t * length * 0.13) : start;
-      const V3 dir = (radial(az) + up * (is_pendant ? direction * (0.55 + t) : 0.93 * j())).normalized();
+      const V3 base = is_pendant ? start + up * (-t * length) + radial(a) * (t * t * length * 0.13) : start;
+      const V3 dir = (radial(az) + up * (is_pendant ? -(0.55 + t) : 0.93 * j())).normalized();
       const double size = p.leaf_size * scale * (is_pendant ? 0.55 - 0.23 * t : 0.46) * (1 + 0.19 * j());
       blade(base, dir, radial(az + PI / 2).turned(dir, j() * 0.85), size, cluster, tint, 0.54, true);
     }
