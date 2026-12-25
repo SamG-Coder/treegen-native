@@ -103,7 +103,8 @@ void Organs::strip(const V3& base, const V3& direction, double length, double wi
   const int rows = s.lobes ? s.lobes * 4 : s.rows;
   if (s.thick) {
     // Flat above, with a keel below.
-    static constexpr double section[7][2] = {{-1, 0}, {0, 0.12}, {1, 0}, {0.55, -0.62}, {0, -1.15}, {-0.55, -0.62}, {-1, 0}};
+    static constexpr double section[7][2] = {{-1, 0},    {0, 0.12},      {1, 0}, {0.55, -0.62},
+                                             {0, -1.15}, {-0.55, -0.62}, {-1, 0}};
     grid(rows, 6, s.panel, [&](double t, double x, int j, int i) {
       const double w = width * (j == rows ? 0.12 : max(0.1, profile(t)));
       const auto [px, pz] = section[i];

@@ -13,13 +13,16 @@ const Colour straw("#b4924f"), faded_petal("#d8b98a"), faded_stem("#a98a50"), pa
 // Reads one part of a plan, such as "leaves.0.leaf.".
 class Reader {
  public:
-  Reader(const Row& row, std::string_view species, std::string path) : row_(row), species_(species), path_(std::move(path)) {}
+  Reader(const Row& row, std::string_view species, std::string path)
+      : row_(row), species_(species), path_(std::move(path)) {}
 
   Reader operator[](std::string_view part) const { return {row_, species_, path_ + std::string(part) + "."}; }
   explicit operator bool() const {
     return std::ranges::any_of(row_.cells(), [&](const Row::Cell& cell) { return cell.name.starts_with(path_); });
   }
-  double number(std::string_view name, double otherwise = 0) const { return row_.number(path_ + std::string(name), otherwise); }
+  double number(std::string_view name, double otherwise = 0) const {
+    return row_.number(path_ + std::string(name), otherwise);
+  }
   int whole(std::string_view name, int otherwise = 0) const { return int(number(name, otherwise)); }
   std::optional<double> maybe(std::string_view name) const { return row_.maybe(path_ + std::string(name)); }
   std::string_view text(std::string_view name, std::string_view otherwise = {}) const {
@@ -155,7 +158,8 @@ class Reader {
       // numbers still count.
       if (!calyx.rows.empty()) calyx.ring.strip.rows = -1;
     }
-    for (int i = 0; i < whole("petals.length"); i++) plan.petals.push_back((*this)["petals." + std::to_string(i)].ring());
+    for (int i = 0; i < whole("petals.length"); i++)
+      plan.petals.push_back((*this)["petals." + std::to_string(i)].ring());
     if (const Reader part = (*this)["stamens"])
       plan.stamens = {part.whole("n"),        part.number("len"),        part.number("spread", 0.35),
                       part.number("fat", 0.035), part.number("thin", 0.012), part.number("long", 1.5),
@@ -279,7 +283,8 @@ void WildPlant::blade(const V3& base, const V3& direction, const BladePlan& plan
     style.roll = roll;
     return style;
   };
-  if (plan.outline.empty()) organs.strip(base, direction, plan.length * size, plan.width * size, colour, placed(plan.strip));
+  if (plan.outline.empty())
+    organs.strip(base, direction, plan.length * size, plan.width * size, colour, placed(plan.strip));
   else organs.plate(base, direction, plan.length * size, plan.outline, colour, placed(plan.plate));
 }
 
@@ -399,8 +404,9 @@ V3 WildPlant::flower(const V3& foot, const V3& axis, double spin, double size, b
   if (!is_open) {
     const auto [w, h, word] = f.bud;
     const Colour colour = !word.empty() ? Colour(word) : in_bud ? stem : petal.lerp(stem, 0.4);
-    lathe({{0, w * 0.5}, {h, w}, {1.3 * h, w * 0.8}, {2 * h, 0.02}}, colour,
-          {.sides = 7, .shade = [&](Colour& c, double t, double, double) { c = c.lerp(stem, max(0.0, 0.7 - 1.6 * t)); }});
+    lathe(
+        {{0, w * 0.5}, {h, w}, {1.3 * h, w * 0.8}, {2 * h, 0.02}}, colour,
+        {.sides = 7, .shade = [&](Colour& c, double t, double, double) { c = c.lerp(stem, max(0.0, 0.7 - 1.6 * t)); }});
     return base;
   }
   if (!f.tube.empty()) base = lathe(f.tube, petal, f.tube_style);
@@ -595,7 +601,14 @@ void WildPlant::doubleUmbel(const HeadPlace& place, const HeadPlan& h) {
       // The large, deeply cleft petals at the edge face outwards.
       if (is_rim && !in_bud && !in_seed && q > 0.55 && out.dot(side) > 0.25)
         organs.strip(at, out, h.radiate * size * vary(0.2), h.radiate * size * h.radiate_width, petal,
-                     {.axis = face, .panel = 1, .shape = "heart", .pitch = 0.2, .droop = 0.25, .rows = 5, .cols = 4, .notch = 0.45});
+                     {.axis = face,
+                      .panel = 1,
+                      .shape = "heart",
+                      .pitch = 0.2,
+                      .droop = 0.25,
+                      .rows = 5,
+                      .cols = 4,
+                      .notch = 0.45});
     }
   }
 }
@@ -608,7 +621,8 @@ void WildPlant::cyme(const HeadPlace& place, const HeadPlan& h) {
     const double angle = a + k * 2 * PI / n + random() * 0.6;
     const V3 node = k ? point(1 - h.stagger * k) : hub;
     const double length = h.length * size * vary(0.5) * (k ? 1 : 0.7), grow = size * vary(0.15);
-    pedicel(node, angle, length, h.rise.value_or(0.8) + (k ? 0 : 0.4), grow, !in_bud && (k < 2 || random() > h.closed), h);
+    pedicel(node, angle, length, h.rise.value_or(0.8) + (k ? 0 : 0.4), grow, !in_bud && (k < 2 || random() > h.closed),
+            h);
   }
 }
 
@@ -690,8 +704,9 @@ void WildPlant::drawStem(double phase, int i, int count, double root, double spl
   for (int k = 0; k < int(leaves_.size()); k++) {
     const StemLeaves& l = leaves_[size_t(k)];
     for (int j = 0; j < l.count; j++) {
-      const double t = l.at ? *l.at
-                            : l.from + (l.to - l.from) * (j / max(1.0, l.count - 1.0)) * (l.jitter ? 1 - l.jitter * random() : 1);
+      const double t =
+          l.at ? *l.at
+               : l.from + (l.to - l.from) * (j / max(1.0, l.count - 1.0)) * (l.jitter ? 1 - l.jitter * random() : 1);
       const double size = 1 - l.taper * (l.at ? 0 : (t - l.from) / max(0.01, 1 - l.from));
       for (int m = 0; m < l.whorl; m++) {
         const double around = l.ranked ? (j % 2 ? 1 : -1) * l.ranked : k + j * (l.whorl == 2 ? PI / 2 : turn);

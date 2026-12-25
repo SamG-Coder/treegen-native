@@ -217,13 +217,15 @@ void lipped(WildPlant& w, const FlowerPlace& f) {
   constexpr double length = 1.15, narrow = 0.12, mouth = 0.2;
   const double r = f.r;
   const auto [side, top] = Facing(f.axis);
-  const V3 end = w.organs.lathe(f.base, f.axis,
-                                {{0.4 * r, narrow * r}, {length * 0.75 * r, narrow * 1.15 * r}, {length * r, mouth * r}},
-                                w.petal, {.sides = 7});
-  w.organs.strip(end + top * (mouth * 0.5 * r), top, 0.42 * r, 0.2 * r, w.petal,
-                 {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 1.35, .droop = 0.5, .rows = 4, .cols = 4, .fold = -0.3});
-  w.organs.strip(end + top * (-mouth * 0.4 * r), -top, 0.6 * r, 0.36 * r, w.petal,
-                 {.axis = f.axis, .panel = 1, .shape = "heart", .pitch = 0.75, .droop = 0.9, .rows = 4, .cols = 6, .notch = 0.2});
+  const V3 end = w.organs.lathe(
+      f.base, f.axis, {{0.4 * r, narrow * r}, {length * 0.75 * r, narrow * 1.15 * r}, {length * r, mouth * r}}, w.petal,
+      {.sides = 7});
+  w.organs.strip(
+      end + top * (mouth * 0.5 * r), top, 0.42 * r, 0.2 * r, w.petal,
+      {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 1.35, .droop = 0.5, .rows = 4, .cols = 4, .fold = -0.3});
+  w.organs.strip(
+      end + top * (-mouth * 0.4 * r), -top, 0.6 * r, 0.36 * r, w.petal,
+      {.axis = f.axis, .panel = 1, .shape = "heart", .pitch = 0.75, .droop = 0.9, .rows = 4, .cols = 6, .notch = 0.2});
   for (const double s : {-1.0, 1.0})
     w.organs.strip(end + side * (s * mouth * 0.7 * r), side * s, 0.28 * r, 0.13 * r, w.petal,
                    {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 0.7, .droop = 0.6, .rows = 3, .cols = 2});
@@ -284,13 +286,22 @@ void edelweiss(WildPlant& w, const FlowerPlace& f) {
 void turtle(WildPlant& w, const FlowerPlace& f) {
   const double r = f.r;
   const V3 top = Facing(f.axis).top;
-  const V3 end = w.organs.lathe(f.base, f.axis,
-                                {{0.1 * r, 0.14 * r}, {0.5 * r, 0.34 * r}, {1 * r, 0.42 * r}, {1.4 * r, 0.4 * r}}, w.petal,
-                                {.sides = 9});
-  w.organs.strip(end + top * (0.38 * r) + f.axis * (-0.35 * r), top, 0.95 * r, 0.44 * r, w.petal,
-                 {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 1.75, .droop = -0.85, .rows = 6, .cols = 6, .fold = -0.5});
+  const V3 end =
+      w.organs.lathe(f.base, f.axis, {{0.1 * r, 0.14 * r}, {0.5 * r, 0.34 * r}, {1 * r, 0.42 * r}, {1.4 * r, 0.4 * r}},
+                     w.petal, {.sides = 9});
+  w.organs.strip(
+      end + top * (0.38 * r) + f.axis * (-0.35 * r), top, 0.95 * r, 0.44 * r, w.petal,
+      {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 1.75, .droop = -0.85, .rows = 6, .cols = 6, .fold = -0.5});
   w.organs.strip(end + top * (-0.34 * r) + f.axis * (-0.2 * r), -top, 0.72 * r, 0.4 * r, w.petal,
-                 {.axis = f.axis, .panel = 1, .shape = "oval", .pitch = 1.5, .droop = 0.9, .rows = 6, .cols = 6, .fold = -0.35, .notch = 0.12});
+                 {.axis = f.axis,
+                  .panel = 1,
+                  .shape = "oval",
+                  .pitch = 1.5,
+                  .droop = 0.9,
+                  .rows = 6,
+                  .cols = 6,
+                  .fold = -0.35,
+                  .notch = 0.12});
   w.organs.ball(end, f.axis, 0.3 * r, 0.06 * r, Colour("#8d8a4c"), 8, 3);
 }
 
@@ -307,8 +318,9 @@ void trumpet(WildPlant& w, const FlowerPlace& f) {
   for (const double angle : {0.55, -0.55, 2.2, PI, -2.2}) {
     const V3 d = facing.at(angle);
     const bool is_upper = abs(angle) < 1;
-    w.organs.strip(end + d * (0.38 * r), d, (is_upper ? 0.34 : 0.42) * r, 0.23 * r, w.petal,
-                   {.axis = f.axis, .panel = 1, .shape = "round", .pitch = is_upper ? 1.1 : 0.75, .droop = 0.7, .rows = 4});
+    w.organs.strip(
+        end + d * (0.38 * r), d, (is_upper ? 0.34 : 0.42) * r, 0.23 * r, w.petal,
+        {.axis = f.axis, .panel = 1, .shape = "round", .pitch = is_upper ? 1.1 : 0.75, .droop = 0.7, .rows = 4});
   }
 }
 
@@ -331,9 +343,23 @@ void iris(WildPlant& w, const FlowerPlace& f) {
                       c = c.lerp(signal, min(1.0, 1.7 * mark));
                     }});
     w.organs.strip(f.base, e, 0.86 * r, 0.17 * r, w.petal,
-                   {.axis = f.axis, .panel = 1, .shape = "obovate", .pitch = 1.3, .droop = 0.3, .rows = 6, .cols = 4, .fold = 0.25});
+                   {.axis = f.axis,
+                    .panel = 1,
+                    .shape = "obovate",
+                    .pitch = 1.3,
+                    .droop = 0.3,
+                    .rows = 6,
+                    .cols = 4,
+                    .fold = 0.25});
     w.organs.strip(f.base + f.axis * (0.03 * r), d, 0.58 * r, 0.12 * r, w.petal.lerp(pale, 0.35),
-                   {.axis = f.axis, .panel = 1, .shape = "strap", .pitch = 0.9, .droop = 0.75, .rows = 6, .cols = 4, .fold = -0.4});
+                   {.axis = f.axis,
+                    .panel = 1,
+                    .shape = "strap",
+                    .pitch = 0.9,
+                    .droop = 0.75,
+                    .rows = 6,
+                    .cols = 4,
+                    .fold = -0.4});
   }
 }
 
@@ -344,7 +370,13 @@ void waterLily(WildPlant& w, const FlowerPlace& f) {
     const V3 d = f.around(k * 2.4);
     w.organs.strip(f.base + d * ((0.05 + 0.15 * sqrt(k / 44.0)) * r), d, (0.2 + 0.12 * k / 44) * r, 0.018 * r,
                    Colour("#ffc81c"),
-                   {.axis = f.axis, .panel = 1, .shape = "strap", .pitch = 1.3 - 0.5 * k / 44, .droop = -0.5, .rows = 3, .cols = 1});
+                   {.axis = f.axis,
+                    .panel = 1,
+                    .shape = "strap",
+                    .pitch = 1.3 - 0.5 * k / 44,
+                    .droop = -0.5,
+                    .rows = 3,
+                    .cols = 1});
   }
   w.organs.ball(f.base + f.axis * (0.05 * r), f.axis, 0.09 * r, 0.06 * r, Colour("#f0b814"), 9, 4);
 }
@@ -363,7 +395,8 @@ void florets(WildPlant& w, const FlowerPlace& f) {
     for (int j = 0; j < 5; j++)
       w.organs.strip(mouth, ring(j * 1.257), 0.3 * r, 0.05 * r, w.petal,
                      {.axis = out, .panel = 1, .shape = "lance", .pitch = 0.5, .droop = 0.9, .rows = 2, .cols = 1});
-    w.organs.curve({mouth, mouth + out * (0.6 * r) + d * (0.12 * r)}, 0.022 * r, 0.012 * r, w.petal * 1.3, {.sides = 3});
+    w.organs.curve({mouth, mouth + out * (0.6 * r) + d * (0.12 * r)}, 0.022 * r, 0.012 * r, w.petal * 1.3,
+                   {.sides = 3});
   }
 }
 
@@ -425,14 +458,16 @@ void burr(WildPlant& w, const FlowerPlace& f) {
   for (int k = 0; k < 44; k++) {
     const double y = 1 - 1.75 * (k + 0.5) / 44;
     const V3 d = (f.around(k * 2.4) * sqrt(1 - y * y) + f.axis * y).normalized();
-    w.organs.strip(centre + d * (0.66 * r), d, 0.42 * r, 0.03 * r, tip,
-                   {.axis = abs(d.y) > 0.9 ? V3{1, 0, 0} : up, .shape = "linear", .pitch = 0, .droop = 0.8, .rows = 2, .cols = 1});
+    w.organs.strip(
+        centre + d * (0.66 * r), d, 0.42 * r, 0.03 * r, tip,
+        {.axis = abs(d.y) > 0.9 ? V3{1, 0, 0} : up, .shape = "linear", .pitch = 0, .droop = 0.8, .rows = 2, .cols = 1});
   }
   for (int k = 0; k < 16; k++) {
     const V3 d = f.around(k * 2.4);
     const double q = sqrt(k / 16.0);
-    w.organs.strip(centre + f.axis * (0.6 * r) + d * (0.24 * r * q), d, 0.62 * r * w.vary(0.3), 0.05 * r, w.petal,
-                   {.axis = f.axis, .panel = 1, .shape = "strap", .pitch = 1.4 - 0.45 * q, .droop = 0.3, .rows = 2, .cols = 1});
+    w.organs.strip(
+        centre + f.axis * (0.6 * r) + d * (0.24 * r * q), d, 0.62 * r * w.vary(0.3), 0.05 * r, w.petal,
+        {.axis = f.axis, .panel = 1, .shape = "strap", .pitch = 1.4 - 0.45 * q, .droop = 0.3, .rows = 2, .cols = 1});
   }
 }
 
@@ -472,7 +507,8 @@ void gingerBell(WildPlant& w, const FlowerPlace& f) {
 void cloverFloret(WildPlant& w, const FlowerPlace& f) {
   const double r = f.r;
   const Colour colour = w.petal.lerp(blush, 0.05 + 0.32 * w.random());
-  const V3 end = w.organs.lathe(f.base, f.axis, {{0, 0.1 * r}, {0.62 * r, 0.12 * r}}, colour.lerp(white, 0.35), {.sides = 4});
+  const V3 end =
+      w.organs.lathe(f.base, f.axis, {{0, 0.1 * r}, {0.62 * r, 0.12 * r}}, colour.lerp(white, 0.35), {.sides = 4});
   w.organs.strip(end, f.axis, 0.72 * r, 0.12 * r, colour,
                  {.axis = f.axis.cross({0.3, 1, 0.2}).normalized(), .panel = 1, .shape = "lance", .pitch = 0.12,
                   .droop = -0.3, .rows = 3, .fold = 0.6});
@@ -493,8 +529,9 @@ void astrantia(WildPlant& w, const FlowerPlace& f) {
 
 void larkspur(WildPlant& w, const FlowerPlace& f) {
   const double r = f.r;
-  w.organs.curve({f.base, f.base + f.axis * (-0.6 * r) + up * (0.08 * r), f.base + f.axis * (-1.1 * r) + up * (0.24 * r)},
-                 0.09 * r, 0.03 * r, slate, {.sides = 5, .steps = 4});
+  w.organs.curve(
+      {f.base, f.base + f.axis * (-0.6 * r) + up * (0.08 * r), f.base + f.axis * (-1.1 * r) + up * (0.24 * r)},
+      0.09 * r, 0.03 * r, slate, {.sides = 5, .steps = 4});
 }
 
 // ----------------------------------------------------------------------------------------------------------- heads
@@ -534,7 +571,8 @@ void pulpit(WildPlant& w, const HeadPlace& h) {
   w.organs.grid(12, 24, 1, [&](double t, double u, int, int i) {
     const double a = 2 * PI * u, front = 0.5 - 0.5 * cos(a), lip = max(0.0, (t - 0.82) / 0.18);
     const double radius = wide * (0.5 + 0.5 * pow(t, 0.8) + 0.45 * lip * lip * front);
-    const V3 place = base + up * (tall * t - 0.004 * size * pow(lip, 3) * front) + f * (-radius * cos(a)) + s * (radius * sin(a));
+    const V3 place =
+        base + up * (tall * t - 0.004 * size * pow(lip, 3) * front) + f * (-radius * cos(a)) + s * (radius * sin(a));
     return Organs::Corner{place, (i % 4 == 2 ? pale.lerp(w.petal, 0.55) : pale) * (0.85 + 0.2 * t), u, t};
   });
   // The hood rises from the back of the rim, then folds forward over the mouth to a point.
@@ -581,7 +619,9 @@ void froth(WildPlant& w, const HeadPlace& h) {
     const V3 node = h.point(1 - 0.115 * (double(k) / arms));
     const double b = h.angle + k * 2.4;
     const double length = (k ? 0.065 + 0.08 * random() : 0.05) * h.size, e = k ? 0.4 + 0.65 * random() : 1.45;
-    const auto at = [&](double t) { return node + ray(b) * (length * cos(e) * t) + up * (length * sin(e) * pow(t, 1.3)); };
+    const auto at = [&](double t) {
+      return node + ray(b) * (length * cos(e) * t) + up * (length * sin(e) * pow(t, 1.3));
+    };
     w.organs.curve({node, at(0.5), at(1)}, 0.0013, 0.0008, pale, {.sides = 4, .steps = 4});
     for (int j = 0; j < 4; j++) {
       const double c = b + j * 2.4, out = j ? (0.016 + 0.012 * random()) * h.size : 0;
@@ -646,7 +686,13 @@ void hareTail(WildPlant& w, const HeadPlace& h) {
     const V3 at = centre + h.axis * (length * y * 0.95) + d * (width * 0.85 * sqrt(1 - y * y * 0.9));
     const double reach = (0.0042 + 0.0028 * w.random()) * h.size;
     w.organs.strip(at, d, reach, 0.00065, hair * (0.82 + 0.3 * w.random()),
-                   {.axis = h.axis, .panel = 1, .shape = "linear", .pitch = 0.4 + 0.75 * max(0.0, y), .droop = -0.45, .rows = 2, .cols = 1});
+                   {.axis = h.axis,
+                    .panel = 1,
+                    .shape = "linear",
+                    .pitch = 0.4 + 0.75 * max(0.0, y),
+                    .droop = -0.45,
+                    .rows = 2,
+                    .cols = 1});
   }
 }
 

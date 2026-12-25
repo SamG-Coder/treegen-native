@@ -75,7 +75,8 @@ void Surfaces::bead(const V3& centre, const V3& axis, double width, double heigh
 
 void Surfaces::blade(const V3& base, const V3& axis, const V3& direction, double length, double width, double rise,
                      double arch, const Colour& colour, const BladeStyle& style) {
-  const auto& [panel, notch, teeth, serration, shape, fold, flare, ripple, rows, cols, phase, torsion, tip_colour, margin] = style;
+  const auto& [panel, notch, teeth, serration, shape, fold, flare, ripple, rows, cols, phase, torsion, tip_colour,
+               margin] = style;
   const std::string& species = recipe_.species;
   const V3 across = direction.cross(axis).normalized();
   for (int j = 0; j <= rows; j++) {
@@ -105,7 +106,8 @@ void Surfaces::blade(const V3& base, const V3& axis, const V3& direction, double
           if (t < 0.45 && sin(57 * x + cos(19 * t)) > 0.75 && cos(48 * t + phase) > 0.35) shade *= 0.29;
         }
         if (notch && t > 0.86 && abs(x) < 0.45) shade *= 0.46;
-        if (species == "Blanketflower" && t < 0.68 + 0.045 * sin(6 * x)) shade = {light * 0.63, light * 0.026, light * 0.008};
+        if (species == "Blanketflower" && t < 0.68 + 0.045 * sin(6 * x))
+          shade = {light * 0.63, light * 0.026, light * 0.008};
         if (species == "Flannel Flower" && t > 0.864) shade *= Colour("#afbc77");
         if (species == "Tidy Tips" && t > 0.71 + 0.043 * cos(5 * x)) shade = {light, light, light * 0.94};
         if (species == "Royal Bluebell") shade = shade.lerp(Colour("#d3d6ff"), 0.83 * pow(1 - t, 3));
