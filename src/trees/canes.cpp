@@ -99,7 +99,7 @@ void Cane::grow(const Limb& trunk, int i, double a) {
   const double run = (is_sumac_ ? 0.17 : is_choke_ ? 0.104 : 0.04) * spread * h;
   const Limb root = wood.limb(trunk.at(0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94);
   const Limb stem = wood.limb(root.at(1), ray(a, h * reach - run, h * rise), radius, 10, 8, 1, is_ninebark_ ? 0.3 : is_elder_ ? 0.19 : 0.055, 0.23);
-  if (!is_sumac_ && !is_choke_ && !is_bare_) dress(stem, a);
+  if (!is_sumac_ && !is_bare_) dress(stem, a);
   for (int k = 0; k < int(p.forks); k++) {
     const double t = (is_sumac_ ? 0.58 : 0.22) + (is_sumac_ ? 0.4 : 0.76) * (k + 0.5) / p.forks;
     const double angle = a + (k % 2 ? 1 : -1) * (1.02 + 0.75 * r());

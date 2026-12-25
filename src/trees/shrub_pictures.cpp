@@ -15,7 +15,7 @@ const double turn = PI * (3 - sqrt(5));
 constexpr double hidden = -1;  // far outside of whatever is drawn
 
 struct Ink {
-  Colour colour;
+  Colour colour{0, 0, 0};
   double height = 0;
 };
 
@@ -51,11 +51,10 @@ class Card {
     const int low = int(max(2.0, std::floor(Y - reach * scale_y_)));
     const int high = int(min(cell_ - 3.0, std::ceil(Y + reach * scale_y_)));
     const double c = cos(angle), s = sin(angle), pixel = 1 / min(scale_x_, scale_y_);
-    Ink ink;
     for (int y = low; y <= high; y++)
       for (int x = left; x <= right; x++) {
         const double u = (x + 0.5 - X) / scale_x_, v = (y + 0.5 - Y) / scale_y_;
-        const double inside = shape(u * c + v * s, v * c - u * s, ink), cover = clamp(inside / pixel + 0.5);
+        const double inside = shape(u * c + v * s, v * c - u * s, ink_), cover = clamp(inside / pixel + 0.5);
         const size_t i = texel(x, y);
         uint8_t* const at = &canvas_.albedo[4 * i];
         if (cover <= 0) {
@@ -67,9 +66,9 @@ class Card {
           continue;
         }
         const double old = at[3] / 255.0, share = at[3] ? cover : 1;
-        for (int k = 0; k < 3; k++) at[k] = toByte(at[k] + (255 * ink.colour[k] - at[k]) * share);
+        for (int k = 0; k < 3; k++) at[k] = toByte(at[k] + (255 * ink_.colour[k] - at[k]) * share);
         at[3] = toByte(255 * max(old, cover));
-        canvas_.height[i] = float(canvas_.height[i] + (ink.height - canvas_.height[i]) * share);
+        canvas_.height[i] = float(canvas_.height[i] + (ink_.height - canvas_.height[i]) * share);
       }
   }
 
@@ -82,6 +81,7 @@ class Card {
   const int cell_;
   const size_t first_;
   const double scale_x_, scale_y_;
+  Ink ink_;  // stays from one shape to the next, for the rims of tiny ones that end between two texels
 };
 
 // --- Parts of flowers ---------------------------------------------------------
