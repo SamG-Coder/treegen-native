@@ -206,7 +206,8 @@ void paintTreeLeaves(Canvas& canvas, const Recipe& p) {
   paintBlades(canvas, p);
   const LeafProfile profile = leafProfile(p);
   if (profile.sprig) paintSprigs(canvas, p, *profile.sprig);
-  // The two upper quarters. Hook: the flowers of shrubs (`paintShrubBlooms`) go here.
+  // The two upper quarters.
+  paintShrubBlooms(canvas, p);
   if (const Row* flower = treeFlower(p)) FlowerHead(*flower, p).paint(canvas);
   canvas.has_fruit_patch = !isTreeMesh(p) && treeFruit(p);
 }

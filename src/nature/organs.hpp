@@ -8,6 +8,7 @@
 //   spines    addSpines     a star of spines on one     heartAxis  heartAxis     where its rows meet the midrib
 //   corolla   addCorolla    a smooth open flower        petiole    addPetiole    a leaf stalk, returns its path
 //   trumpet   addTrumpet    a tubular flower
+//   ray       addRay        a blade that knows its pitch (ray in jungle.js and bower.js)
 #pragma once
 #include "nature/brush.hpp"
 
@@ -161,5 +162,12 @@ struct PetioleStyle {
 };
 Brush::Path addPetiole(Brush& b, const V3& from, const V3& to, double radius, const Colour& colour,
                        const PetioleStyle& style = {});
+
+// A blade given by its length and pitch instead of its reach and rise. Returns its tip.
+inline V3 addRay(Brush& b, const V3& at, double angle, double length, double pitch, double width, const Colour& colour,
+                 const LeafStyle& style = {}) {
+  const double d = 1 / std::sqrt(1 + pitch * pitch);
+  return b.blade(at, angle, length * d, length * d * pitch, width, colour, style);
+}
 
 }  // namespace treegen

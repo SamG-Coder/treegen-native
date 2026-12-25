@@ -50,7 +50,4 @@ Form forestFloorForm(const Row& nature);  // forest_floor.cpp: fungus and debris
 Form gardenForm(const Row& nature);       // garden.cpp: herb, ornamental, scrub and plantation
 Form waterForm(const Row& nature);        // water.cpp: marine, aquatic and carnivorous
 
-// A stem that forks again and again, for lichens and coral fungi: carpets.cpp.
-void addTuft(Brush& b, const V3& root, double a, double length, double r, int depth, double lean, const Colour& tint);
-
 }  // namespace treegen

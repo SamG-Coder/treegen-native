@@ -61,6 +61,10 @@ class Foliage {
   // Turns the straight blade that was drawn last into an arc that tightens towards its tip, with both flanks raised
   // into a channel: `bendBlade` in coast-models.js.
   void bend(double size, const V3& dir, const V3& side, double turn, double fold);
+  // A card with a flower or fruit of a shrub, with a normal of its own: `bloomCard`. `cup` lifts its rim towards the
+  // viewer, and `round` turns the normals of the two flanks.
+  void bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
+             const V3& normal, double cup, double round);
   // The pleated leaf of a fan palm.
   void fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry = false);
 

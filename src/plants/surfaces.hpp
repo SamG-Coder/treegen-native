@@ -32,7 +32,9 @@ class Surfaces {
 
   void vertex(const V3& position, int panel, double u, double v, const Colour& colour);
   // Joins the last corner with those before it and in the row of `width` below.
-  void stitch(uint32_t corner, uint32_t width) { sink_.quad(corner - width - 2, corner - width - 1, corner, corner - 1); }
+  void stitch(uint32_t corner, uint32_t width) {
+    sink_.quad(corner - width - 2, corner - width - 1, corner, corner - 1);
+  }
 
   void tube(const V3& from, const V3& to, double radius, double tip, const Colour& colour, int sides = 6);
   void bead(const V3& centre, const V3& axis, double width, double height, const Colour& colour, int sides = 7,
@@ -50,7 +52,7 @@ class Surfaces {
   void compassLeaf(const V3& base, const V3& direction, double length, double width, double inclination,
                    const Colour& colour);
   // A single sheet that radiates from its stalk, with a notch along the back.
-  void fanLeaf(const V3& origin, const V3& forward, const Colour& colour, bool is_bloodroot);
+  void fanLeaf(const V3& origin, const V3& forward, const Colour& colour);
 
   Sink& sink() { return sink_; }
 

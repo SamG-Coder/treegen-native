@@ -10,6 +10,7 @@
 #include "leaf_sprig.hpp"
 #include "native_leaf.hpp"
 #include "pictures.hpp"
+#include "shrub_blooms.hpp"
 
 namespace treegen {
 
@@ -209,6 +210,7 @@ class Canopy {
   const LeafProfile& profile_;
   Recipe organ_recipe_, brush_recipe_;
   bool is_fruit_, is_mixed_;
+  const bool has_painted_flowers_;  // heads of a shrub are put together from cards, so they stay whole
   double season_;
   const NativeLeaf* native_;
   std::optional<FlowerHead> head_;  // if its flowers have a design of their own
@@ -222,7 +224,7 @@ class Canopy {
 };
 
 Canopy::Canopy(const Recipe& p, Foliage& crown)
-    : p_(p), crown_(crown), cards_(crown.batch.mesh), profile_(crown.profile), organ_recipe_(p), season_(autumnMix(p)), native_(nativeLeaf(p)), brush_(models_, brush_recipe_), selected_(size_t(crown.leaves)), stride_(crown.cornersPerLeaf()), tip_(stride_ - 2) {
+    : p_(p), crown_(crown), cards_(crown.batch.mesh), profile_(crown.profile), organ_recipe_(p), has_painted_flowers_(shrubOrgans(p)), season_(autumnMix(p)), native_(nativeLeaf(p)), brush_(models_, brush_recipe_), selected_(size_t(crown.leaves)), stride_(crown.cornersPerLeaf()), tip_(stride_ - 2) {
   brush_recipe_.height = 1;
   brush_recipe_.species = p.species;
   if (crown.blossoms) head_.emplace(*crown.blossoms, p);
@@ -309,6 +311,7 @@ void Canopy::grow() {
     const size_t first = i * stride_;
     const int tile = tileAt(i);
     if (crown_.gum_scale && tile == 1) continue;  // A whole shoot must not turn into one giant blade.
+    if (has_painted_flowers_ && tile > 1) continue;
     const bool is_organ = isOrgan(tile);
     const V3 base = point(first + root_), run = point(first + tip_) - base, normal = (point(first + 2) - point(first)).cross(run).normalized();
     const double bonus = native_ && native_->is_trinerved && tile == 2 ? p_.height : 0;

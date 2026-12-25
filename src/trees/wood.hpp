@@ -10,6 +10,8 @@
 #include "../mesh.hpp"
 #include "../recipe.hpp"
 #include "bark.hpp"
+#include "condition.hpp"
+#include "cut_wood.hpp"
 #include "kind.hpp"
 
 namespace treegen {
@@ -59,8 +61,12 @@ class Wood {
   // Woody knobs and the needles of palms, `growThorns`, and the prickles of the sandbox tree, `spikeTrunk`.
   void growArmour();
   void growPrickles();
-  // Closes the cut ends of branches that do not end in a point. Returns the corners that the new ones lie on.
-  std::vector<uint32_t> closeTips();
+  // Turns the limb that grew last into a splinter of bare wood.
+  void splinter();
+  // Closes the ends of limbs that do not end in a point.
+  std::vector<Cap> closeTips();
+  // Whether a corner lies in the picture of cut wood.
+  std::vector<char> cut_corners;
 
   double r() { return random() * 2 - 1; }
   Random random;
@@ -86,6 +92,7 @@ class Wood {
   struct Tip {
     uint32_t rim;
     int sides;
+    int cut;  // 0 for closed ends in the bark of their sides, 1 for open ones and 2 for that of the trunk
     V3 direction, u, v, centre;
     double phase, tile_height;
   };
@@ -130,6 +137,9 @@ class Wood {
   Trunk trunk_;
   int limbs_ = 0;
   std::vector<Tip> tips_;
+  void layCut(uint32_t corner, const std::array<double, 2>& spot);
+  std::optional<CutChart> chart_;  // for trees that have open ends
+  int last_segments_ = 0, last_sides_ = 0;  // of the limb that grew last
   // Roots have streams of their own, so that more or fewer of them leave the crown alone.
   Random root_random_, root_relief_, root_forks_;
   int roots_ = 0, shallow_root_ = 0;
