@@ -333,7 +333,8 @@ void Crop::tassel(const V3& base, const V3& direction) {
     for (int k = 0; k < 13; k++) {
       const double s = 0.14 + 0.84 * k / 13;
       const V3 axis = (arc(s + 0.02) - arc(s - 0.02)).normalized(), side = Frame(axis)(k * turn);
-      brush_.bead(at(arc(s), side, 0.0022), at(axis, side, 0.4).normalized(), 0.0021, 0.0062, colour * vary(0.25), 4, 3);
+      brush_.bead(at(arc(s), side, 0.0022), at(axis, side, 0.4).normalized(), 0.0021, 0.0062, colour * vary(0.25), 4,
+                  3);
     }
   }
 }
@@ -681,7 +682,8 @@ void Crop::pods(const Pulse& pulse, const V3& node, double angle, bool has_flowe
     brush_.pod(top, fall, side, length, r, skin, pulse.pod);
     brush_.bead(top, fall, r * 0.62, r * 0.5, green_ * 0.95, 5, 3);  // the dried calyx
     if (!k && has_flower && !pulse.petals.empty())
-      peaFlower(at(top, side, 0.012, 0.03), side, form_ == "pea" ? 0.034 : is_fine ? 0.017 : 0.026, Colour(pulse.petals));
+      peaFlower(at(top, side, 0.012, 0.03), side, form_ == "pea" ? 0.034 : is_fine ? 0.017 : 0.026,
+                Colour(pulse.petals));
   }
 }
 
@@ -755,7 +757,8 @@ void Crop::carrot(int i) {
           const double size = 0.05 * (1 - 0.55 * k / 7) * vary(0.4);
           const double around = a + sign * 1.17 + side * (0.85 + 0.2 * rng_());
           // Fine threads in three divisions, never flat leaflets.
-          constexpr struct { double bend, reach, lift; } threads[] = {{0, 1, 0.5}, {0.75, 0.66, 0.9}, {-0.7, 0.62, 0.15}};
+          constexpr struct { double bend, reach, lift; } threads[] = {
+              {0, 1, 0.5}, {0.75, 0.66, 0.9}, {-0.7, 0.62, 0.15}};
           for (const auto& [bend, reach, lift] : threads)
             leaf(root.lerp(end, 0.12 + k / 7.6), radial(around + bend), size * reach, 0.0027,
                  size * (lift - 0.35 * rng_()), 0.006, green_,

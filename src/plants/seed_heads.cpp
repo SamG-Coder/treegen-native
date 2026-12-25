@@ -221,7 +221,7 @@ void Painter::scales(const V3& base, const V3& direction, double length, double 
       const V3 reach = plane * ((side ? 1 : -1) * width * broad);
       const V3 middle = root + reach + direction * (length * 0.16);
       const V3 end = root + reach * (o_.is_heart ? 0.42 : 0.86) + direction * (length * (o_.is_heart ? 0.4 : 0.42));
-      draw_.strip({root + face * (width * 0.12 * (1 - t)), middle, end}, 
+      draw_.strip({root + face * (width * 0.12 * (1 - t)), middle, end},
                   {width * 0.2, width * 0.52 * broad, width * 0.08}, plane, colour * (0.78 + 0.34 * ((j + side) % 2)));
     }
   }
