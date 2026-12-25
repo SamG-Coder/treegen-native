@@ -37,6 +37,7 @@ double stemHeight(const Recipe& p, const Kind& k, const HeightResponse& response
   if (k.pohutukawa || k.silk || k.palo || k.fever) height = 0.68;
   if (k.palm) height = 0.55 + p.start * 0.31;
   if (k.wax_palm) height = 0.79 + 0.13 * p.start;
+  if (k.feather && k.feather->has("frond")) height = k.feather->number("trunk");
   if (k.traveller) height = 0.348;
   if (k.royal) height = 0.698 + 0.133 * p.start;
   if (k.date) height = 0.514 + 0.26 * p.start;
@@ -86,6 +87,7 @@ class Tree {
   void growUprootedPlate();
   void growRoots();
   void growStilts();
+  void growRopes();
   void growStems();
   void growKnees();
   void growCrown();
@@ -100,16 +102,18 @@ class Tree {
   Noise noise;
   Wood wood{p, kind, noise};
   Foliage leaves{p, kind, noise, response, leaf_size};
-  Grower grower{p, kind, wood, leaves};
+  Grower grower{p, kind, wood, leaves, Random(p.seed + 6131)};
   Limb trunk;
   std::vector<Limb> leaders;
+  std::vector<double> stem_angles;  // of a thicket
 };
 
 void Tree::growTrunk() {
   const double h = p.height;
   V3 leader{h * p.lean * (kind.bush ? 0.14 : 1), h * stem, 0};
   if (kind.coast) leader += *kind.coast * (h * 0.24 * p.coastal_exposure.value_or(0));
-  trunk = wood.limb(V3{}, leader, p.radius, 36, 32, 0);
+  trunk = wood.limb(V3{}, leader, p.radius, 36, 32, 0, 0,
+                    p.habit == "pollarded" ? 0.62 : kind.bush && kind.bush->number("caudex") ? 0.42 : 0);
   leaders = {trunk};
 }
 
@@ -135,14 +139,26 @@ void Tree::growRoots() {
     const double d = (i + 0.16 * r()) * PI * 2 / count;
     const Node base = trunk.at((kind.wax_palm ? 0.002 : 0.015) + (kind.wax_palm ? 0.004 : 0.026) * wood.random());
     const V3 step = radial(d) * (p.radius * (1.72 + p.flare + r() * 0.48)) + up * (-p.radius * leaves.scale * 0.63);
+    // Palms stand on a mat of fine roots, mangroves and swamp cypresses on stilts and knees.
+    const bool is_bare = (kind.palm || kind.mangrove || kind.bald) && p.habit != "uprooted";
     if (kind.is_grounded) wood.surfaceRoot(base, step);
+    else if (is_bare) wood.skipLimb(8);
     else wood.limb(base, step, p.radius * (0.24 + p.flare * 0.21), 8, 10, 1, -0.06);
   }
 }
 
-// Roots above the ground: breathing roots, and stilts that carry the trunk.
+// Roots above the ground: pillars, breathing roots, and stilts that carry the trunk.
 void Tree::growStilts() {
   const double h = p.height;
+  if (kind.pillared) {
+    Random& props = grower.props;
+    for (int i = 0; i < 4; i++) {
+      const Node top = trunk.at(0.3 + 0.3 * props());
+      const V3 out = radial(i * 1.7 + 0.9 * props());
+      const V3 foot = out * (p.radius * (2.6 + 1.8 * props()));
+      growPillar(grower, top, foot, p.radius * (0.1 + 0.24 * square(props())));
+    }
+  }
   if (kind.grey_mangrove && p.habit != "uprooted") {
     for (int ray = 0; ray < 17; ray++) {
       const double a = ray * 2.39996 + 0.17 * r(), reach = h * p.spread * (0.65 + 0.46 * wood.random());
@@ -151,37 +167,96 @@ void Tree::growStilts() {
         const V3 base = out * (p.radius * 1.4 + reach * (i + wood.random()) / 10);
         const double height = h * (0.025 + 0.054 * wood.random());
         const V3 step = V3{0.09 * r(), 1, 0.09 * r()} * height;
-        wood.limb(base, step, h * (0.0021 + 0.0011 * wood.random()), 4, 5, 2, 0, 0.22);
+        wood.limb(base, step, h * (0.0021 + 0.0011 * wood.random()), 4, 5, 2, 0, 0.22, false, Landing::up);
       }
     }
   }
-  if (p.species == "Walking Palm" || p.species == "Iriartea deltoidea") {
+  if (kind.stilts) {
+    const size_t first = wood.batch.count;
     for (int i = 0; i < 15; i++) {
       const Node from = trunk.at(0.076 + (i % 5) * 0.044);
       V3 to = radial(i * 2.4) * (h * (0.052 + 0.036 * (i % 3)));
       to.y = -0.008 * h;
-      wood.limb(from, to - from, p.radius * (0.41 + 0.05 * (i % 4)), 8, 6, 1, 0.036, 0.62);
+      wood.limb(from, to - from, p.radius * (0.41 + 0.05 * (i % 4)), 8, 6, 1, 0.036, 0.62, false, Landing::down);
+    }
+    // Thinner ones close the cone, on a stream of their own.
+    const Random saved = wood.random;
+    wood.random = Random(p.seed + 6151);
+    for (int i = 0; i < 17; i++) {
+      const Node from = trunk.at(0.09 + 0.2 * wood.random());
+      const V3 out = radial(i * 2.4 + 1.1 + 0.4 * r());
+      V3 to = out * (h * (0.034 + 0.075 * wood.random()));
+      to.y = -0.008 * h;
+      wood.limb(from, to - from, p.radius * (0.26 + 0.16 * wood.random()), 8, 6, 1, 0.03, 0.7, false, Landing::down);
+    }
+    wood.random = saved;
+    Mesh& mesh = wood.batch.mesh;
+    for (size_t i = first; i < wood.batch.count; i++) {
+      const V3 c = mesh.colour(i);
+      mesh.setColour(i, {c.x * 0.5, c.y * 0.42, c.z * 0.38});
     }
   }
   if (!kind.mangrove) return;
   // They start well above the ground and divide on their way down.
   for (int i = 0; i < 11; i++) {
-    const Node top = trunk.at(0.17 + 0.35 * wood.random());
+    const Node top = trunk.at(kind.loop_root ? 0.09 + 0.24 * wood.random() : 0.17 + 0.35 * wood.random());
     const double a = i * 2.39996 + 0.33 * r(), span = h * p.spread * (0.27 + 0.32 * wood.random());
-    const Limb root = wood.limb(top, radial(a) * span + up * (-top.y - 0.04), p.radius * (0.31 + 0.15 * wood.random()), 14, 8, 1, 0.21, 0.42);
+    const Limb root = wood.limb(top, radial(a) * span + up * (-top.y - 0.04), p.radius * (0.31 + 0.15 * wood.random()), 14, 8, 1,
+                                kind.loop_root ? 0.36 : 0.21, 0.42, false, Landing::down);
     for (const double side : {-1, 1}) {
       const Node fork = root.at(0.4 + 0.31 * wood.random());
       const V3 out = radial(a + side * (0.56 + 0.52 * wood.random()));
       V3 step = out * (span * (0.4 + 0.29 * wood.random()));
       step.y = -fork.y - 0.04;
-      wood.limb(fork, step, p.radius * 0.16, 9, 6, 2, 0.12, 0.4);
+      wood.limb(fork, step, p.radius * 0.16, 9, 6, 2, 0.12, 0.4, false, Landing::down);
     }
   }
 }
 
-// More stems from the same root, for birches, alders and clumps of palms.
+// The roots of a tree that began life on another one, fused around its trunk: `ropeRoots` in giants-models.js. Each
+// climbs in a slow twist, now sinking into the wood and now standing clear of it.
+void Tree::growRopes() {
+  const int count = kind.crown ? kind.crown->ropes : 0;
+  Random random(p.seed + 5531);
+  for (int k = 0; k < count; k++) {
+    const double phase = (k + 0.7 * random()) / count * 2 * PI;
+    const double tightness = 0.5 + 0.9 * random(), twist = tightness * (random() < 0.5 ? 1 : -1);
+    const double top = p.start * (0.62 + 0.5 * random());
+    const double radius = p.radius * (0.17 + 0.17 * random()), wave = 2 * PI * random();
+    std::vector<V3> points;
+    for (int i = 0; i <= 18; i++) {
+      const double u = i / 18.0, t = 0.002 + top * std::pow(u, 1.25);
+      const double flare = 1.75 * std::exp(-u * 9) + 0.5 * std::exp(-u * 3);
+      const double depth = p.radius * std::pow(1 - t, 0.76) * (0.96 + flare + 0.16 * std::sin(7 * u + wave)) - radius * (0.35 + 1.2 * std::pow(u, 6));
+      V3 point = trunk.at(t) + radial(phase + twist * u + 0.13 * std::sin(9 * u + wave)) * depth;
+      if (!i) point.y = -0.02 * p.height;
+      points.push_back(point);
+    }
+    wood.rope(std::move(points), radius, 9, 2, 0.62);
+  }
+}
+
+// More stems from the same root, for thickets, birches, alders and clumps of palms.
 void Tree::growStems() {
   const double h = p.height;
+  if (const int stems = kind.crown && p.habit != "pollarded" ? kind.crown->stems : 0) {
+    // The outer ones lean over the ground, so that the crown is full down to its skirt.
+    const double turn = r() * PI;
+    stem_angles.assign(size_t(stems), 0);
+    for (int k = 1; k < stems; k++) {
+      const double heading = turn + k * 2 * PI / (stems - 1) + 0.3 * r();
+      V3 step = radial(heading) * (h * p.spread * (0.4 + 0.24 * wood.random()));
+      step.y = h * stem * (0.68 + 0.27 * wood.random());
+      step.x += h * p.lean;
+      stem_angles[size_t(k)] = heading;
+      // They leave the ground a little apart.
+      Node foot = trunk.at(0.004);
+      static_cast<V3&>(foot) += V3{step.x, 0, step.z}.normalized() * (p.radius * (1.6 + 2.6 * wood.random()));
+      foot.y = -0.01 * h;
+      leaders.push_back(wood.limb(foot, step, p.radius * (0.7 + 0.22 * wood.random()), 16, 12, 1, 0.1));
+    }
+  }
+  growRopes();
   if (kind.grey_mangrove) {
     const double angle = r() * PI;
     for (const double a : {angle, angle + 2.87}) {
@@ -190,12 +265,14 @@ void Tree::growStems() {
       leaders.push_back(wood.limb(trunk.at(0.115), step, p.radius * 0.71, 15, 12, 1, -0.12));
     }
   }
+  // Clumps of palms branch below the ground, so every stem comes up on its own.
+  const auto foot = [&](const V3& step, double spread) { return V3{step.x, 0, step.z}.normalized() * (p.radius * spread); };
   if (const int canes = kind.feather ? int(kind.feather->number("canes")) : 0) {
     for (int k = 1; k < canes; k++) {
       V3 step = radial(k * 2.4 + 0.2 * r());
-      step *= h * p.spread * (0.29 + 0.24 * wood.random());
+      step *= h * p.spread * (0.29 + 0.24 * wood.random()) * kind.feather->number("splay", 1);
       step.y = h * stem * (1 - 0.53 * k / canes);
-      leaders.push_back(wood.limb(trunk.at(0.01), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82));
+      leaders.push_back(wood.limb(foot(step, 1.9 + 0.8 * k), step, p.radius * 0.84, 16, 9, 1, -0.11, 0.82));
     }
   }
   if (kind.birch || kind.alder || kind.acai || kind.andean || kind.mountain_birch) {
@@ -216,9 +293,12 @@ void Tree::growStems() {
         // Forks at different heights keep the red stems in sight below the crowns.
         delta *= 0.78 + 0.4 * wood.random();
         const Node fork = trunk.at(0.095 + 0.22 * wood.random());
+        // A stem that reached the outline of the crown would turn there at a right angle.
+        if (kind.crown && crownDome(*kind.crown, p)) delta = CrownShell(p, trunk, kind.crown->flat).trim(delta + fork, 0.7) - fork;
         leaders.push_back(wood.limb(fork, delta, p.radius * 0.8, 22, 15, 1, -0.048));
       } else {
-        leaders.push_back(wood.limb(trunk.at(0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038, kind.acai ? 0.78 : 0));
+        leaders.push_back(wood.limb(kind.acai ? Node{foot(delta, 3.1)} : trunk.at(0.017), delta, p.radius * 0.79, 24, 16, 1, -0.038,
+                                    kind.acai ? 0.78 : 0));
       }
     }
   }
@@ -245,14 +325,14 @@ void Tree::growKnees() {
     const V3 origin = radial(a) * (p.radius * (2.2 + 2.8 * wood.random()));
     const double size = p.radius * (0.57 + 1.47 * wood.random());
     const V3 step{0.08 * r(), size, 0.08 * r()};
-    wood.limb(origin, step, p.radius * 0.24, 7, 8, 1);
+    wood.limb(origin, step, p.radius * 0.24, 7, 8, 1, 0, 0, false, Landing::up);
   }
 }
 
 void Tree::growCrown() {
-  Branches branches(grower, leaders, response, lateral_height);
+  Branches branches(grower, trunk, leaders, stem_angles, response, lateral_height);
   const auto& storeys = branches.storeys();
-  if (kind.joshua) leaves.rosette(trunk.at(1), 0, 0);
+  if (kind.joshua || (kind.crown && kind.crown->tuft)) leaves.rosette(trunk.at(1), 0, 0);
   std::optional<Scaffold> scaffold;
   if (kind.leaders) scaffold.emplace(grower, trunk);
   const double offset = r() * PI;
@@ -280,6 +360,8 @@ void Tree::growCrown() {
     else if (kind.palm || kind.feather) growFrond(grower, trunk, leaders, i, a, u, lateral_height);
     else branches.grow(i, u, a, fork);
   }
+  branches.growTip();
+  // The heads of `leaves.blossoms` at the ends and on the bark of the trunk, `apex` and `trunk` of them, come here.
 }
 
 // The fruit of the cannonball tree hang from its trunk. Their stalks stay when the leaves are thinned out.
@@ -318,6 +400,8 @@ void Tree::shade() {
       }
   if (isTreeMesh(p)) modelOuterLeaves(p, leaves);
   wood.peel();
+  wood.growArmour();
+  wood.growPrickles();
   const std::vector<uint32_t> tips = wood.closeTips();
   for (Mesh* mesh : {&wood.batch.mesh, &leaves.batch.mesh})
     for (size_t i = 0; i < mesh->corners(); i++) {

@@ -60,6 +60,8 @@ Organs::Organs(const Design& design) : shape_(design.shape) {
                                     : organ == "magnolia"              ? 8
                                     : plant_ == Plant::jungle_geranium ? 4
                                                                        : 5);
+  if (!are_chosen_ && p.species == "Brazilian Pepper Tree") across_ = 7, down_ = 8;
+  if (!are_chosen_ && (p.species == "Rio Grande Cherry" || p.species == "Sweet Cherry Tree")) across_ = down_ = 3;
   if (are_chosen_) own_colour_ = Colour(p.organ_colour).toSrgb();
   for (int variant = 0; variant < 4; variant++)
     kinds_[variant] = are_there_ && variant > 1 ? kindOf(variant, design) : Kind::none;
@@ -208,7 +210,19 @@ void Organs::drawFruit(const Spot& p, Mark& mark) const {
                      : is_apple_                       ? 0.955 - 0.16 * exp(-p.x * 8) + 0.075 * sin(f * 6)
                                                        : 0.932;
   mark.is_leaf = p.is_stem || (isOnCard(p) && radius < rim);
+  if (across_) drawFruitGroup(p, mark);
   mark.vein = 1.32 * clamp(1 - radius * radius) + 0.22 * p.grain;
+}
+
+// Separate small fruit on stalks, like the solid groups that are seen from close by.
+void Organs::drawFruitGroup(const Spot& p, Mark& mark) const {
+  const double f = p.strand.f, row = std::floor(f * down_);
+  const double place = (p.across * 0.5 + 0.5) * across_ + std::fmod(row, 2) * 0.5 +
+                       (across_ > 3 ? 0.3 * sin(row * 5 + p.strand.variant) : 0);
+  const double distance = hypot((std::fmod(place, 1) - 0.5) / across_, (std::fmod(f * down_, 1) - 0.5) / down_) *
+                          max(across_, down_);
+  const bool is_inside = p.x * 0.5 * across_ < across_ * (across_ > 3 ? 0.3 : 0.4) * clamp(1.3 - 0.8 * f);
+  mark.is_leaf = p.is_stem || (isOnCard(p) && f > 0.2 && is_inside && distance < 0.47);
 }
 
 // A cup and stamens with pollen at their tips, as wide as the threads of the model that is seen from close by.

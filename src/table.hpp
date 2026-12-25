@@ -60,6 +60,7 @@ const Row& cover(std::string_view species);    // `cover` in plants/catalog.js
 const Row& country_flowers(std::string_view species);  // `countryFlowers` in plants/countries/index.js, only the form
 const Row& plant_kind(std::string_view species);  // `plantKind` in plants/catalog.js, as "value"
 const Row& leaf_profiles(std::string_view species);  // `foliageProfiles` in foliage.js
+const Row& shrub_leaves(std::string_view species);   // `shrubLeaves` in plants/shrub-styles.js
 const Row& broadleaves(std::string_view species);    // crown and blade in plants/broadleaves.js
 const Row& evergreens(std::string_view species);     // which species plants/evergreens.js knows
 const Row& crowns(std::string_view species);         // `woodlandCrowns` in plants/woodlands.js
@@ -69,6 +70,7 @@ const Row& bark_sheets(std::string_view species);    // `skins` in plants/sheet-
 const Row& bark_flakes(std::string_view species);    // `flaked` there: colours of old, fresh and worn skin
 const Row& bark_plates(std::string_view species);    // `planes` there, with the same colours
 const Row& bark_canes(std::string_view species);     // `canes` there: scars of leaves, and how dark they are
+const Row& tree_flowers(std::string_view species);   // `flowers` in tree-flowers.js, with `flowerOrgans` as `own`
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 const Row& seed_heads(std::string_view species);     // `seedHeads` in plants/seed-heads.js
 const Row& leafy_shoots(std::string_view species);   // `leafyShoots` in plants/seed-heads.js
