@@ -112,7 +112,7 @@ void tropical(Brush& b) {
   const std::string_view f = b.form;
   const bool is_banana = f == "banana", is_screw = f == "pandanus", is_ti = f == "ti", is_croton = f == "croton";
   const bool is_ginger = f == "ginger", is_caladium = f == "caladium";
-  const bool is_rosette = isOneOf(f, {"vase", "bromeliad", "waterLettuce"});
+  const bool is_rosette = isOneOf(f, {"vase", "bromeliad"});
   const bool is_heart = isOneOf(f, {"ear", "taro", "caladium", "monstera", "anthurium"});
   const double trunk = is_banana ? 0.47 : is_screw ? 0.56 : is_ti ? 0.64 : is_croton ? 0.83 : is_ginger ? 0.21 : 0;
   if (trunk) {
@@ -213,7 +213,7 @@ void climbers(Brush& b) {
 // Sugar cane grows like bamboo, and water lettuce like a bromeliad.
 Form canopyForm(const Row& nature) {
   if (nature.is("kind", "bamboo") || nature.is("form", "cane")) return bamboo;
-  if (nature.is("kind", "tropical") || nature.is("form", "waterLettuce")) return tropical;
+  if (nature.is("kind", "tropical")) return tropical;
   return nature.is("kind", "climber") ? climbers : nullptr;
 }
 

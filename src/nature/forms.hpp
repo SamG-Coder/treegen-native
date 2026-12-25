@@ -46,7 +46,7 @@ Form edibleForm(const Row& nature);          // edible.cpp: berries and kitchen
 // By the kind:
 Form aridForm(const Row& nature);         // arid.cpp: cactus and succulent
 Form canopyForm(const Row& nature);       // canopy.cpp: bamboo and tropical
-Form forestFloorForm(const Row& nature);  // forest_floor.cpp: fungus, moss and debris
+Form forestFloorForm(const Row& nature);  // forest_floor.cpp: fungus and debris
 Form gardenForm(const Row& nature);       // garden.cpp: herb, ornamental, scrub and plantation
 Form waterForm(const Row& nature);        // water.cpp: marine, aquatic and carnivorous
 
