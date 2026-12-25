@@ -110,7 +110,8 @@ double mound(double dist) { return 0.24 * std::pow(max(0.0, 1 - dist), 1.25); }
 
 // Angular blocks with skewed corners. Each one is sunk until it touches its bed.
 void addBlocks(Mesh& all, Formation kind, int fine, Random& random) {
-  const bool is_cliff = kind == Formation::cliff, is_arch = kind == Formation::arch, is_scree = kind == Formation::scree;
+  const bool is_cliff = kind == Formation::cliff, is_arch = kind == Formation::arch;
+  const bool is_scree = kind == Formation::scree;
   const int count = is_cliff ? 14 : is_arch ? 22 : 150;
   for (int i = 0; i < count; i++) {
     const double dist = is_scree ? std::sqrt((i + 0.5) / count) : 0, angle = i * 2.399963;
@@ -145,8 +146,10 @@ void addBlocks(Mesh& all, Formation kind, int fine, Random& random) {
     Mesh block = body(3 * fine, [&](int face, double u, double v) -> Corner {
       const V3 c = chart(face, u, v);
       V3 at;
-      for (int k = 0; k < 8; k++)
-        at += corners[size_t(k)] * ((1 + (k & 1 ? c.x : -c.x)) * (1 + (k & 2 ? c.y : -c.y)) * (1 + (k & 4 ? c.z : -c.z)) / 8);
+      for (int k = 0; k < 8; k++) {
+        const double share = (1 + (k & 1 ? c.x : -c.x)) * (1 + (k & 2 ? c.y : -c.y)) * (1 + (k & 4 ? c.z : -c.z)) / 8;
+        at += corners[size_t(k)] * share;
+      }
       const double swell = 1 + 0.07 * sin(4 * c.x + bump) + 0.06 * sin(5 * c.z + 3 * c.y - bump);
       return {{x + at.x * swell, max(0.0, at.y * swell + lift), z + at.z * swell}, tone};
     }, [&](int face, double u, double v) -> Window {
@@ -245,7 +248,8 @@ Pebble pebbles(const StoneField& field, double x, double y, double z, double f) 
   z *= f;
   Pebble best;
   for (int i = 0; i < 27; i++) {
-    const int a = int(std::floor(x)) - 1 + i % 3, b = int(std::floor(y)) - 1 + i / 3 % 3, c = int(std::floor(z)) - 1 + i / 9;
+    const int a = int(std::floor(x)) - 1 + i % 3, b = int(std::floor(y)) - 1 + i / 3 % 3;
+    const int c = int(std::floor(z)) - 1 + i / 9;
     const double dx = x - a - 0.5 - 0.42 * field.lattice(a, b, c);
     const double dy = y - b - 0.5 - 0.42 * field.lattice(a + 31, b, c);
     const double dz = z - c - 0.5 - 0.42 * field.lattice(a, b - 11, c);
@@ -339,7 +343,7 @@ void addPattern(Look& look, const Stone& stone, const StoneField::Sample& s, con
     look.shade += layers * (0.11 * ribbon + 0.085 * thin - 0.09 * s.lip);
     if (is_scree) {
       look.shade *= 1.3;
-      const Colour &m = stone.matrix;
+      const Colour& m = stone.matrix;
       look.tone = Colour(m.r * 0.95, m.g, m.b * 1.06).lerp(stone.mineral, 0.5 * clamp(look.inclusion));
     }
     look.texture = layers * (0.045 * ribbon + 0.027 * thin - 0.083 * s.lip);
@@ -460,7 +464,6 @@ Canvas paintStone(const Recipe& p, int n) {
         const double column = std::floor(u), row = std::floor(v);
         const int face = int(column + 3 * row);
         const double across = (u - column - 0.5) / (0.5 - inset), down = (v - row - 0.5) / (0.5 - inset);
-        // Lichen grows where the chart of a formation points up, but the stone below is another one.
         V3 d = project(face, across, down);
         auto s = field.sample(d);
         double level = 0;
@@ -494,7 +497,8 @@ Canvas paintStone(const Recipe& p, int n) {
         canvas.height[size_t(i)] = float(height);
         const auto at = size_t(i) * 4;
         for (int c = 0; c < 3; c++) {
-          const double bare = look.tone ? (*look.tone)[c] : mix(stone.matrix[c], stone.mineral[c], clamp(look.inclusion));
+          const double bare =
+              look.tone ? (*look.tone)[c] : mix(stone.matrix[c], stone.mineral[c], clamp(look.inclusion));
           const double oxide = bare * (1 - (look.tone ? 0.3 : 1) * stain * (0.057 + 0.056 * c));
           const double colour = mix(oxide, lichen[c] * (0.99 + 0.38 * g.chips + 0.21 * g.fine + 0.5 * rim), bloom);
           canvas.albedo[at + size_t(c)] = toByte(255 * colour * look.shade * (1 - occlusion * 0.73));
