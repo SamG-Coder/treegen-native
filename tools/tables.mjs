@@ -5,7 +5,7 @@
 //
 // A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
-import { readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TREEGEN } from './treegen.mjs'
 
@@ -20,14 +20,32 @@ const TABLES = {
   woody_shrubs: ['plants/woody.js', 'woodyShrubs'],
   country_trees: ['plants/countries/index.js', 'countryTrees', 'shape'],
   leaf_profiles: ['foliage.js', 'foliageProfiles'],
+  shrub_leaves: ['plants/shrub-styles.js', 'shrubLeaves'],
+  shrub_styles: ['plants/shrub-styles.js', 'shrubStyles'],
+  shrub_habits: ['plants/shrub-styles.js', 'shrubHabits'],
   broadleaves: ['plants/broadleaves.js', 'broadleaves', 'crown,blade'],
   evergreens: ['plants/evergreens.js', 'evergreenPresets', 'barkType'],
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
   scaffolds: ['plants/australian-trees.js', 'australianCrowns'],
   fronds: ['plants/fronds.js', 'fronds'],
+  seed_heads: ['plants/seed-heads.js', 'seedHeads'],
+  leafy_shoots: ['plants/seed-heads.js', 'leafyShoots'],
+  tussocks: ['plants/seed-heads.js', 'tussocks'],
+  bark_sheets: ['plants/sheet-bark.js', 'skins'],
+  bark_flakes: ['plants/sheet-bark.js', 'flaked'],
+  bark_plates: ['plants/sheet-bark.js', 'planes'],
+  bark_canes: ['plants/sheet-bark.js', 'canes'],
 }
 
 const quote = (text) => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (c) => [...Buffer.from(c)].map((b) => '\\' + b.toString(8).padStart(3, '0')).join(''))
+
+// A table of a module, also one that it keeps to itself.
+async function tableOf(module, name) {
+  const url = new URL(module, TREEGEN), exported = (await import(url))[name]
+  if (exported) return exported
+  const source = readFileSync(url, 'utf8').replace(/from '(\..*?)'/g, (_, path) => `from '${new URL(path, url)}'`)
+  return (await import('data:text/javascript,' + encodeURIComponent(`${source}\nexport { ${name} }`)))[name]
+}
 
 function cellsOf(row, prefix = '') {
   return Object.entries(row).flatMap(([key, value]) => {
@@ -59,6 +77,9 @@ for (const file of readdirSync(new URL(countries)).sort()) {
   const draw = 'draw' + file.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('')
   for (const p of plants) if (p.draw && countryDraw[p.name] === p.draw) drawings.set(p.name, draw)
 }
+// The tussocks of New Zealand share one function.
+const { newZealand } = await import(countries + 'new-zealand/index.js')
+for (const p of newZealand) if (p.draw && countryDraw[p.name] === p.draw) drawings.set(p.name, 'drawNewZealandTussock')
 for (const name of Object.keys(countryDraw)) {
   if (!drawings.has(name)) throw new Error(`Missing drawing for ${name}`)
 }
@@ -124,9 +145,39 @@ for (const [kind, species] of Object.entries(kinds)) {
   }
 }
 write('limits', bounds, 'How far a recipe may be changed, for every kind of plant.')
+// `flowers` in tree-flowers.js, together with what a recipe needs to bear them: the amount, size and colour of its
+// organs, unless they are its native ones.
+const { flowerSpecies, flowerOrgans, treeFlower } = await import(TREEGEN + 'tree-flowers.js')
+write('tree_flowers', Object.fromEntries(flowerSpecies.map((species) => {
+  const own = flowerOrgans[species]
+  const flower = { ...treeFlower({ species, organ: own ? 'flower' : 'native', shape: 'bloom' }), own }
+  // An empty word tells what flowers seen from afar go without.
+  if (flower.far) flower.far = Object.fromEntries(Object.entries(flower.far).map(([key, value]) => [key, value ?? '']))
+  return [species, flower]
+})), 'From \`flowers\` and \`flowerOrgans\` in tree-flowers.js.')
+const { fruitingTrees, treeFruit } = await import(TREEGEN + 'plants/tree-fruit.js')
+write('tree_fruit', Object.fromEntries(fruitingTrees.map((species) => [species, treeFruit(rules({ species }))])),
+      'From \`specs\` in plants/tree-fruit.js.')
+// `timbers` in cut-wood.js, which keeps them to itself, and the one of every tree and shrub that is not plain.
+const { timberFor } = await import(TREEGEN + 'cut-wood.js')
+const [, timbers] = readFileSync(new URL('cut-wood.js', TREEGEN), 'utf8').match(/^const timbers = (\{.*?^\})/ms)
+write('timbers', new Function(`return ${timbers}`)(), 'From \`timbers\` in cut-wood.js.')
+write('timber_of', Object.fromEntries(Object.keys(rows).filter((species) => rows[species].woody).map((species) => [species, timberFor(species)]).filter(([, timber]) => timber !== 'plain')),
+      'The timber of a species, from \`timberFor\` in cut-wood.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
-  const rows = (await import(TREEGEN + module))[name]
+  const rows = await tableOf(module, name)
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }
   if (columns) for (const [key, row] of Object.entries(plain)) plain[key] = Object.fromEntries(columns.split(',').map((column) => [column, row[column]]))
   write(table, plain, `From \`${name}\` in ${module}.`)
 }
+// An outline is one word, `x,y,nerve x,y,nerve ...`, and a function only a mark: plants/wild_draws.cpp has it.
+const { wildPlans } = await import(TREEGEN + 'plants/wild-plans.js')
+const { outlines } = await import(TREEGEN + 'plants/wild-organs.js')
+const plain = (value, key) => {
+  if (typeof value === 'function') return 1
+  if (key === 'outline') return (outlines[value] ?? value).map((point) => point.join()).join(' ')
+  if (Array.isArray(value)) return value.map((item) => plain(item))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plain(item, key)]))
+  return value
+}
+write('wild_plans', plain(wildPlans), 'From `wildPlans` in plants/wild-plans.js.')

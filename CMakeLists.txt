@@ -41,6 +41,9 @@ option(TREEGEN_TESTS "Build the comparison with the JavaScript version" ${PROJEC
 if(TREEGEN_TESTS)
   add_executable(test_treegen tests/test_treegen.cpp)
   target_link_libraries(test_treegen PRIVATE treegen_core)
+  if(MSVC)
+    target_sources(test_treegen PRIVATE tests/utf8.manifest)  # lets it read names with macrons
+  endif()
   add_executable(test_catalog tests/test_catalog.c)
   target_link_libraries(test_catalog PRIVATE treegen)
   add_executable(test_noise tests/test_noise.cpp)
