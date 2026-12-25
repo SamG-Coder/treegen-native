@@ -60,18 +60,27 @@ static void checkPlant(tg_recipe* recipe) {
 
 int main(void) {
   const uint32_t count = tg_species_count();
-  CHECK(count == 1837);
+  CHECK(count == 2137);
   CHECK(!tg_species_name(count) && !tg_species_kind(count));
   CHECK(!strcmp(tg_species_name(1457), "Fly Agaric"));
   CHECK(!strcmp(tg_species_name(1535), "Alpine Scree"));
   CHECK(!strcmp(tg_species_name(1536), "Fuji Cherry"));
   CHECK(!strcmp(tg_species_name(1538), "Early Crocus"));
   CHECK(!strcmp(tg_species_name(1737), "Bohemian Whitebeam"));
+  CHECK(!strcmp(tg_species_name(1836), "Cypress Spurge"));
+  CHECK(!strcmp(tg_species_name(1837), "Zulu False-thorn"));
+  CHECK(!strcmp(tg_species_name(2036), "Crossberry"));
+  CHECK(!strcmp(tg_species_name(2037), "Red Beech"));
+  CHECK(!strcmp(tg_species_name(2136), "Marlborough Rock Daisy"));
   CHECK(!strcmp(tg_species_kind(1536), "tree"));
   CHECK(!strcmp(tg_species_kind(1538), "flower"));
   CHECK(!strcmp(tg_species_kind(1541), "crop"));
   CHECK(!strcmp(tg_species_kind(1543), "shrub"));
   CHECK(!strcmp(tg_species_kind(1600), "grass"));
+  CHECK(!strcmp(tg_species_kind(1837), "tree"));
+  CHECK(!strcmp(tg_species_kind(2078), "shrub"));
+  CHECK(!strcmp(tg_species_kind(2106), "grass"));
+  CHECK(!strcmp(tg_species_kind(2136), "nature"));
   tg_set_threads_per_plant(1);
   for (uint32_t i = 0; i < count; ++i) {
     const char* kind = tg_species_kind(i);
@@ -90,7 +99,8 @@ int main(void) {
         tg_plant* empty = NULL;
         CHECK(tg_recipe_set_number(recipe, "density", 0) == TG_OK);
         CHECK(tg_grow(recipe, &empty) == TG_OK);
-        CHECK(!tg_plant_part_count(empty));
+        /* Density counts the plants of a patch. Those of the kind nature are single ones, which know no density. */
+        CHECK(!tg_plant_part_count(empty) == !!strcmp(kind, "nature"));
         tg_plant_destroy(empty);
       }
     }
