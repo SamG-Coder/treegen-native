@@ -14,7 +14,6 @@ namespace treegen {
 
 namespace {
 
-constexpr double most_triangles = 64000;
 constexpr uint32_t fine_triangles = 14000;  // the first sprigs get more corners
 
 bool isOne(std::string_view word, std::initializer_list<std::string_view> list) {
@@ -337,7 +336,7 @@ void Canopy::grow() {
     const int tile = tileAt(i);
     const bool is_shoot = profile_.conifer() && !isOrgan(tile);
     const double cost = is_shoot ? shoot(tile).triangles() : costs_[isOrgan(tile)];
-    if (models_.triangles + cost > profile_.refine.value_or(most_triangles)) {
+    if (models_.triangles + cost > profile_.refine) {
       // Shoots differ, so a smaller one may still fit.
       if (profile_.conifer()) continue;
       break;

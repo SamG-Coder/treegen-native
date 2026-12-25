@@ -7,6 +7,7 @@
 
 #include "maths.hpp"
 #include "recipe.hpp"
+#include "table.hpp"
 
 namespace treegen {
 
@@ -90,24 +91,26 @@ struct LeafProfile {
   Number width, pairs, pinnae, curve, ribs, teeth, bend, slender, terminalWidth, rise, tuft, leafletWidth, fingers,
       fingerWidth, petiolule, tooth, rows, firstPair, lastPair, depth, lobes, bloom, stagger, petiole, split,
       acuminate, bracts, secondary, sweep, spread, terminalTeeth, lengthScale, joints, bloomScale, cleft, twigs;
-  // How the leaves stand in the crown: how many, how steeply, one in how many turned over, and from which height on they
-  // take the second picture.
-  Number dense, upright, turned, sunTile;
-  Number refine;  // triangles of the modelled leaves of one tree
   std::optional<bool> terminal;
   bool divided = false, bifoliate = false, arcuate = false, compound = false, serrated = false, scales = false,
        finePinnules = false, jointed = false, alternatePinnules = false, pointedHeart = false, basalRibs = false,
        threeLobed = false, circular = false, obovate = false, tipSpray = false, blunt = false, juvenile = false,
        pointed = false, lobed = false, deepSinus = false, equalPairs = false, lobedPinnae = false, rounded = false,
        largeUpperPair = false, waist = false, butterfly = false, wedge = false, gumBlade = false,
-       angled = false, needled = false, brush = false, keepGrid = false;
+       angled = false, needled = false, brush = false;
   std::optional<std::array<double, 3>> flush;  // the colour of young leaves
   Number adultLength;                          // of the leaves of a eucalypt, in metres
   Number gumJuvenile;                          // from 0 for grown to 1 for young leaves of one
   double gumWax = 0;
   double marble = 0;  // pale islands between the veins
   double thin = 1;    // needles
-  double wave = 0;    // of the edge of a modelled leaf
+  double upright = 0;  // how much the leaves on a shoot point up
+  double dense = 1;    // how many there are on a shoot
+  int turned = 0;      // leaves face out of the crown, but one in so many shows its pale side
+  Number sunTile;      // from this height on leaves take the second picture
+  double wave = 0;     // of the margins of modelled leaves
+  double refine = 64000;  // how many triangles modelled leaves may take
+  bool keepGrid = false;  // leaves that are never modelled
   std::string_view dry;  // the colour of a dead pinna of a tree fern
   std::optional<Pinnule> pinnule;
   std::optional<Spray> spray;
@@ -131,6 +134,8 @@ double gumSprayScale(const Recipe& recipe, const LeafProfile& profile);
 
 // Flowers, fruit or cones that somebody chose instead of those of the species.
 inline bool hasOwnOrgan(const Recipe& recipe) { return recipe.organ == "flower" || recipe.organ == "fruit" || recipe.organ == "cone"; }
+// The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
+const Row* treeFlower(const Recipe& recipe);
 // The shape that decides which flowers and fruit a tree bears: `organShape`.
 std::string_view organShape(const Recipe& recipe);
 // A eucalypt with flowers: `gumBlossom`.

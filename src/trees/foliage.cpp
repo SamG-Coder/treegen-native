@@ -63,15 +63,6 @@ void AutumnColours::apply(const V3& base, double roll, double shade, Colour& tin
   }
 }
 
-const Row* treeFlower(const Recipe& p) {
-  const Row& row = tables::tree_flowers(p.species);
-  if (!row || !p.asset.empty()) return nullptr;
-  const bool has_own = row.has("own.length");
-  if (p.organ != (has_own ? "flower" : "native")) return nullptr;
-  if (!has_own && (!row.has("colour") || row.has("tips")) && !isFloweringShape(p.shape)) return nullptr;
-  return &row;
-}
-
 // --- One leaf -----------------------------------------------------------------
 
 Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size)
@@ -167,7 +158,7 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     // Large soft leaves face out of the crown. Now and then one turns over and shows its pale side.
     const double facing = (side.y * dir.z - side.z * dir.y) * base.x + (side.x * dir.y - side.y * dir.x) * base.z +
                           (side.z * dir.x - side.x * dir.z) * 0.08 * p.height;
-    if ((facing < 0) != (leaves % int(*profile.turned) == 2)) side = -side;
+    if ((facing < 0) != (leaves % profile.turned == 2)) side = -side;
   }
   // A flower at the foot of a leaf must not change the shoot.
   Random& rand = is_axillary_ && is_blossom ? organ_random_ : random;
@@ -333,7 +324,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
                         : (has_native_boughs && (kind.larch || kind.redwood || kind.bald)) || kind.spruce ? 9
                         : kind.oak ? 19
                                    : 17;
-  const int count = int(rounded(p.density / p.leaf_spacing * response_.spacing * number * multiplier * profile.dense.value_or(1) * (1 + j() * 0.25)));
+  const int count = int(rounded(p.density / p.leaf_spacing * response_.spacing * number * multiplier * profile.dense * (1 + j() * 0.25)));
   const double phase = random() * 6.28;
   const int group = p.arrangement == "opposite" || (is_native && is_opposite_gum_) ? 2
                     : p.arrangement == "whorled"                                   ? int(p.whorl_size)
@@ -382,9 +373,7 @@ void Foliage::spray(const Limb& line, const V3& cluster, double tint, double mul
       blade(base, dir, side, size, cluster, local_tint, width * conifer->aspect, false);
       continue;
     }
-    dir = (V3{std::cos(a), j() * 0.74 + 0.39 - p.droop, std::sin(a)} + tangent * (kind.willow ? 1.15 : 0.47) +
-           up * profile.upright.value_or(0))
-              .normalized();
+    dir = (V3{std::cos(a), j() * 0.74 + 0.39 - p.droop, std::sin(a)} + tangent * (kind.willow ? 1.15 : 0.47) + up * profile.upright).normalized();
     if (has_plates) dir = V3{dir.x, dir.y * 0.45, dir.z}.normalized();
     side = V3{-std::sin(a), 0, std::cos(a)}.turned(dir, j() * (has_plates ? 0.6 : 0.97));
     if (is_gum_) {
