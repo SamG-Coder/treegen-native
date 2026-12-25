@@ -24,6 +24,7 @@ struct Canvas {
   int n;
   std::vector<uint8_t> albedo, orm;
   std::vector<float> height;
+  bool has_fruit_patch = false;  // white texels in the corner, for fruit that are models with colours of their own
 };
 
 // The smaller copies of a picture of leaves that is cut out by its alpha. Thin needles keep their share of the

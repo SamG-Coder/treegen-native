@@ -6,6 +6,7 @@
 #include "../plants/surfaces.hpp"
 #include "blooms.hpp"
 #include "conifer.hpp"
+#include "flower_heads.hpp"
 #include "leaf_sprig.hpp"
 #include "native_leaf.hpp"
 #include "pictures.hpp"
@@ -210,6 +211,7 @@ class Canopy {
   bool is_fruit_, is_mixed_;
   double season_;
   const NativeLeaf* native_;
+  std::optional<FlowerHead> head_;  // if its flowers have a design of their own
   Batch models_;
   Surfaces brush_;
   std::vector<char> selected_;
@@ -223,6 +225,7 @@ Canopy::Canopy(const Recipe& p, Foliage& crown)
     : p_(p), crown_(crown), cards_(crown.batch.mesh), profile_(crown.profile), organ_recipe_(p), season_(autumnMix(p)), native_(nativeLeaf(p)), brush_(models_, brush_recipe_), selected_(size_t(crown.leaves)), stride_(crown.cornersPerLeaf()), tip_(stride_ - 2) {
   brush_recipe_.height = 1;
   brush_recipe_.species = p.species;
+  if (crown.blossoms) head_.emplace(*crown.blossoms, p);
   const std::string_view form = organShape(p);
   const bool is_own = !crown.blossoms && hasOwnOrgan(p);
   if (is_own) {
@@ -263,8 +266,9 @@ LeafCard Canopy::card(size_t leaf) const {
 void Canopy::model(size_t leaf, bool is_closest) {
   const LeafCard card = this->card(leaf);
   const uint32_t before = models_.triangles;
-  if (card.is_organ) {
-    // Those with `crown_.blossoms` have a flower of their own: `drawFlower` in tree-flower-geometry.js.
+  if (card.is_organ && head_) {
+    head_->grow(models_, card, true);
+  } else if (card.is_organ) {
     growBloom(brush_, organ_recipe_, card);
   } else if (native_ && native_->leaflets) {
     addCompoundLeaf(brush_, *native_, card.base, card.dir, card.side, card.length, card.green, card.tint);
@@ -365,7 +369,7 @@ void Canopy::grow() {
   const uint32_t first = crown_.batch.count;
   crown_.batch.mesh.append(models_.mesh);
   crown_.batch.count = first + models_.count;
-  if (!simple.empty()) appendBlossoms(crown_.batch, organ_recipe_, simple);
+  if (!simple.empty()) appendBlossoms(crown_.batch, organ_recipe_, head_ ? &*head_ : nullptr, simple);
 }
 
 }  // namespace

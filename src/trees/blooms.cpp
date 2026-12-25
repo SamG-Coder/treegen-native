@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "flower_heads.hpp"
 #include "leaves.hpp"
 
 namespace treegen {
@@ -400,9 +401,10 @@ void drawSimple(Batch& batch, const Recipe& p) {
 
 void growBloom(Surfaces& brush, const Recipe& recipe, const LeafCard& card, bool is_compact) { Bloom(brush, recipe, card, is_compact).grow(); }
 
-void appendBlossoms(Batch& crown, const Recipe& recipe, std::span<const LeafCard> cards) {
+void appendBlossoms(Batch& crown, const Recipe& recipe, const FlowerHead* head, std::span<const LeafCard> cards) {
   Batch flower;
-  drawSimple(flower, recipe);
+  if (head) head->grow(flower, {.dir = {0, 0, 1}, .length = 1, .tint = {1, 1, 1}, .green = Colour(recipe.leaf)}, false);
+  else drawSimple(flower, recipe);
   flower.mesh.computeNormals();
   const Mesh& mesh = flower.mesh;
   for (const LeafCard& card : cards) {

@@ -575,6 +575,13 @@ const Row* treeFlower(const Recipe& p) {
   return &row;
 }
 
+const Row* treeFruit(const Recipe& p) {
+  const Row& row = tables::tree_fruit(p.species);
+  if (!row || !p.asset.empty() || p.organ != "native" || p.density <= 0.05) return nullptr;
+  if (isOne(p.habit, {"sapling", "winter", "dead", "charred", "pollarded", "uprooted"})) return nullptr;
+  return &row;
+}
+
 std::string_view organShape(const Recipe& p) {
   if (p.organ == "none") return {};
   if (p.organ == "flower") return p.species == "Silver Wattle" ? "wattle" : "bloom";

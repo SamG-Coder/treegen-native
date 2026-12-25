@@ -200,6 +200,19 @@ std::vector<Bytes> foliageMips(const Bytes& texels, int size, bool is_tree) {
   return levels;
 }
 
+// `paintFruitPatch` in plants/tree-fruit.js. The texels at the very edge stay clear.
+static void paintFruitPatch(Canvas& canvas, Bytes& normal) {
+  const int n = canvas.n, size = (5 * n + 127) / 128;
+  const auto fill = [](Bytes& map, size_t at, const std::array<uint8_t, 4>& texel) { std::ranges::copy(texel, &map[at]); };
+  for (int y = 1; y <= size; y++)
+    for (int x = 1; x <= size; x++) {
+      const size_t at = 4 * (size_t(y) * size_t(n) + size_t(x));
+      fill(canvas.albedo, at, {255, 255, 255, 255});
+      fill(normal, at, {128, 128, 255, 255});
+      fill(canvas.orm, at, {255, 130, 0, 255});
+    }
+}
+
 Maps finishMaps(Canvas canvas, Surface surface, bool is_tree) {
   const int n = canvas.n;
   const bool is_wood = surface != Surface::leaf;
@@ -222,6 +235,7 @@ Maps finishMaps(Canvas canvas, Surface surface, bool is_tree) {
   // Alpha carries the height, whatever is cut out of the leaf.
   else
     for (size_t i = 0; i < canvas.height.size(); i++) canvas.orm[i * 4 + 3] = toByte(255 * clamp(canvas.height[i]));
+  if (canvas.has_fruit_patch) paintFruitPatch(canvas, normal);
   Maps maps;
   if (!is_wood) maps.albedo.smaller = foliageMips(canvas.albedo, n, is_tree);
   maps.albedo.size = maps.normal.size = maps.orm.size = n;

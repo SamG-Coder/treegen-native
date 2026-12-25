@@ -136,6 +136,9 @@ double gumSprayScale(const Recipe& recipe, const LeafProfile& profile);
 inline bool hasOwnOrgan(const Recipe& recipe) { return recipe.organ == "flower" || recipe.organ == "fruit" || recipe.organ == "cone"; }
 // The flowers of a tree that have a design of their own, or nothing: `treeFlower` in tree-flowers.js.
 const Row* treeFlower(const Recipe& recipe);
+// The fruit of a tree that are too large, or in the wrong place, for the cards of its crown, or nothing: `treeFruit` in
+// plants/tree-fruit.js. Trees that are young, bare or cut have none.
+const Row* treeFruit(const Recipe& recipe);
 // The shape that decides which flowers and fruit a tree bears: `organShape`.
 std::string_view organShape(const Recipe& recipe);
 // A eucalypt with flowers: `gumBlossom`.

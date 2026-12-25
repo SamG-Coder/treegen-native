@@ -148,8 +148,14 @@ write('limits', bounds, 'How far a recipe may be changed, for every kind of plan
 const { flowerSpecies, flowerOrgans, treeFlower } = await import(TREEGEN + 'tree-flowers.js')
 write('tree_flowers', Object.fromEntries(flowerSpecies.map((species) => {
   const own = flowerOrgans[species]
-  return [species, { ...treeFlower({ species, organ: own ? 'flower' : 'native', shape: 'bloom' }), own }]
+  const flower = { ...treeFlower({ species, organ: own ? 'flower' : 'native', shape: 'bloom' }), own }
+  // An empty word tells what flowers seen from afar go without.
+  if (flower.far) flower.far = Object.fromEntries(Object.entries(flower.far).map(([key, value]) => [key, value ?? '']))
+  return [species, flower]
 })), 'From \`flowers\` and \`flowerOrgans\` in tree-flowers.js.')
+const { fruitingTrees, treeFruit } = await import(TREEGEN + 'plants/tree-fruit.js')
+write('tree_fruit', Object.fromEntries(fruitingTrees.map((species) => [species, treeFruit(rules({ species }))])),
+      'From \`specs\` in plants/tree-fruit.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
   const rows = await tableOf(module, name)
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }
