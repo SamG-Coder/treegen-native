@@ -85,7 +85,7 @@ void Kanuka::plume(const Limb& fork, const V3& root, double b, double light) {
       const double size = h_ * p_.leaf_size * (0.75 + 0.4 * rand());
       grow_.leaves.blade(twig.at(0.2 + 0.8 * k / count), dir, side, size, root, light);
     }
-    // The last two carry one of the heads of `leaves.blossoms`.
+    if (m > 1) grow_.leaves.heads(twig, 1, 1, 1, twig[0]);
   }
 }
 
@@ -145,8 +145,11 @@ void Neinei::grow(const Limb& trunk) {
     const double reach = h_ * p_.spread * (0.78 - 0.5 * u + 0.12 * rand_()), top = h_ * (0.5 + 0.17 * u + 0.05 * rand_());
     arm(trunk.at(p_.start + (0.99 - p_.start) * u), a, reach, top, p_.radius * (0.4 - 0.08 * u), 0);
   }
-  // Every fifth one, from the second on, carries one of the heads of `leaves.blossoms` as well.
-  for (const Head& head : heads_) tuft(head);
+  for (size_t i = 0; i < heads_.size(); i++) {
+    tuft(heads_[i]);
+    const Limb& line = heads_[i].line;
+    if (i % 5 == 1) grow_.leaves.heads(line, 1, 1, 1, line[0]);
+  }
 }
 
 }  // namespace
