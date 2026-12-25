@@ -205,8 +205,8 @@ void paintTreeLeaves(Canvas& canvas, const Recipe& p) {
   paintBlades(canvas, p);
   const LeafProfile profile = leafProfile(p);
   if (profile.sprig) paintSprigs(canvas, p, *profile.sprig);
-  // Hook: the flowers of trees (`paintFlowers`) and of shrubs (`paintShrubBlooms`) go here, into the two upper
-  // quarters. `paintFruitPatch` comes only after the normals are made, so its place is `finishMaps`.
+  paintShrubBlooms(canvas, p);
+  // Hook: the flowers of trees (`paintFlowers`) go here, into the two upper quarters. `paintFruitPatch` comes only after the normals are made, so its place is `finishMaps`.
 }
 
 std::array<Contour, 3> bladeContours(const Recipe& p, int rows) {

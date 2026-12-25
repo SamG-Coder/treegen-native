@@ -44,6 +44,10 @@ class Foliage {
   }
   void blade(const V3& base, V3 dir, V3 side, double size, const V3& cluster, double tint, double half_width, bool is_blossom,
              int tile = -1);
+  // A card with a flower or fruit of a shrub, with a normal of its own: `bloomCard`. `cup` lifts its rim towards the
+  // viewer, and `round` turns the normals of the two flanks.
+  void bloom(const V3& base, const V3& dir, const V3& side, double size, double half_width, int tile, double tint,
+             const V3& normal, double cup, double round);
   // The pleated leaf of a fan palm.
   void fan(const V3& base, const V3& dir, const V3& side, double size, double shade, bool is_dry = false);
 
