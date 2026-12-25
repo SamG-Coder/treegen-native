@@ -22,7 +22,7 @@ struct BladeStyle {
   double notch = 0, teeth = 0, serration = 0, shape = 0.72, fold = 0.18, flare = 0, ripple = 0;
   int rows = 8, cols = 4;
   double phase = 0, torsion = 0;
-  std::optional<Colour> tip_colour{};
+  std::optional<Colour> tip_colour{}, margin{};
 };
 
 // Lengths are shares of the height of the plant.
@@ -40,6 +40,12 @@ class Surfaces {
   // A folded ribbon along a curved midrib.
   void blade(const V3& base, const V3& axis, const V3& direction, double length, double width, double rise,
              double arch, const Colour& colour, const BladeStyle& style = {});
+  // A flat ribbon through some points, for spikelets, awns and silky hairs.
+  void strip(std::span<const V3> points, std::span<const double> widths, const V3& across, const Colour& colour);
+  void strip(std::initializer_list<V3> points, std::initializer_list<double> widths, const V3& across,
+             const Colour& colour) {
+    strip(std::span(points.begin(), points.size()), std::span(widths.begin(), widths.size()), across, colour);
+  }
   // One pinnatifid sheet whose lobes sweep towards the tip.
   void compassLeaf(const V3& base, const V3& direction, double length, double width, double inclination,
                    const Colour& colour);

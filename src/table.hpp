@@ -66,6 +66,7 @@ const Row& crowns(std::string_view species);         // `woodlandCrowns` in plan
 const Row& scaffolds(std::string_view species);      // `australianCrowns` in plants/australian-trees.js
 const Row& fronds(std::string_view species);         // `fronds` in plants/fronds.js
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
+const Row& wild_plans(std::string_view species);     // `wildPlans` in plants/wild-plans.js
 
 }  // namespace tables
 }  // namespace treegen
