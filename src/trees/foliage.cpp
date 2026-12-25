@@ -67,6 +67,7 @@ void AutumnColours::apply(const V3& base, double roll, double shade, Colour& tin
 
 Foliage::Foliage(const Recipe& p, const Kind& kind, const Noise& noise, const HeightResponse& response, double leaf_size)
     : random(p.seed + 893),
+      flower_random(p.seed + 7717),
       profile(leafProfile(p)),
       scale(p.height / 10),
       width(profile.width.value_or(usualWidth(p.shape))),
@@ -155,7 +156,7 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     n = ((end - cluster).normalized() + up * 0.65 + dir * 0.32).normalized();
   }
   // A flower at the foot of a leaf must not change the shoot.
-  Random& rand = is_axillary_ && is_blossom ? organ_random_ : random;
+  Random& rand = blossoms && is_blossom ? flower_random : is_axillary_ && is_blossom ? organ_random_ : random;
   const double shade = (0.945 + (rand() * 2 - 1) * (is_twig ? 0.074 : 0.22)) * tint;
   const double ratio = (is_twig ? 0.25 + rand() * 0.23 : rand() * 0.63 + 0.06) * p.variation;
   Colour colour = leaf_colour_.lerp(tip_colour_, ratio);
@@ -168,6 +169,8 @@ void Foliage::blade(const V3& base, V3 dir, V3 side, double size, const V3& clus
     for (int c = 0; c < 3; c++) colour[c] = mean + (colour[c] - mean) * 0.22;
   }
   const double roll = rand(), curl = (roll * 2 - 1) * 0.12 + 0.085;
+
+  if (blossoms && is_blossom) colour = Colour::grey(tint * (0.94 + 0.12 * roll));
 
   // Which quarter of the picture: leaves in the first two or in all, flowers in the last two.
   if (tile < 0) tile = leaves % 2;

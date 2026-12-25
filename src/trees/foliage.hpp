@@ -60,6 +60,7 @@ class Foliage {
 
   double j() { return random() * 2 - 1; }
   Random random;
+  Random flower_random;           // for the heads of `blossoms`, so that they move neither a leaf nor a branch
   Batch batch;
   int leaves = 0;
 

@@ -149,7 +149,7 @@ std::vector<Bytes> foliageMips(const Bytes& texels, int size, bool is_tree) {
 Maps finishMaps(Canvas canvas, Surface surface, bool is_tree) {
   const int n = canvas.n;
   const bool is_wood = surface != Surface::leaf;
-  const double relief = is_wood ? 0.008 : 0.009;
+  const double relief = surface == Surface::cut ? 0.007 : is_wood ? 0.008 : 0.009;
   const auto at = [&](int x, int y) { return double(canvas.height[size_t(y) * n + x]); };
   Bytes normal(size_t(n) * n * 4);
   inBands(0, n, [&](int from, int to) {

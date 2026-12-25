@@ -5,7 +5,7 @@
 //
 // A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
-import { readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TREEGEN } from './treegen.mjs'
 
@@ -135,6 +135,12 @@ write('tree_flowers', Object.fromEntries(flowerSpecies.map((species) => {
   const own = flowerOrgans[species]
   return [species, { ...treeFlower({ species, organ: own ? 'flower' : 'native', shape: 'bloom' }), own }]
 })), 'From \`flowers\` and \`flowerOrgans\` in tree-flowers.js.')
+// `timbers` in cut-wood.js, which keeps them to itself, and the one of every tree and shrub that is not plain.
+const { timberFor } = await import(TREEGEN + 'cut-wood.js')
+const [, timbers] = readFileSync(new URL('cut-wood.js', TREEGEN), 'utf8').match(/^const timbers = (\{.*?^\})/ms)
+write('timbers', new Function(`return ${timbers}`)(), 'From \`timbers\` in cut-wood.js.')
+write('timber_of', Object.fromEntries(woody.map(({ species }) => [species, timberFor(species)]).filter(([, timber]) => timber !== 'plain')),
+      'The timber of a species, from \`timberFor\` in cut-wood.js.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
   const rows = (await import(TREEGEN + module))[name]
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }

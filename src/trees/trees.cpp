@@ -69,6 +69,28 @@ double stemHeight(const Recipe& p, const Kind& k, const HeightResponse& response
   return height;
 }
 
+// Moves some corners of a mesh, and the triangles between them, into a mesh of their own.
+Mesh takeCorners(Mesh& mesh, const std::vector<char>& chosen) {
+  Mesh taken;
+  if (std::ranges::find(chosen, char(true)) == chosen.end()) return taken;
+  Mesh rest;
+  std::vector<uint32_t> number;
+  for (size_t i = 0; i < mesh.corners(); i++) {
+    Mesh& to = chosen[i] ? taken : rest;
+    number.push_back(uint32_t(to.corners()));
+    const auto copy = [&](std::vector<float>& list, const std::vector<float>& from, size_t parts) {
+      list.insert(list.end(), from.begin() + ptrdiff_t(i * parts), from.begin() + ptrdiff_t((i + 1) * parts));
+    };
+    copy(to.positions, mesh.positions, 3);
+    copy(to.normals, mesh.normals, 3);
+    copy(to.colours, mesh.colours, 3);
+    copy(to.uvs, mesh.uvs, 2);
+  }
+  for (const uint32_t i : mesh.index) (chosen[i] ? taken : rest).index.push_back(number[i]);
+  mesh = std::move(rest);
+  return taken;
+}
+
 class Tree {
  public:
   explicit Tree(const Recipe& recipe)
@@ -406,16 +428,18 @@ void Tree::shade() {
   wood.peel();
   wood.growArmour();
   wood.growPrickles();
-  const std::vector<uint32_t> tips = wood.closeTips();
+  const std::vector<Cap> caps = wood.closeTips();
   for (Mesh* mesh : {&wood.batch.mesh, &leaves.batch.mesh})
     for (size_t i = 0; i < mesh->corners(); i++) {
       const double open = 0.18 + 0.82 * std::exp(-grid[index(mesh->position(i))] * 1.28);
       mesh->setColour(i, mesh->colour(i) * (kind.is_woody ? 0.48 + 0.52 * open : open));
     }
-  // Fresh wood shows where a branch is cut, and is not darkened.
+  // Fresh wood shows at the closed ends. Open ones have colours of their own, and only get some of their light back.
   Mesh& mesh = wood.batch.mesh;
-  for (size_t i = mesh.corners() - tips.size(); i < mesh.corners(); i++) mesh.setColour(i, mesh.colour(i) * 0.42 + V3{1.35, 1.05, 0.72} * 0.58);
-  deposit(p, mesh, false, tips);
+  for (const Cap& cap : caps)
+    for (uint32_t i = cap.first; i <= cap.first + uint32_t(cap.sides + cap.is_cut); i++)
+      mesh.setColour(i, cap.is_cut ? V3{0.45, 0.45, 0.45} + mesh.colour(i) * 0.55 : mesh.colour(i) * 0.42 + V3{1.35, 1.05, 0.72} * 0.58);
+  deposit(p, mesh, false, caps);
   deposit(p, leaves.batch.mesh, true);
 }
 
@@ -435,6 +459,7 @@ Plant Tree::grow() {
   plant[1].is_leaf = true;
   if (p.habit == "uprooted")
     for (Part& part : plant) topple(p, part.mesh);
+  if (Mesh cut = takeCorners(plant[0].mesh, wood.cut_corners); cut.corners()) plant.push_back({std::move(cut), {}});
   return plant;
 }
 
@@ -447,6 +472,7 @@ Plant growTree(const Recipe& recipe) {
   TreeMaps maps = pictures.get();
   plant[0].maps = std::move(maps.bark);
   plant[1].maps = std::move(maps.leaves);
+  if (plant.size() > 2) plant[2].maps = std::move(maps.cut);
   return plant;
 }
 

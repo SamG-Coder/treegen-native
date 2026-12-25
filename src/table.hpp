@@ -67,6 +67,8 @@ const Row& crowns(std::string_view species);         // `woodlandCrowns` in plan
 const Row& scaffolds(std::string_view species);      // `australianCrowns` in plants/australian-trees.js
 const Row& fronds(std::string_view species);         // `fronds` in plants/fronds.js
 const Row& tree_flowers(std::string_view species);   // `flowers` in tree-flowers.js, with `flowerOrgans` as `own`
+const Row& timbers(std::string_view kind);           // `timbers` in cut-wood.js: what cut wood looks like
+const Row& timber_of(std::string_view species);      // which of them a species has, as "value". Nothing for plain wood
 const Row& country_trees(std::string_view species);  // shape in plants/countries/index.js
 
 }  // namespace tables
