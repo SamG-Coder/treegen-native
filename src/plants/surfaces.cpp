@@ -147,26 +147,19 @@ void Surfaces::compassLeaf(const V3& base, const V3& direction, double length, d
   }
 }
 
-void Surfaces::fanLeaf(const V3& origin, const V3& forward, const Colour& colour, bool is_bloodroot) {
+void Surfaces::fanLeaf(const V3& origin, const V3& forward, const Colour& colour) {
+  constexpr int steps = 64;
   const V3 side = forward.cross(up);
-  const int steps = is_bloodroot ? 112 : 64;
   for (int j = 0; j <= 8; j++) {
     const double t = j / 8.0;
     for (int i = 0; i <= steps; i++) {
-      const double u = 2.0 * i / steps - 1;
-      const double a = u * (is_bloodroot ? 2.48 : 2.94);
-      const double lobe = cos(7 * PI * u);
-      const double r =
-          t * (is_bloodroot ? .091 * (1 - .32 * u * u) * (.98 - .37 * pow(.5 - .5 * lobe, 3) + .043 * cos(35 * PI * u))
-                            : (.051 + .019 * cos(a)) * (1 - .92 * pow(abs(u), 12)));
-      V3 place = origin + side * (r * sin(a) * (is_bloodroot ? .84 : 1.04));
-      place += forward * (r * (is_bloodroot ? .26 * cos(a) + .72 * square(sin(a)) : cos(a)));
-      place.y += r * (is_bloodroot ? .29 + .68 * cos(a) + .035 * lobe : .38 - .72 * t + .06 * cos(6 * a));
-      // The shape holds the lobes. The picture only gives its solid middle.
-      const double reach = is_bloodroot ? .085 : .4;
-      vertex(place, 0, .5 + reach * t * sin(a), .5 + reach * t * cos(a),
-             colour * (is_bloodroot ? .8 + .11 * lobe : .98 + .08 * cos(6 * a)));
-      if (i && j) stitch(sink_.count - 1, uint32_t(steps));
+      const double u = 2.0 * i / steps - 1, a = u * 2.94;
+      const double r = t * (.051 + .019 * cos(a)) * (1 - .92 * pow(abs(u), 12));
+      V3 place = origin + side * (r * sin(a) * 1.04) + forward * (r * cos(a));
+      place.y += r * (.38 - .72 * t + .06 * cos(6 * a));
+      // The shape holds the notch. The picture only gives its solid middle.
+      vertex(place, 0, .5 + .4 * t * sin(a), .5 + .4 * t * cos(a), colour * (.98 + .08 * cos(6 * a)));
+      if (i && j) stitch(sink_.count - 1, steps);
     }
   }
 }

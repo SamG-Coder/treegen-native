@@ -83,7 +83,7 @@ void Towers::foliage(const V3& base, double a, double scale, double slope) {
   if (sorrel) {
     const V3 petiole = move(base, dir, length, rise);
     stem(base, petiole, 0.004, 0.0025);
-    draw.fanLeaf(petiole, dir, colour, false);
+    draw.fanLeaf(petiole, dir, colour);
     return;
   }
   if (burnet) {

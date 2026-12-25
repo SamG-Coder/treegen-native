@@ -50,7 +50,7 @@ class Surfaces {
   void compassLeaf(const V3& base, const V3& direction, double length, double width, double inclination,
                    const Colour& colour);
   // A single sheet that radiates from its stalk, with a notch along the back.
-  void fanLeaf(const V3& origin, const V3& forward, const Colour& colour, bool is_bloodroot);
+  void fanLeaf(const V3& origin, const V3& forward, const Colour& colour);
 
   Sink& sink() { return sink_; }
 
