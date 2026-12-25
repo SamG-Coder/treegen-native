@@ -27,7 +27,8 @@ V3 around(const Cross& cross, double angle) { return cross.u * cos(angle) + cros
 // One flower, head or raceme at a node. Each card keeps its attachment at its foot.
 class Arrangement {
  public:
-  Arrangement(Foliage& leaves, const Row& style, const V3& node, const V3& out, double unit, double clear, int tile, bool is_shared)
+  Arrangement(Foliage& leaves, const Row& style, const V3& node, const V3& out, double unit, double clear, int tile,
+              bool is_shared)
       : leaves_(leaves),
         s_(style),
         node_(node),
@@ -43,21 +44,32 @@ class Arrangement {
     const bool is_along = style.number("along") != 0;
     lift_ = style.number("lift") * size_ + (is_along || hang_ ? 0 : clear);
     // A raceme hangs in front of the leaves, not among them.
-    if (hang_ && !is_along) node_ += out * (clear * style.number("stand", 1.3));
-    else if (is_along && !style.number("hug")) node_ += out * (clear * 0.8);
+    if (hang_ && !is_along)
+      node_ += out * (clear * style.number("stand", 1.3));
+    else if (is_along && !style.number("hug"))
+      node_ += out * (clear * 0.8);
   }
 
   void place() {
     const std::string_view form = s_.text("form"), place = s_.text("place");
-    if (place == "column") column();
-    else if (place == "whorls") whorls();
-    else if (place == "goblet") goblet();
-    else if (place == "head" || form == "patch") head();
-    else if (form == "spike" || form == "tube" || form == "brush" || form == "panicle") axis();
-    else if (form == "bead") beads();
-    else if (form == "puff") ball();
-    else if (form == "berry" || form == "capsule") fruit();
-    else open();
+    if (place == "column")
+      column();
+    else if (place == "whorls")
+      whorls();
+    else if (place == "goblet")
+      goblet();
+    else if (place == "head" || form == "patch")
+      head();
+    else if (form == "spike" || form == "tube" || form == "brush" || form == "panicle")
+      axis();
+    else if (form == "bead")
+      beads();
+    else if (form == "puff")
+      ball();
+    else if (form == "berry" || form == "capsule")
+      fruit();
+    else
+      open();
   }
 
  private:
@@ -77,11 +89,13 @@ class Arrangement {
     leaves_.bloom(centre + dir * (-width / 2), dir, side, width, 0.5, tile, tint, normal, cup, -cup * 1.5);
   }
   // Cards that share their middle line.
-  void crossed(const V3& base, const V3& dir, double length, double half, int tile, double tint, int planes, double spin = 0) {
+  void crossed(const V3& base, const V3& dir, double length, double half, int tile, double tint, int planes,
+               double spin = 0) {
     const Cross cross = across(dir);
     const V3 normal = (out_ + up * 0.7).normalized();
     for (int k = 0; k < planes; k++)
-      leaves_.bloom(base, dir, around(cross, spin + k * PI / planes), length, half, tile, tint, normal, 0, s_.number("round", 0.45));
+      leaves_.bloom(base, dir, around(cross, spin + k * PI / planes), length, half, tile, tint, normal, 0,
+                    s_.number("round", 0.45));
   }
 
   void open();
@@ -168,7 +182,8 @@ void Arrangement::column() {
   const double bulge = radius * (1 - cos(PI / panels)) * 2.8;
   for (int i = 0; i < panels; i++) {
     const V3 ring = around(cross, i * 2 * PI / panels), side = axis.cross(ring);
-    leaves_.bloom(node_ + ring * radius, axis, side, body, half / body, tile_, tone_, (ring + up * 0.35).normalized(), -bulge / body, 0.6);
+    leaves_.bloom(node_ + ring * radius, axis, side, body, half / body, tile_, tone_, (ring + up * 0.35).normalized(),
+                  -bulge / body, 0.6);
     // Rounded scales lean together over the top and meet at the tip.
     const V3 arc = (axis * 0.5 - ring).normalized(), crown = (ring + axis * 1.2).normalized();
     const V3 middle = node_ + axis * (body + radius * 0.2) + ring * (radius * 0.46);
@@ -179,7 +194,8 @@ void Arrangement::column() {
     const V3 side = around(cross, k * PI / 4);
     V3 front = side.cross(axis);
     if (front.dot(out_) < 0) front = -front;
-    leaves_.bloom(node_, axis, side, body, size_ / body * half_ * 1.19, tile_, tone_, (front + out_ * 0.5 + up * 0.4).normalized(), 0, 0.3);
+    leaves_.bloom(node_, axis, side, body, size_ / body * half_ * 1.19, tile_, tone_,
+                  (front + out_ * 0.5 + up * 0.4).normalized(), 0, 0.3);
   }
 }
 
@@ -200,7 +216,8 @@ void Arrangement::beads() {
     const double width = size_ * (0.88 + 0.2 * random()), tint = tone_ * (0.92 + 0.14 * random());
     for (const V3& face : {front, -front}) {
       const V3 dir = across(face).v;
-      leaves_.bloom(point + face * (0.44 * width) + dir * (-width / 2), dir, face.cross(dir), width, 0.5, tile_, tint, face, -0.44, 1);
+      leaves_.bloom(point + face * (0.44 * width) + dir * (-width / 2), dir, face.cross(dir), width, 0.5, tile_, tint,
+                    face, -0.44, 1);
     }
   }
 }
@@ -258,7 +275,8 @@ void Arrangement::head() {
   for (int i = 0; i < rays; i++) {
     const double a = spin + i * 2 * PI / rays;
     const V3 ring = around(cross, a);
-    facing((axis + ring * 0.35).normalized(), centre + ring * (radius * 1.18) + axis * (radius * 0.16), radius * 0.66, tone_ * 1.04, 3, 0.05, a);
+    facing((axis + ring * 0.35).normalized(), centre + ring * (radius * 1.18) + axis * (radius * 0.16), radius * 0.66,
+           tone_ * 1.04, 3, 0.05, a);
   }
 }
 
@@ -274,7 +292,8 @@ void Arrangement::goblet() {
       const double open = s_.number("open", 0.9) * (1 - 0.42 * row / rows);
       const V3 dir = (axis + ring * open).normalized(), side = axis.cross(ring).normalized();
       const V3 normal = (ring * 0.5 + up * 0.8).normalized();
-      leaves_.bloom(base + ring * (size_ * 0.06), dir, side, size_ * (0.62 - 0.05 * row), half_, tile_, tone_ * (1 - 0.08 * row), normal, 0.13, -0.2);
+      leaves_.bloom(base + ring * (size_ * 0.06), dir, side, size_ * (0.62 - 0.05 * row), half_, tile_,
+                    tone_ * (1 - 0.08 * row), normal, 0.13, -0.2);
     }
   const double dome = size_ * s_.number("dome");
   if (dome) {
@@ -282,7 +301,8 @@ void Arrangement::goblet() {
     for (int i = 0; i < 6; i++) {
       const V3 ring = around(cross, i * PI / 3), normal = (ring + axis * 1.35).normalized();
       const V3 dir = (axis + normal * -axis.dot(normal)).normalized(), side = normal.cross(dir);
-      leaves_.bloom(base + ring * (dome * 0.6) + axis * (dome * 0.52), dir, side, dome * 0.8, 0.52, 3, tone_, (normal + up * 0.4).normalized(), -0.24, 0.5);
+      leaves_.bloom(base + ring * (dome * 0.6) + axis * (dome * 0.52), dir, side, dome * 0.8, 0.52, 3, tone_,
+                    (normal + up * 0.4).normalized(), -0.24, 0.5);
     }
   } else if (s_.has("second.form")) {
     const double width = size_ * s_.number("second.scale", 0.6);
@@ -306,14 +326,20 @@ ShrubOrgans shrubOrgans(const Recipe& p) {
   const Row& style = tables::shrub_styles(p.species);
   if (!style || p.shape != "bloom" || p.organ != "native") return {};
   ShrubOrgans organs;
-  if (Row fruit = style.part("fruit"); fruit.number("show") || (fruit && tables::shrubs(p.species).number("berries"))) organs.fruit = std::move(fruit);
+  if (Row fruit = style.part("fruit"); fruit.number("show") || (fruit && tables::shrubs(p.species).number("berries")))
+    organs.fruit = std::move(fruit);
   if (style.has("form") && (!organs.fruit || organs.fruit.number("both"))) organs.flower = style;
   return organs;
 }
 
 double bloomCardWidth(const Row& style) {
   const std::string_view form = style.text("form");
-  return style.number("w", form == "spike" ? 0.17 : form == "tube" ? 0.24 : form == "bracts" ? 0.4 : form == "brush" ? 1 : form == "panicle" ? 0.36 : 0.5);
+  return style.number("w", form == "spike"     ? 0.17
+                           : form == "tube"    ? 0.24
+                           : form == "bracts"  ? 0.4
+                           : form == "brush"   ? 1
+                           : form == "panicle" ? 0.36
+                                               : 0.5);
 }
 
 ShrubBlooms::ShrubBlooms(Grower& grow) : grow_(grow), p_(grow.p), organs_(shrubOrgans(grow.p)) {

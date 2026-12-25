@@ -44,8 +44,10 @@ void Cane::head(const Limb& path, double t, double angle) {
     const double length = p_.height * 0.029 * (1 + 0.13 * j());
     for (int k = 0; k < 5; k++) {
       const double az = angle + k * turn;
-      const V3 dir = ray(az, 1, 0.45 - 0.3 * k).normalized(), across = ray(az + PI / 2), base = path.at(t * (1 - 0.18 * k));
-      if (!p_.isCloseup()) grow_.leaves.blade(base, dir, across.cross(dir), length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0);
+      const V3 dir = ray(az, 1, 0.45 - 0.3 * k).normalized(), across = ray(az + PI / 2),
+               base = path.at(t * (1 - 0.18 * k));
+      if (!p_.isCloseup())
+        grow_.leaves.blade(base, dir, across.cross(dir), length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0);
       grow_.leaves.blade(base, dir, across, length * (1 - 0.06 * k), path[0], 2.3, 0.5, true, 0);
     }
     return;
@@ -57,7 +59,8 @@ void Cane::head(const Limb& path, double t, double angle) {
   const V3 anchor = path.at(t), side = ray(angle + PI / 2);
   const double length = p_.height * size * (1 + 0.13 * j()), width = is_sumac_ ? 0.19 : 0.5;
   // Two crossed cards have depth also when they are seen from above.
-  if (!p_.isCloseup()) grow_.leaves.blade(anchor, axis.normalized(), side.cross(axis).normalized(), length, path[0], 1.22, width, true, 0);
+  if (!p_.isCloseup())
+    grow_.leaves.blade(anchor, axis.normalized(), side.cross(axis).normalized(), length, path[0], 1.22, width, true, 0);
   grow_.leaves.blade(anchor, axis.normalized(), side, length, path[0], 1.32, width, true, 0);
 }
 
@@ -69,11 +72,20 @@ void Cane::dress(const Limb& path, double angle) {
     return;
   }
   // Whole compound leaves are longer than single blades.
-  const double length_scale = (is_ninebark_ ? 0.49 : is_elder_ ? 1.37 : is_choke_ ? 0.47 : is_sumac_ ? 1.39 : 0.4) / 0.4;
+  const double length_scale = (is_ninebark_ ? 0.49
+                               : is_elder_  ? 1.37
+                               : is_choke_  ? 0.47
+                               : is_sumac_  ? 1.39
+                                            : 0.4) /
+                              0.4;
   const int count = std::max(2, int(rounded(p.density * (is_service_ || is_elder_ ? 5 : is_sumac_ ? 12 : 13))));
   for (int k = 0; k < count; k++) {
     // The end of a shoot stays bare below the upright fruit of a sumac.
-    const double t = (is_sumac_ ? 0.64 : 0.12) + (is_sumac_ ? 0.2 : is_elder_ ? 0.49 : is_choke_ ? 0.64 : 0.84) * k / count;
+    const double t = (is_sumac_ ? 0.64 : 0.12) + (is_sumac_   ? 0.2
+                                                  : is_elder_ ? 0.49
+                                                  : is_choke_ ? 0.64
+                                                              : 0.84) *
+                                                     k / count;
     const double theta = angle + (is_elder_ ? k * PI / 2 : k * turn) + 0.26 * j();
     for (int side = 0; side < (is_elder_ ? 2 : 1); side++) {
       const double az = theta + side * PI;
@@ -98,7 +110,11 @@ void Cane::grow(const Limb& trunk, int i, double a) {
   // Each comes up by itself from a root that runs just below the ground.
   const double run = (is_sumac_ ? 0.17 : is_choke_ ? 0.104 : 0.04) * spread * h;
   const Limb root = wood.limb(trunk.at(0.12), ray(a, run, -0.009 * h), radius, 4, 5, 1, -0.06, 0.94);
-  const Limb stem = wood.limb(root.at(1), ray(a, h * reach - run, h * rise), radius, 10, 8, 1, is_ninebark_ ? 0.3 : is_elder_ ? 0.19 : 0.055, 0.23);
+  const Limb stem = wood.limb(root.at(1), ray(a, h * reach - run, h * rise), radius, 10, 8, 1,
+                              is_ninebark_ ? 0.3
+                              : is_elder_  ? 0.19
+                                           : 0.055,
+                              0.23);
   if (!is_sumac_ && !is_bare_) dress(stem, a);
   for (int k = 0; k < int(p.forks); k++) {
     const double t = (is_sumac_ ? 0.58 : 0.22) + (is_sumac_ ? 0.4 : 0.76) * (k + 0.5) / p.forks;
@@ -106,8 +122,12 @@ void Cane::grow(const Limb& trunk, int i, double a) {
     const Node start = stem.at(t);
     const double height = is_sumac_ ? h * (0.84 + 0.09 * r()) - start.y : h * (0.17 + 0.1 * r());
     const double length = h * (is_sumac_ ? 0.22 : 0.123) * (0.94 + 0.36 * r());
-    const Limb fork = wood.limb(start, ray(angle, length, height), radius * (is_sumac_ ? 0.6 - 0.13 * t : 0.45 - 0.21 * t), 6, 6, 2,
-                                is_elder_ ? 0.23 : is_sumac_ ? 0.32 : 0.08, 0.21);
+    const Limb fork =
+        wood.limb(start, ray(angle, length, height), radius * (is_sumac_ ? 0.6 - 0.13 * t : 0.45 - 0.21 * t), 6, 6, 2,
+                  is_elder_   ? 0.23
+                  : is_sumac_ ? 0.32
+                              : 0.08,
+                  0.21);
     dress(fork, angle);
     const int shoots = is_sumac_ ? 3 : is_service_ ? 7 : is_elder_ ? 3 : is_bare_ ? 2 : 4;
     for (int m = 0; m < shoots; m++) {

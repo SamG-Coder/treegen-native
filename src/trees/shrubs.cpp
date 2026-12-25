@@ -8,7 +8,7 @@ namespace treegen {
 
 namespace {
 
-// One shoot and what there is to know for the flowers on it. Those here are of the species without a style of their own.
+// One shoot and what there is to know for the flowers on it.
 struct Sprig {
   const Limb& shoot;
   V3 base, tip;
@@ -16,22 +16,32 @@ struct Sprig {
   double angle;    // of the fork
   double v;        // how far along the stem the fork begins
   double light;
-  int number;      // of this shoot on its fork
-  double radius;   // of the stem
+  int number;     // of this shoot on its fork
+  int parity;     // of stem, fork and shoot
+  double radius;  // of the stem
 };
 
+// The flowers here are those of species that have no style in tables::shrub_styles.
 class Shrub {
  public:
-  explicit Shrub(Grower& grow) : grow_(grow), p_(grow.p), row_(*grow.kind.bush), build_(tables::shrub_habits(p_.species)), blooms_(grow), bloom_(row_.text("bloom")) {
+  explicit Shrub(Grower& grow)
+      : grow_(grow),
+        p_(grow.p),
+        row_(*grow.kind.bush),
+        build_(tables::shrub_habits(p_.species)),
+        blooms_(grow),
+        bloom_(row_.text("bloom")) {
     unit_ = p_.height * p_.leaf_size * 0.1 * row_.number("flowerScale", 1);
   }
   void stem(const Limb& trunk, int i, double a);
 
  private:
-  Limb limb(const Node& from, const V3& step, double radius, int segments, int sides, int level, double arch = 0, double end = 0) {
+  Limb limb(const Node& from, const V3& step, double radius, int segments, int sides, int level, double arch = 0,
+            double end = 0) {
     return grow_.wood.limb(from, step, radius, segments, sides, level, arch, end);
   }
-  void blade(const V3& base, const V3& dir, const V3& side, double size, const V3& cluster, double light, double width, int tile = -1) {
+  void blade(const V3& base, const V3& dir, const V3& side, double size, const V3& cluster, double light, double width,
+             int tile = -1) {
     grow_.leaves.blade(base, dir, side, size, cluster, light, width, true, tile);
   }
   double r() { return grow_.r(); }
@@ -44,6 +54,7 @@ class Shrub {
   V3 stemStep(double u, double a, double reach, const V3& origin);
   void dress(const Sprig& twig, const Limb& fork);
   void caper(const Sprig& twig);
+  void stalk(const Sprig& twig);
   void pincushion(const Sprig& twig);
   void berries(const Sprig& twig);
   void bells(const Sprig& twig);
@@ -68,7 +79,8 @@ V3 Shrub::stemStep(double u, double a, double reach, const V3& origin) {
   const bool is_hedge = p_.variant == "hedge";
   V3 step = radial(a) * (reach * (0.58 + p_.irregularity * r() * 0.17));
   step.y = h * (0.72 - (1 - p_.lift) * u * 0.94 + 0.064 * r()) - origin.y;
-  if ((name == "Common Box" && !is_hedge) || bloom_ == "rays" || bloom_ == "single" || bloom_ == "flat" || bloom_ == "panicle")
+  if ((name == "Common Box" && !is_hedge) || bloom_ == "rays" || bloom_ == "single" || bloom_ == "flat" ||
+      bloom_ == "panicle")
     step.y = h * (0.74 - 0.41 * u + 0.035 * r());
   if (is_hedge) {
     step.x = 1.56 * reach * std::cos(a);
@@ -142,8 +154,10 @@ void Shrub::skirt(const Limb& stem, double a, double radius) {
     if (p_.variant == "hedge") reach.z *= 0.46;
     reach.y = std::max(h * (0.03 + 0.05 * r()), 0.05 * h - base.y);
     const Limb low = limb(base, reach, radius * 0.24, 5, 3, 2, 0.16);
-    if (is_bare) blooms_.grow(low, k);
-    else if (!blooms_.isLeafless()) grow_.leaves.spray(low, base, 0.84 * lively_, amount, 0.2);
+    if (is_bare)
+      blooms_.grow(low, k);
+    else if (!blooms_.isLeafless())
+      grow_.leaves.spray(low, base, 0.84 * lively_, amount, 0.2);
     k++;
   }
 }
@@ -155,9 +169,11 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
   const bool is_usual = variant == "natural" || variant == "sparse" || variant == "compact" || variant == "spreading";
   habit_ = is_usual ? row_.text("architecture") : variant;
   const bool is_low = habit_ == "prostrate", is_arching = habit_ == "fountain", is_upright = habit_ == "columnar";
-  const bool is_vase = habit_ == "vase", is_cushion = habit_ == "cushion", is_hedge = variant == "hedge", is_pendant = bloom_ == "pendant";
+  const bool is_vase = habit_ == "vase", is_cushion = habit_ == "cushion", is_hedge = variant == "hedge",
+             is_pendant = bloom_ == "pendant";
   const bool is_ber = p.species == "Ber", is_pilu = p.species == "Pilu", is_gugal = p.species == "Gugal";
-  const bool is_kerda = bloom_ == "capparis", is_aak = bloom_ == "calotropis", is_box = p.species == "Common Box" && !is_hedge;
+  const bool is_kerda = bloom_ == "capparis", is_aak = bloom_ == "calotropis",
+             is_box = p.species == "Common Box" && !is_hedge;
   const double spread = spread_ = p.spread * (variant == "compact" ? 0.7 : variant == "spreading" ? 1.26 : 1);
   const double reach = std::sqrt(u) * h * spread;
   V3 origin = radial(a) * (reach * (is_low ? 0.68 : is_vase ? 0.09 : is_arching ? 0.16 : is_hedge ? 0.53 : 0.28));
@@ -167,7 +183,11 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
   if (is_hedge) origin.z *= 0.46;
   V3 step = stemStep(u, a, reach, origin);
   const bool is_desert = is_gugal || is_kerda || is_pilu || is_ber || is_aak, has_caudex = row_.number("caudex") != 0;
-  const double radius = p.radius * ((is_gugal ? 0.72 : is_kerda ? 0.55 : 0.3) + 0.18 * r()) *
+  const double radius = p.radius *
+                        ((is_gugal   ? 0.72
+                          : is_kerda ? 0.55
+                                     : 0.3) +
+                         0.18 * r()) *
                         (is_desert || has_caudex ? 1 : 0.74 * build_.number("stout", 1));
   if (has_caudex) {
     // The stems stand on the shoulder of a swollen trunk.
@@ -228,7 +248,10 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
     if (is_kerda) branch.y += h * (0.023 + 0.067 * r());
     if (is_pilu || is_ber) branch.y = std::max(branch.y, 0.085 * h - start.y);
     const Limb fork = limb(start, branch, radius * (0.56 - 0.35 * v) * (is_kerda ? 0.65 : 1), 6, 5, 2,
-                           is_arching ? (is_pilu ? 0.22 : 0.36) : is_pendant ? 0.29 : is_low ? 0.015 : 0.11);
+                           is_arching   ? (is_pilu ? 0.22 : 0.36)
+                           : is_pendant ? 0.29
+                           : is_low     ? 0.015
+                                        : 0.11);
     if (is_ber || is_gugal || is_kerda) {
       // Spurs belong to the branch and stay when there are no leaves.
       for (const double t : {0.36, 0.72}) {
@@ -265,10 +288,12 @@ void Shrub::stem(const Limb& trunk, int i, double a) {
         twig *= 1.28;
         twig.y = h * (0.097 + 0.11 * r() - 0.094 * u);
       }
-      const Limb shoot = limb(base, twig, std::max(0.0004, radius * (is_gugal ? 0.19 : 0.14)) * build_.number("twigs", 1), is_pilu || is_kerda ? 6 : 3, 3,
-                              is_kerda || is_gugal || is_pilu ? 2 : 3, is_pilu ? 0.21 : 0.04, is_kerda ? 0.42 : 0);
+      const Limb shoot =
+          limb(base, twig, std::max(0.0004, radius * (is_gugal ? 0.19 : 0.14)) * build_.number("twigs", 1),
+               is_pilu || is_kerda ? 6 : 3, 3, is_kerda || is_gugal || is_pilu ? 2 : 3, is_pilu ? 0.21 : 0.04,
+               is_kerda ? 0.42 : 0);
       const double light = (0.84 + 0.33 * v + 0.15 * r()) * lively_;
-      dress({shoot, base, shoot.points.back(), a, angle, v, light, m, radius}, fork);
+      dress({shoot, base, shoot.points.back(), a, angle, v, light, m, i + 2 * k + m, radius}, fork);
     }
   }
 }
@@ -288,10 +313,15 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
     if (draw() < (is_sparse ? 0.26 : 0.64)) leaves.spray(t.shoot, t.base, t.light, 0.28);
     return;
   }
-  if (bloom_ == "forsythia" && blooms_) {
-    // Flowers before its leaves open.
-    if (t.number == 0) blooms_.grow(fork, 0);
-    blooms_.grow(t.shoot, t.number);
+  if (bloom_ == "forsythia" && is_blooming) {
+    // Flowers before its leaves open. Other organs in their place stand on a few leaves.
+    if (t.number == 0) {
+      if (blooms_)
+        blooms_.grow(fork, 0);
+      else
+        leaves.spray(t.shoot, t.base, t.light, 0.24);
+    }
+    if (blooms_) blooms_.grow(t.shoot, t.number);
     return;
   }
   // Mezereon flowers on bare wood, below one tuft of young leaves per shoot.
@@ -301,10 +331,13 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
     leaves.spray(t.shoot, t.base, t.light, (is_sparse ? 0.43 : 1) * amount);
   }
   if (t.number == 0) {
-    if (is_leafless) blooms_.grow(fork, 0);
-    else leaves.spray(fork, fork[0], t.light, 0.97);
+    if (is_leafless)
+      blooms_.grow(fork, 0);
+    else
+      leaves.spray(fork, fork[0], t.light, 0.97);
   }
   if (blooms_) return blooms_.grow(t.shoot, t.number);
+  if (bloom_ == "rings" || bloom_ == "cylinder") return stalk(t);
   if (bloom_.empty() || !is_blooming || !p.density) return;
   if (bloom_ == "pincushion") return pincushion(t);
   if (row_.number("berries")) return berries(t);
@@ -320,8 +353,10 @@ void Shrub::dress(const Sprig& t, const Limb& fork) {
                                            : 0.26;
   if (draw() > odds * (0.34 + t.v) * p.density * (is_sparse ? 0.48 : 1) * row_.number("flowerFrequency", 1)) return;
   const double scale = unit_ * (bloom_ == "spire" ? 1.84 : 1);
-  if (bloom_ == "pendant") pendant(t, scale);
-  else head(t, scale);
+  if (bloom_ == "pendant")
+    pendant(t, scale);
+  else
+    head(t, scale);
 }
 
 // The shoots of a caper are green and bear no leaves. They stay when the flowers are gone.
@@ -336,8 +371,18 @@ void Shrub::caper(const Sprig& t) {
     if (!p_.density || draw() > p_.density * (isSparse() ? 0.035 : 0.137)) continue;
     const V3 dir = (radial(bearing) + up * (0.58 + j())).normalized();
     for (int plane = 0; plane < 2; plane++)
-      blade(tip.at(0.76), dir, radial(bearing + PI / 2).turned(dir, plane * PI / 2), h * p_.leaf_size * 0.111, joint, t.light * 1.49, 0.49, plane);
+      blade(tip.at(0.76), dir, radial(bearing + PI / 2).turned(dir, plane * PI / 2), h * p_.leaf_size * 0.111, joint,
+            t.light * 1.49, 0.49, plane);
   }
+}
+
+// What stays of whorls and bottlebrushes without their flowers.
+void Shrub::stalk(const Sprig& t) {
+  if (t.number < 3 || t.parity % 4 == 0) return;
+  const bool is_ring = bloom_ == "rings";
+  const V3 axis = (radial(t.angle) * (is_ring ? 0.22 : 0.79) + up).normalized();
+  const double length = p_.height * row_.number("leafSize") * 0.1 * (is_ring ? 5.3 : 3.8);
+  limb(t.shoot.end(), axis * length, t.radius * 0.094, 4, 3, 3);
 }
 
 // Long curved styles, each of two pieces and with a small tip. Those outside bend the most.
@@ -368,7 +413,8 @@ void Shrub::berries(const Sprig& t) {
       dir = dir.normalized();
       const double size = unit_ * row_.number("fruitScale", 1) * (count < 4 ? 1.04 : 0.676) * (1 + 0.12 * j());
       const V3 side = radial(bearing + PI / 2);
-      for (int plane = 0; plane < 2; plane++) blade(joint, dir, side.turned(dir, plane * PI / 2), size, t.tip, t.light * 1.29, 0.415, k % 2);
+      for (int plane = 0; plane < 2; plane++)
+        blade(joint, dir, side.turned(dir, plane * PI / 2), size, t.tip, t.light * 1.29, 0.415, k % 2);
     }
   }
 }
@@ -398,7 +444,8 @@ void Shrub::bells(const Sprig& t) {
     const V3 across = dir.cross(up).normalized();
     const double length = scale * (is_bell ? 0.84 - 0.28 * s : 1.6 + 0.32 * j());
     for (int plane = 0; plane < 2; plane++)
-      blade(point, dir, across.turned(dir, plane * PI / 2), length, t.tip, t.light * 1.26, is_bell ? 0.34 : 0.24, is_bell ? 0 : plane);
+      blade(point, dir, across.turned(dir, plane * PI / 2), length, t.tip, t.light * 1.26, is_bell ? 0.34 : 0.24,
+            is_bell ? 0 : plane);
   }
 }
 
@@ -409,8 +456,8 @@ void Shrub::lantern(const Sprig& t) {
   for (int n = 0; n < 24; n++) {
     const double s = n / 24.0;
     const V3 dir = (radial(n * 2.4 + t.angle) + down * 0.46).normalized();
-    blade(t.tip + down * (unit_ * (0.44 + 2.5 * s)), dir, dir.cross(down).normalized(), unit_ * (s < 0.62 ? 0.96 : 0.64), t.tip, t.light * 1.4, 0.29,
-          s < 0.62 ? 0 : 1);
+    blade(t.tip + down * (unit_ * (0.44 + 2.5 * s)), dir, dir.cross(down).normalized(),
+          unit_ * (s < 0.62 ? 0.96 : 0.64), t.tip, t.light * 1.4, 0.29, s < 0.62 ? 0 : 1);
   }
 }
 
@@ -419,14 +466,17 @@ void Shrub::pendant(const Sprig& t, double scale) {
   const V3 down = V3{0.09 * j(), -1, 0.09 * j()}.normalized(), side = radial(t.azimuth + j());
   const double length = row_.number("tubeLength", 1.08) * scale, funnel = row_.number("funnel");
   if (funnel) {
-    for (int i = 0; i < 3; i++) blade(t.tip, down, radial(t.azimuth + i * PI / 3), length, t.tip, t.light * 1.37, funnel, 0);
+    for (int i = 0; i < 3; i++)
+      blade(t.tip, down, radial(t.azimuth + i * PI / 3), length, t.tip, t.light * 1.37, funnel, 0);
     return;
   }
   const V3 base = t.tip + down * length;
   blade(t.tip, down, side, length + scale * 0.07, t.tip, t.light, 0.07, 0);
-  if (row_.number("tubeLength")) blade(t.tip, down, side.cross(down).normalized(), length + scale * 0.07, t.tip, t.light, 0.07, 0);
+  if (row_.number("tubeLength"))
+    blade(t.tip, down, side.cross(down).normalized(), length + scale * 0.07, t.tip, t.light, 0.07, 0);
   for (int q = 0; q < 4; q++) {
-    const V3 out = (radial(t.azimuth + q * PI / 2) + down * 0.68).normalized(), tangent = radial(t.azimuth + (q + 1) * PI / 2);
+    const V3 out = (radial(t.azimuth + q * PI / 2) + down * 0.68).normalized(),
+             tangent = radial(t.azimuth + (q + 1) * PI / 2);
     blade(base, out, tangent, scale * 1.17, t.tip, t.light * 1.42, 0.22, 0);
     blade(base, (down + out * 0.29).normalized(), tangent, scale * 1.25, t.tip, t.light * 1.58, 0.32, 1);
   }

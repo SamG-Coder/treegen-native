@@ -90,31 +90,34 @@ struct Petal {
   double x, y, angle, length, width;
 };
 // From its base. The form of the tip changes only the outer edge.
-void petal(Card& card, const Petal& p, const Colour& colour, const Colour& base, std::string_view tip = "", double shade = 1) {
-  const bool is_point = tip == "point", is_strap = tip == "strap", is_crumpled = tip == "crumple", is_heart = tip == "heart";
+void petal(Card& card, const Petal& p, const Colour& colour, const Colour& base, std::string_view tip = "",
+           double shade = 1) {
+  const bool is_point = tip == "point", is_strap = tip == "strap", is_crumpled = tip == "crumple",
+             is_heart = tip == "heart";
   const bool is_notched = is_heart || tip == "notch";
   const double length = p.length, width = p.width, middle = length / 2;
-  card.draw(p.x + cos(p.angle) * middle, p.y + sin(p.angle) * middle, hypot(middle, width), p.angle, 0.022 + length * 0.05,
-            [&](double u, double v, Ink& ink) {
-    const double s = u / length + 0.5, q = abs(v);
-    if (s < 0) return hidden;
-    if (s > 1.02) return (1 - s) * length - max(0.0, q - width);
-    double w = is_point   ? pow(sin(PI * pow(clamp(s), 0.72)), 0.8) * (1.06 - 0.3 * s)
-               : is_strap ? pow(sin(PI * clamp(0.08 + 0.89 * s)), 0.32)
-                          : pow(sin(PI * pow(clamp(s), 1.55) * 0.94 + 0.12), 0.55) * (0.62 + 0.42 * s);
-    w *= width;
-    if (is_crumpled) w *= 1 + 0.07 * sin(31 * s + 5 * p.angle);
-    double inside = min(w - q, (1 - s) * length * (is_point ? 0.6 : 1.4));
-    if (is_notched) {
-      const double cut = (is_heart ? 0.13 : 0.075) * length;
-      inside = min(inside, (1 - s) * length - cut + q * cut / (0.4 * width));
-    }
-    const double across = q / max(w, 1e-4), vein = 0.05 * sin(v / width * 19) * s;
-    const double crease = is_crumpled ? 0.05 * sin(v / width * 11 + s * 9) + 0.04 * sin(s * 23) : 0;
-    const double light = shade * (0.9 + 0.12 * s - 0.1 * exp(-across * 9) - 0.07 * pow(across, 4) + vein + crease);
-    ink = {base.lerp(colour, clamp(s * 1.9)) * light, 0.05 + 0.09 * (1 - across * across) + 0.1 * s};
-    return inside;
-  });
+  card.draw(p.x + cos(p.angle) * middle, p.y + sin(p.angle) * middle, hypot(middle, width), p.angle,
+            0.022 + length * 0.05, [&](double u, double v, Ink& ink) {
+              const double s = u / length + 0.5, q = abs(v);
+              if (s < 0) return hidden;
+              if (s > 1.02) return (1 - s) * length - max(0.0, q - width);
+              double w = is_point   ? pow(sin(PI * pow(clamp(s), 0.72)), 0.8) * (1.06 - 0.3 * s)
+                         : is_strap ? pow(sin(PI * clamp(0.08 + 0.89 * s)), 0.32)
+                                    : pow(sin(PI * pow(clamp(s), 1.55) * 0.94 + 0.12), 0.55) * (0.62 + 0.42 * s);
+              w *= width;
+              if (is_crumpled) w *= 1 + 0.07 * sin(31 * s + 5 * p.angle);
+              double inside = min(w - q, (1 - s) * length * (is_point ? 0.6 : 1.4));
+              if (is_notched) {
+                const double cut = (is_heart ? 0.13 : 0.075) * length;
+                inside = min(inside, (1 - s) * length - cut + q * cut / (0.4 * width));
+              }
+              const double across = q / max(w, 1e-4), vein = 0.05 * sin(v / width * 19) * s;
+              const double crease = is_crumpled ? 0.05 * sin(v / width * 11 + s * 9) + 0.04 * sin(s * 23) : 0;
+              const double light =
+                  shade * (0.9 + 0.12 * s - 0.1 * exp(-across * 9) - 0.07 * pow(across, 4) + vein + crease);
+              ink = {base.lerp(colour, clamp(s * 1.9)) * light, 0.05 + 0.09 * (1 - across * across) + 0.1 * s};
+              return inside;
+            });
 }
 
 struct Disc {
@@ -123,7 +126,8 @@ struct Disc {
 void disc(Card& card, double x, double y, double r, const Colour& colour, const Disc& look = {}) {
   card.draw(x, y, r, 0, look.shadow, [&](double u, double v, Ink& ink) {
     const double d = hypot(u, v / look.squash) / r, bulge = sqrt(max(0.0, 1 - d * d));
-    const double spot = look.gloss ? look.gloss * exp(-(square(u / r + 0.3) + square(v / r / look.squash - 0.36)) * 16) : 0;
+    const double spot =
+        look.gloss ? look.gloss * exp(-(square(u / r + 0.3) + square(v / r / look.squash - 0.36)) * 16) : 0;
     const double light = 1 - look.dome + look.dome * bulge;
     ink = {{colour.r * light + spot, colour.g * light + spot, colour.b * light + spot}, 0.1 + 0.25 * bulge};
     return (1 - d) * r;
@@ -136,55 +140,75 @@ struct Line {
 void line(Card& card, const Line& l, const Colour& colour, const Colour& end, double taper = 0.6, double shadow = 0) {
   const double dx = l.to_x - l.x, dy = l.to_y - l.y, length = hypot(dx, dy);
   if (!length) return;
-  card.draw((l.x + l.to_x) / 2, (l.y + l.to_y) / 2, length / 2 + l.radius, std::atan2(dy, dx), shadow, [&](double a, double b, Ink& ink) {
-    const double s = clamp(a / length + 0.5), w = l.radius * (1 + (taper - 1) * s);
-    const double round = 1 - 0.35 * square(b / w);
-    ink = {colour.lerp(end, s) * round, 0.14 * round};
-    return w - hypot(max(0.0, abs(a) - length / 2), b);
-  });
+  card.draw((l.x + l.to_x) / 2, (l.y + l.to_y) / 2, length / 2 + l.radius, std::atan2(dy, dx), shadow,
+            [&](double a, double b, Ink& ink) {
+              const double s = clamp(a / length + 0.5), w = l.radius * (1 + (taper - 1) * s);
+              const double round = 1 - 0.35 * square(b / w);
+              ink = {colour.lerp(end, s) * round, 0.14 * round};
+              return w - hypot(max(0.0, abs(a) - length / 2), b);
+            });
 }
 void line(Card& card, const Line& l, const Colour& colour, double taper = 0.6) { line(card, l, colour, colour, taper); }
 
 // An urn, bell or tube seen from the side. It opens along the angle.
 void bell(Card& card, const Petal& p, const Colour& colour, const Colour& mouth, bool is_urn, double shade) {
   const double length = p.length, width = p.width;
-  card.draw(p.x + cos(p.angle) * length / 2, p.y + sin(p.angle) * length / 2, hypot(length, width * 2) / 1.7, p.angle, 0.03,
-            [&](double u, double v, Ink& ink) {
-    const double s = u / length + 0.5, q = v / width;
-    if (s < 0) return min(s * length, (0.3 - abs(q)) * width);
-    if (s > 1.25) return -length;
-    const double w = is_urn ? pow(sin(PI * min(0.9, 0.07 + s * 0.88)), 0.55) * (1.02 - 0.16 * s) + 0.32 * exp(-square(s - 1) * 90)
-                            : 0.42 + 0.2 * s + 0.6 * pow(s, 5);
-    const double edge = 1 - 0.1 * (0.5 - 0.5 * cos(q * PI * 5)), across = abs(q) / w;
-    const double light = shade * (1.04 - 0.36 * across * across) * (0.93 + 0.05 * cos(q * 13));
-    ink = {colour.lerp(mouth, clamp((s - (is_urn ? 0.86 : 0.66)) * 6)) * light, 0.1 + 0.24 * (1 - across * across)};
-    return min((w - abs(q)) * width, (edge - s) * length);
-  });
+  card.draw(p.x + cos(p.angle) * length / 2, p.y + sin(p.angle) * length / 2, hypot(length, width * 2) / 1.7, p.angle,
+            0.03, [&](double u, double v, Ink& ink) {
+              const double s = u / length + 0.5, q = v / width;
+              if (s < 0) return min(s * length, (0.3 - abs(q)) * width);
+              if (s > 1.25) return -length;
+              const double w = is_urn ? pow(sin(PI * min(0.9, 0.07 + s * 0.88)), 0.55) * (1.02 - 0.16 * s) +
+                                            0.32 * exp(-square(s - 1) * 90)
+                                      : 0.42 + 0.2 * s + 0.6 * pow(s, 5);
+              const double edge = 1 - 0.1 * (0.5 - 0.5 * cos(q * PI * 5)), across = abs(q) / w;
+              const double light = shade * (1.04 - 0.36 * across * across) * (0.93 + 0.05 * cos(q * 13));
+              ink = {colour.lerp(mouth, clamp((s - (is_urn ? 0.86 : 0.66)) * 6)) * light,
+                     0.1 + 0.24 * (1 - across * across)};
+              return min((w - abs(q)) * width, (edge - s) * length);
+            });
 }
 
 // --- One picture --------------------------------------------------------------
 
 class BloomPainter {
  public:
-  BloomPainter(Canvas& canvas, int tile, const Row& style, const Colour& ground, const Colour& colour, const Colour& green, double seed)
-      : card_(canvas, tile, 2 * bloomCardWidth(style), ground), s_(style), colour_(colour), green_(green), random_(seed + 811 + tile) {
+  BloomPainter(Canvas& canvas, int tile, const Row& style, const Colour& ground, const Colour& colour,
+               const Colour& green, double seed)
+      : card_(canvas, tile, 2 * bloomCardWidth(style), ground),
+        s_(style),
+        colour_(colour),
+        green_(green),
+        random_(seed + 811 + tile) {
     stem_ = read("stem", green);
   }
 
   void paint() {
     const std::string_view form = s_.text("form");
-    if (form == "face") face();
-    else if (form == "patch") patch();
-    else if (form == "puff") puff();
-    else if (form == "brush") brush();
-    else if (form == "panicle") panicle();
-    else if (form == "bead") disc(card_, 0, 0, 0.97, colour_, {s_.number("dome", 0.4), 1, 0, s_.number("gloss", 0.4)});
-    else if (form == "spike") spike();
-    else if (form == "bracts") bracts();
-    else if (form == "tube") tube();
-    else if (form == "berry") berry();
-    else if (form == "silk") silk();
-    else if (form == "capsule") capsule();
+    if (form == "face")
+      face();
+    else if (form == "patch")
+      patch();
+    else if (form == "puff")
+      puff();
+    else if (form == "brush")
+      brush();
+    else if (form == "panicle")
+      panicle();
+    else if (form == "bead")
+      disc(card_, 0, 0, 0.97, colour_, {s_.number("dome", 0.4), 1, 0, s_.number("gloss", 0.4)});
+    else if (form == "spike")
+      spike();
+    else if (form == "bracts")
+      bracts();
+    else if (form == "tube")
+      tube();
+    else if (form == "berry")
+      berry();
+    else if (form == "silk")
+      silk();
+    else if (form == "capsule")
+      capsule();
   }
 
  private:
@@ -224,7 +248,8 @@ class BloomPainter {
 };
 
 // Seen from above, or foreshortened on the flank of a flower head.
-void BloomPainter::corolla(double x, double y, double r, double spin, const Colour& colour, double shade, double squash) {
+void BloomPainter::corolla(double x, double y, double r, double spin, const Colour& colour, double shade,
+                           double squash) {
   const int petals = int(s_.number("petals", 5)), layers = int(s_.number("layers", 1));
   const double pale = s_.number("pale"), width = s_.number("width", 0.46);
   const Colour base = read("throat", pale ? colour.lerp({1, 1, 1}, pale) : colour * 0.9), blotch = read("blotch", {});
@@ -238,8 +263,8 @@ void BloomPainter::corolla(double x, double y, double r, double spin, const Colo
       const double a = spin + l * 0.55 + j * 2 * PI / count;
       // Squashes the turned petals in the direction in which the flower leans.
       const double c = cos(a) * squash, q = sin(a), angle = std::atan2(q, c), k = hypot(c, q);
-      petal(card_, {x, y, angle, reach * k * (1 + 0.05 * sin(i * 7 + spin)), reach * width * (0.55 + 0.45 * squash)}, colour, base, tip,
-            shade * (1 - 0.07 * l) * (0.95 + 0.06 * sin(i * 5.3 + spin * 3)));
+      petal(card_, {x, y, angle, reach * k * (1 + 0.05 * sin(i * 7 + spin)), reach * width * (0.55 + 0.45 * squash)},
+            colour, base, tip, shade * (1 - 0.07 * l) * (0.95 + 0.06 * sin(i * 5.3 + spin * 3)));
       if (has_blotch) petal(card_, {x, y, angle, reach * k * 0.46, reach * 0.17}, blotch, blotch, "", shade);
     }
   }
@@ -249,9 +274,11 @@ void BloomPainter::corolla(double x, double y, double r, double spin, const Colo
 void BloomPainter::centre(double x, double y, double r, double spin) {
   if (const int stamens = int(s_.number("stamens"))) {
     const double length = r * s_.number("stamenLength", 0.4), dot = r * s_.number("antherSize", 0.045);
-    const Colour thread = read("thread", Colour("#f2efc8").toSrgb()), anther = read("anther", Colour("#e8b93a").toSrgb());
+    const Colour thread = read("thread", Colour("#f2efc8").toSrgb()),
+                 anther = read("anther", Colour("#e8b93a").toSrgb());
     for (int i = 0; i < stamens; i++) {
-      const double a = spin + i * turn, reach = length * (0.45 + 0.6 * sqrt((i + 1.0) / stamens)) * (0.88 + 0.2 * random_());
+      const double a = spin + i * turn,
+                   reach = length * (0.45 + 0.6 * sqrt((i + 1.0) / stamens)) * (0.88 + 0.2 * random_());
       const double u = x + cos(a) * reach, v = y + sin(a) * reach;
       line(card_, {x, y, u, v, r * 0.014 + 0.003}, thread, 0.8);
       disc(card_, u, v, dot, anther, {0.35, 1, 0.01});
@@ -283,21 +310,26 @@ void BloomPainter::patch() {
   const auto far = [&](int i) { return (0.98 - r) * sqrt((i + 0.3) / count); };
   if (is_loose) {
     // Loose heads show their stalks, with the plant visible between florets.
-    for (int i = 0; i < count; i++) line(card_, {0, 0, cos(i * turn) * far(i), sin(i * turn) * far(i), 0.022}, green_, 0.8);
+    for (int i = 0; i < count; i++)
+      line(card_, {0, 0, cos(i * turn) * far(i), sin(i * turn) * far(i), 0.022}, green_, 0.8);
   } else {
     disc(card_, 0, 0, 0.6, s_.has("gap") ? read("gap", {}) * 0.8 : colour_ * 0.62, {0.1, 1, 0});
   }
   for (int i = count - 1; i >= 0; i--) {
-    const double x = cos(i * turn) * far(i), y = sin(i * turn) * far(i), spin = random_() * 6, tone = 0.88 + 0.17 * random_();
-    if (is_bud) disc(card_, x, y, r * 0.8, colour_ * tone, {0.4, 1, 0.04});
-    else corolla(x, y, r, spin, colour_, tone);
+    const double x = cos(i * turn) * far(i), y = sin(i * turn) * far(i), spin = random_() * 6,
+                 tone = 0.88 + 0.17 * random_();
+    if (is_bud)
+      disc(card_, x, y, r * 0.8, colour_ * tone, {0.4, 1, 0.04});
+    else
+      corolla(x, y, r, spin, colour_, tone);
     centre(x, y, r, spin);
   }
 }
 
 // Fine stamens leave a common point on a ball.
 void BloomPainter::puff() {
-  const Colour inner = read("inner", colour_ * 0.82), core = read("core", inner), dot = read("anther", Colour("#f3d36a").toSrgb());
+  const Colour inner = read("inner", colour_ * 0.82), core = read("core", inner),
+               dot = read("anther", Colour("#f3d36a").toSrgb());
   const int count = int(s_.number("hairs", 90));
   const double size = s_.number("coreSize", 0.42), hair = s_.number("hair", 0.02), pin = s_.number("pin");
   const bool is_ring = s_.number("ring") != 0;  // spaces the styles as an even halo
@@ -313,7 +345,8 @@ void BloomPainter::puff() {
     const double jitter = random_(), a = is_ring ? (i + 0.4 * jitter) * 2 * PI / count : i * turn + 0.1 * jitter;
     const double reach = is_ring ? 0.86 + 0.08 * random_() : 0.72 + 0.25 * random_();
     const double bend = (random_() - 0.5) * (is_ring ? 0.08 : 0.25);
-    const double x = cos(a) * reach * 0.55, y = sin(a) * reach * 0.55, u = cos(a + bend) * reach, v = sin(a + bend) * reach;
+    const double x = cos(a) * reach * 0.55, y = sin(a) * reach * 0.55, u = cos(a + bend) * reach,
+                 v = sin(a + bend) * reach;
     if (!is_ring) line(card_, {0, 0, x, y, hair}, inner, colour_, 0.9);
     line(card_, {x, y, u, v, hair}, colour_, colour_ * 1.04, 0.75);
     if (pin) disc(card_, u, v, pin, dot, {0.3, 1, 0});
@@ -323,13 +356,16 @@ void BloomPainter::puff() {
 // A shaving brush: stamens spread from one point at the foot of the card.
 void BloomPainter::brush() {
   const int count = int(s_.number("hairs", 30));
-  const Colour inner = read("inner", colour_ * 0.82), dot = read("anther", Colour("#f3d36a").toSrgb()), half = inner.lerp(colour_, 0.75);
-  const double wide = card_.aspect * 0.95, hair = s_.number("hair", 0.03), fan = s_.number("fan", 1.45), pin = s_.number("pin");
+  const Colour inner = read("inner", colour_ * 0.82), dot = read("anther", Colour("#f3d36a").toSrgb()),
+               half = inner.lerp(colour_, 0.75);
+  const double wide = card_.aspect * 0.95, hair = s_.number("hair", 0.03), fan = s_.number("fan", 1.45),
+               pin = s_.number("pin");
   const double taper = s_.number("feather") ? 0.45 : 0.85;
   disc(card_, 0, -0.95, 0.17, green_, {0.4, 1, 0});
   for (int i = 0; i < count; i++) {
     // Every third stamen is short, which keeps the inside airy.
-    const double a = ((i + 0.2 + 0.6 * random_()) / count * 2 - 1) * fan, length = (i % 3 ? 0.86 : 0.62) + 0.14 * random_();
+    const double a = ((i + 0.2 + 0.6 * random_()) / count * 2 - 1) * fan,
+                 length = (i % 3 ? 0.86 : 0.62) + 0.14 * random_();
     const double x = sin(a) * length * wide, y = -0.95 + cos(a) * length * 1.9, bow = (random_() - 0.5) * 0.24;
     const double u = x * 0.5 + bow * cos(a), v = -0.95 + (y + 0.95) * 0.5 - bow * sin(a);
     line(card_, {0, -0.95, u, v, hair}, inner, half, 1);
@@ -341,7 +377,8 @@ void BloomPainter::brush() {
 // Forking stalks with a separate floret at each end and daylight between.
 void BloomPainter::panicle() {
   const int count = int(s_.number("branches", 9));
-  const double wide = card_.aspect * 0.95, size = s_.number("floret", 0.1), wood = s_.number("stalk", 0.02), foot = s_.number("foot", 0.2);
+  const double wide = card_.aspect * 0.95, size = s_.number("floret", 0.1), wood = s_.number("stalk", 0.02),
+               foot = s_.number("foot", 0.2);
   const bool is_round = s_.is("taper", "round");
   struct Place {
     double x, y;
@@ -359,7 +396,8 @@ void BloomPainter::panicle() {
     flowers.push_back({x, top});
     const int forks = max(1, int(rounded(s_.number("forks", 3) * share)));
     for (int k = 0; k < forks; k++) {
-      const double q = (k + 0.55) / (forks + 0.25), px = x * q, py = y + (top - y) * q, d = size * (1.25 + 0.5 * random_());
+      const double q = (k + 0.55) / (forks + 0.25), px = x * q, py = y + (top - y) * q,
+                   d = size * (1.25 + 0.5 * random_());
       const double u = px + side * d * 0.45, v = min(0.97 - size, py + (k % 2 ? d : -d));
       line(card_, {px, py, u, v, wood * 0.8}, stem_, 0.8);
       flowers.push_back({u, v});
@@ -385,7 +423,8 @@ double BloomPainter::outline(double t) const {
 // An upright, arching or hanging axis covered in florets, those behind it first.
 void BloomPainter::spike() {
   const int count = int(s_.number("n", 60));
-  const double wide = card_.aspect * 0.97, foot = s_.number("foot", 0.12), r = s_.number("floret", 0.2), gaps = s_.number("gapEvery");
+  const double wide = card_.aspect * 0.97, foot = s_.number("foot", 0.12), r = s_.number("floret", 0.2),
+               gaps = s_.number("gapEvery");
   const double young = s_.number("young", 0.45), shade = s_.number("shade", 0.78);
   const bool has_styles = s_.is("kind", "hair"), has_top = s_.has("top");
   const Colour top = read("top", colour_);
@@ -408,20 +447,27 @@ void BloomPainter::spike() {
     const double y = -1 + 2 * (foot + (0.97 - foot) * f.t), size = r * (1 - young * f.t * f.t);
     const double tone = shade + 0.18 * (f.z + 1) / 2 + 0.1 * f.k;
     const Colour tint = has_top ? colour_.lerp(top, clamp((f.t - 0.55) * 3)) : colour_;
-    if (has_styles) style(f, y, wide, tint, tone);
-    else floret(f, y, size, max(0.0, wide * outline(f.t) - size * 0.8), tint, tone);
+    if (has_styles)
+      style(f, y, wide, tint, tone);
+    else
+      floret(f, y, size, max(0.0, wide * outline(f.t) - size * 0.8), tint, tone);
   }
 }
 
 // Styles stand square to the axis, with a hooked tip or one with pollen.
 void BloomPainter::style(const Floret& f, double y, double wide, const Colour& tint, double tone) {
-  const double length = wide * outline(f.t) * (0.8 + 0.2 * f.k), hair = s_.number("hair", 0.011), hook = s_.number("hook", 0.03);
+  const double length = wide * outline(f.t) * (0.8 + 0.2 * f.k), hair = s_.number("hair", 0.011),
+               hook = s_.number("hook", 0.03);
   const double x = f.x * length;
   if (s_.is("taper", "blunt")) {
     // Rows of looped styles hide the axis. Only the flanks show a fringe.
     const double at = y + 0.05 * (f.k - 0.5);
-    if (abs(f.x) < 0.8) line(card_, {x * 0.86, at - 0.012, x * 0.95, at + 0.022, hair * 2.4}, tint * (0.62 * tone), tint * (tone * 1.12), 0.8, 0.01);
-    else line(card_, {x * 0.5, at, x * (0.8 + 0.24 * f.k), at + hook, hair * 1.5}, tint * (0.8 * tone), tint * (tone * 1.08), 0.7);
+    if (abs(f.x) < 0.8)
+      line(card_, {x * 0.86, at - 0.012, x * 0.95, at + 0.022, hair * 2.4}, tint * (0.62 * tone), tint * (tone * 1.12),
+           0.8, 0.01);
+    else
+      line(card_, {x * 0.5, at, x * (0.8 + 0.24 * f.k), at + hook, hair * 1.5}, tint * (0.8 * tone),
+           tint * (tone * 1.08), 0.7);
     return;
   }
   if (f.z > 0.75) {
@@ -440,7 +486,8 @@ void BloomPainter::floret(const Floret& f, double y, double size, double edge, c
     const double angle = PI / 2 * nod + (nod == 0 ? (f.x < 0 ? PI : 0) : -f.x * s_.number("splay", 0.7));
     const double foot = (s_.number("sided") ? 1.1 * abs(f.x) - 0.35 : f.x) * edge * 0.55;
     line(card_, {0, y - 0.07, foot, y, 0.011}, stem_, 0.8);
-    bell(card_, {foot, y, angle, size * 1.7, size * (kind == "tube" ? 0.42 : 0.66)}, tint, read("mouth", colour_), kind == "bell", tone + 0.06);
+    bell(card_, {foot, y, angle, size * 1.7, size * (kind == "tube" ? 0.42 : 0.66)}, tint, read("mouth", colour_),
+         kind == "bell", tone + 0.06);
   } else if (kind == "berry") {
     line(card_, {0, y - 0.05, x, y, 0.012}, stem_, 0.8);
     disc(card_, x, y, size, tint * (tone + 0.08), {0.5, 1, 0.03, s_.number("gloss", 0.35)});
@@ -449,11 +496,13 @@ void BloomPainter::floret(const Floret& f, double y, double size, double edge, c
     const bool is_left = f.x < 0;
     const double foot = (is_left ? -1 : 1) * edge * 0.3;
     line(card_, {0, y - size * 0.35, foot, y, 0.016}, stem_, 0.8);
-    petal(card_, {foot, y, is_left ? PI - 1.15 : 1.15, size * 1.15, size * 0.56}, tint * (tone + 0.08), tint * 0.9, "notch");
+    petal(card_, {foot, y, is_left ? PI - 1.15 : 1.15, size * 1.15, size * 0.56}, tint * (tone + 0.08), tint * 0.9,
+          "notch");
     petal(card_, {foot, y, is_left ? PI + 0.1 : -0.1, size * 1.25, size * 0.3}, tint * (tone * 0.9), tint * 0.8);
   } else if (kind == "bract") {
     // Overlapping scales hide the axis completely.
-    petal(card_, {x * 0.7, y - size * 0.4, PI / 2 - f.x * 0.75, size * 1.5, size * 0.62}, tint * tone, tint * 0.7, s_.text("tip"));
+    petal(card_, {x * 0.7, y - size * 0.4, PI / 2 - f.x * 0.75, size * 1.5, size * 0.62}, tint * tone, tint * 0.7,
+          s_.text("tip"));
   } else if (kind == "fluff") {
     disc(card_, x, y, size, tint * (tone + 0.05), {0.35, 1, 0.03});
     for (int q = 0; q < 9; q++) {
@@ -476,15 +525,18 @@ void BloomPainter::bracts() {
   for (int i = 0; i < count; i++) {
     const int j = i % 2 ? count - 1 - i / 2 : i / 2;
     const double x = count > 1 ? 2.0 * j / (count - 1) - 1 : 0;
-    petal(card_, {x * card_.aspect * 0.42, -0.98, PI / 2 - x * 0.3, 1.94 - 0.16 * abs(x), width}, colour_, base, tip, 0.94 + 0.08 * (i % 3) / 2);
+    petal(card_, {x * card_.aspect * 0.42, -0.98, PI / 2 - x * 0.3, 1.94 - 0.16 * abs(x), width}, colour_, base, tip,
+          0.94 + 0.08 * (i % 3) / 2);
   }
 }
 
 // One pendent or upright tubular flower with stamens that stick out.
 void BloomPainter::tube() {
-  const double R = card_.aspect, neck = s_.number("neck", 0.42), flare = s_.number("flare", 4), lobes = s_.number("lip", 0.09), band = s_.number("band", 0.74);
+  const double R = card_.aspect, neck = s_.number("neck", 0.42), flare = s_.number("flare", 4),
+               lobes = s_.number("lip", 0.09), band = s_.number("band", 0.74);
   const bool is_urn = s_.number("urn") != 0;
-  const Colour mouth = read("mouth", colour_), thread = read("thread", Colour("#f4e6b0").toSrgb()), anther = read("anther", Colour("#dcae3c").toSrgb());
+  const Colour mouth = read("mouth", colour_), thread = read("thread", Colour("#f4e6b0").toSrgb()),
+               anther = read("anther", Colour("#dcae3c").toSrgb());
   line(card_, {0, -1, 0, -0.62, 0.03}, stem_, 1);
   const int stamens = int(s_.number("stamens"));
   for (int i = 0; i < stamens; i++) {
@@ -495,8 +547,9 @@ void BloomPainter::tube() {
   card_.draw(0, 0, 1.4, PI / 2, 0.035, [&](double u, double v, Ink& ink) {
     const double t = (u + 0.76) / 1.5, q = abs(v);
     if (t < 0 || t > 1.15) return -0.02;
-    const double w = R * 0.94 * (is_urn ? 0.62 * pow(sin(PI * min(0.93, 0.08 + 0.85 * t)), 0.5)
-                                        : neck * (0.6 + 0.4 * min(1.0, t * 3)) + (1 - neck) * pow(t, flare));
+    const double w = R * 0.94 *
+                     (is_urn ? 0.62 * pow(sin(PI * min(0.93, 0.08 + 0.85 * t)), 0.5)
+                             : neck * (0.6 + 0.4 * min(1.0, t * 3)) + (1 - neck) * pow(t, flare));
     const double across = q / w, lip = 1 - lobes * (0.5 - 0.5 * cos(v / (R * 0.94) * PI * 2.5));
     const double light = (1.05 - 0.34 * across * across) * (0.93 + 0.07 * cos(v * 24 / R));
     ink = {colour_.lerp(mouth, clamp((t - band) * 7)) * light, 0.1 + 0.3 * (1 - across * across)};
@@ -504,7 +557,8 @@ void BloomPainter::tube() {
   });
   if (!s_.has("calyx")) return;
   const Colour calyx = read("calyx", {});
-  for (const double x : {-0.4, 0.4, 0.0}) petal(card_, {0, -0.74, PI / 2 - x, s_.number("calyxLength", 0.5), 0.11}, calyx, calyx, "point");
+  for (const double x : {-0.4, 0.4, 0.0})
+    petal(card_, {0, -0.74, PI / 2 - x, s_.number("calyxLength", 0.5), 0.11}, calyx, calyx, "point");
 }
 
 void BloomPainter::berry() {
@@ -541,7 +595,8 @@ void BloomPainter::silk() {
 
 // The four lobes of a spindle capsule, parting around orange seeds.
 void BloomPainter::capsule() {
-  constexpr double lobes[][2] = {{-0.3, 0.02}, {0.3, 0.02}, {-0.22, 0.42}, {0.22, 0.42}}, seeds[][2] = {{-0.24, 0.8}, {0.22, 0.82}, {0, 0.72}};
+  constexpr double lobes[][2] = {{-0.3, 0.02}, {0.3, 0.02}, {-0.22, 0.42}, {0.22, 0.42}},
+                   seeds[][2] = {{-0.24, 0.8}, {0.22, 0.82}, {0, 0.72}};
   line(card_, {0, -1, 0, -0.4, 0.05}, green_, 0.8);
   for (const auto& [x, y] : lobes) disc(card_, x, y, 0.42, colour_, {0.45, 1, 0.05});
   for (const auto& [x, y] : seeds) disc(card_, x, y, 0.15, Colour("#ff7a12").toSrgb(), {0.4, 1, 0.03, 0.3});
@@ -561,7 +616,9 @@ void paintShrubBlooms(Canvas& canvas, const Recipe& p) {
     const Colour colour = fresh.empty() ? petal : petal.lerp(Colour(fresh).toSrgb(), 0.75);
     BloomPainter(canvas, tile, style, petal, colour, green, p.seed).paint();
   };
-  const auto colourOf = [&](const Row& style) { return style.has("colour") ? style.text("colour") : std::string_view(p.tips); };
+  const auto colourOf = [&](const Row& style) {
+    return style.has("colour") ? style.text("colour") : std::string_view(p.tips);
+  };
   const auto& [fruit, flower] = organs;
   if (fruit) paint(2, fruit, fruit.number("show") ? colourOf(fruit) : p.tips);
   if (flower) paint(organs.areBoth() ? 3 : 2, flower, organs.areBoth() ? colourOf(flower) : p.tips);
