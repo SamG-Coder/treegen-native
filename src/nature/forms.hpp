@@ -21,6 +21,14 @@ Form ecuadorGroundForm(const Row& nature);     // ecuador_ground.cpp
 Form ecuadorOrchidForm(const Row& nature);     // ecuador_orchids.cpp
 Form ecuadorEpiphyteForm(const Row& nature);   // ecuador_epiphytes.cpp
 Form ecuadorFernForm(const Row& nature);       // ecuador_ferns.cpp
+Form pondForm(const Row& nature);                   // pond.cpp
+Form fieldForm(const Row& nature);                  // field.cpp
+Form cushionForm(const Row& nature);                // cushions.cpp
+Form dewForm(const Row& nature);                    // dew.cpp
+Form wildForm(const Row& nature);                   // wilds.cpp
+Form newZealandScrubForm(const Row& nature);        // new_zealand_scrub.cpp
+Form alpineForm(const Row& nature);                 // new_zealand_alpine.cpp
+Form newZealandFernForm(const Row& nature);         // new_zealand_ferns.cpp
 // By the collection:
 Form reefForm(const Row& nature);            // reef.cpp
 Form tidelineForm(const Row& nature);        // tideline.cpp

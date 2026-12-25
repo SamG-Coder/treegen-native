@@ -12,8 +12,9 @@ namespace {
 
 // Whoever knows a form better goes first: those that go by the form, then by the collection, then by the kind.
 constexpr Form (*families[])(const Row&) = {
+    alpineForm, newZealandScrubForm, wildForm, dewForm, cushionForm, fieldForm, pondForm,
     paramoForm, brazilForm, thicketForm, outcropForm, madagascarFlowerForm, madagascarWaterForm, understoryForm,
-    ecuadorGroundForm, ecuadorOrchidForm, ecuadorEpiphyteForm, ecuadorFernForm,
+    ecuadorGroundForm, ecuadorOrchidForm, ecuadorEpiphyteForm, newZealandFernForm, ecuadorFernForm,
     reefForm, tidelineForm, marshForm, woodlandFungusForm, carpetForm, epiphyteForm, edibleForm,
     aridForm, canopyForm, forestFloorForm, gardenForm, waterForm,
 };

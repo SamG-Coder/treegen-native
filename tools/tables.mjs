@@ -59,6 +59,9 @@ for (const file of readdirSync(new URL(countries)).sort()) {
   const draw = 'draw' + file.slice(0, -3).split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('')
   for (const p of plants) if (p.draw && countryDraw[p.name] === p.draw) drawings.set(p.name, draw)
 }
+// The tussocks of New Zealand share one function.
+const { newZealand } = await import(countries + 'new-zealand/index.js')
+for (const p of newZealand) if (p.draw && countryDraw[p.name] === p.draw) drawings.set(p.name, 'drawNewZealandTussock')
 for (const name of Object.keys(countryDraw)) {
   if (!drawings.has(name)) throw new Error(`Missing drawing for ${name}`)
 }
