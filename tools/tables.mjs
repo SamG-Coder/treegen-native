@@ -25,6 +25,9 @@ const TABLES = {
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
   scaffolds: ['plants/australian-trees.js', 'australianCrowns'],
   fronds: ['plants/fronds.js', 'fronds'],
+  seed_heads: ['plants/seed-heads.js', 'seedHeads'],
+  leafy_shoots: ['plants/seed-heads.js', 'leafyShoots'],
+  tussocks: ['plants/seed-heads.js', 'tussocks'],
 }
 
 const quote = (text) => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (c) => [...Buffer.from(c)].map((b) => '\\' + b.toString(8).padStart(3, '0')).join(''))

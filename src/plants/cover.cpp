@@ -29,13 +29,15 @@ void paintPlant(Canvas& canvas, const Recipe& recipe, const Row& cover, bool is_
   Random random(recipe.seed);
   if (is_grass && !isHerb(cover)) {
     // From afar, some species are still painted as they were before they had a model.
-    if (!recipe.isCloseup() && !cover.has("panicle") && !cover.is("form", "paramo")) return strokeGrass(recipe, canvas);
+    const bool is_drawn = cover.has("panicle") || cover.is("form", "paramo") || tables::seed_heads(recipe.species) ||
+                          tables::leafy_shoots(recipe.species);
+    if (!recipe.isCloseup() && !is_drawn) return strokeGrass(recipe, canvas);
     if (recipe.variant == "windswept") {
       WindsweptAtlas atlas(canvas, recipe, spread, views);
-      return drawTussock(recipe, atlas, random);
+      return drawTussock(recipe, atlas, random, true);
     }
     ProjectedAtlas atlas(canvas, recipe, spread, views);
-    return drawTussock(recipe, atlas, random);
+    return drawTussock(recipe, atlas, random, true);
   }
   Recipe upright = recipe;
   upright.height = 1;
@@ -99,7 +101,7 @@ Mesh grassModel(const Recipe& recipe, const Row& cover) {
   if (isHerb(cover)) return flowerModel(recipe, cover);
   Batch batch;
   Random random(recipe.seed);
-  drawTussock(recipe, batch, random);
+  drawTussock(recipe, batch, random, false);
   Mesh mesh = std::move(batch).geometry();
   const double height = recipe.height * (recipe.variant == "short" ? 0.58 : 1);
   const double width = height * recipe.spread / cover.number("spread");
