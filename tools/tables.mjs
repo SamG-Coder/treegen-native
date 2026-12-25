@@ -5,7 +5,7 @@
 //
 // A table becomes src/data/<table>.cpp and is read with
 // tables::<table>("Common Poppy"), see src/table.hpp. Objects inside of a row are flattened: habit.root.
-import { readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { TREEGEN } from './treegen.mjs'
 
@@ -25,9 +25,21 @@ const TABLES = {
   crowns: ['plants/woodlands.js', 'woodlandCrowns'],
   scaffolds: ['plants/australian-trees.js', 'australianCrowns'],
   fronds: ['plants/fronds.js', 'fronds'],
+  bark_sheets: ['plants/sheet-bark.js', 'skins'],
+  bark_flakes: ['plants/sheet-bark.js', 'flaked'],
+  bark_plates: ['plants/sheet-bark.js', 'planes'],
+  bark_canes: ['plants/sheet-bark.js', 'canes'],
 }
 
 const quote = (text) => JSON.stringify(text).replace(/[^\x20-\x7e]/g, (c) => [...Buffer.from(c)].map((b) => '\\' + b.toString(8).padStart(3, '0')).join(''))
+
+// A table of a module, also one that it keeps to itself.
+async function tableOf(module, name) {
+  const url = new URL(module, TREEGEN), exported = (await import(url))[name]
+  if (exported) return exported
+  const source = readFileSync(url, 'utf8').replace(/from '(\..*?)'/g, (_, path) => `from '${new URL(path, url)}'`)
+  return (await import('data:text/javascript,' + encodeURIComponent(`${source}\nexport { ${name} }`)))[name]
+}
 
 function cellsOf(row, prefix = '') {
   return Object.entries(row).flatMap(([key, value]) => {
@@ -128,7 +140,7 @@ for (const [kind, species] of Object.entries(kinds)) {
 }
 write('limits', bounds, 'How far a recipe may be changed, for every kind of plant.')
 for (const [table, [module, name, columns]] of Object.entries(TABLES)) {
-  const rows = (await import(TREEGEN + module))[name]
+  const rows = await tableOf(module, name)
   const plain = rows instanceof Map ? Object.fromEntries(rows) : { ...rows }
   if (columns) for (const [key, row] of Object.entries(plain)) plain[key] = Object.fromEntries(columns.split(',').map((column) => [column, row[column]]))
   write(table, plain, `From \`${name}\` in ${module}.`)
