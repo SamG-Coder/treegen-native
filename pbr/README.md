@@ -33,6 +33,8 @@ Soils come from `tg_pbr_soil`, which paints them with `tg_paint_soil` first. `tg
 sea from a spectrum of waves raised by wind (Phillips; Tessendorf): normals, height and foam that repeat without a
 seam, to lay over waves that a shader moves.
 
+For individual TGA channels, packed ROMH and reusable C++ ownership, see [the export module](../export/PBR.md).
+
 ## How it is made
 
 - **Shade out of the colour.** How strongly the painted brightness follows the painted occlusion is measured over each

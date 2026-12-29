@@ -9,6 +9,10 @@ target_link_libraries(my_renderer PRIVATE treegen::export)
 
 The generator builds with C++23. Consumers of the export headers need C++20. The CMake target supplies the existing TreeGen library and header paths. Set `TREEGEN_EXPORT=OFF` to omit this target, its tests, branch hook and samples. The public C ABI stays unchanged.
 
+## Physically based textures
+
+Use [the PBR guide](PBR.md) for the standalone export_pbr tool and the optional C++ material owner. The PBR generator finishes one part at a time, including leaf transmission and coverage-preserving mip levels. Its packed mask starts with roughness, unlike the original raw texture view.
+
 ## Data groups
 
 | Group | Header under `treegen/export/` | Fields and units | Cost |
