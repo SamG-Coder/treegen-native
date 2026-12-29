@@ -60,3 +60,9 @@ option(TREEGEN_PBR "Build the PBR material module" ON)
 if(TREEGEN_PBR)
   add_subdirectory(pbr)
 endif()
+
+# Optional, header-only data groups for engine integrations.
+option(TREEGEN_EXPORT "Expose modular C++ export views" ON)
+if(TREEGEN_EXPORT)
+  add_subdirectory(export)
+endif()

@@ -42,6 +42,10 @@ tg_plant_part(plant, 1, &leaves);  // positions, normals, colours, uvs, indices,
 [`samples/grow.c`](samples/grow.c) writes any plant as an `.obj` file, and [`samples/grow.py`](samples/grow.py) grows
 plants from Python without any package.
 
+## C++ export data
+
+Use [the optional export module](export/README.md) to read geometry, shading attributes, texture mips or Unreal source mesh data independently. The header-only `treegen::export` target borrows the original buffers. Each group has its own header. [Add a group in a consumer](export/tests/extension.cpp) without editing the traversal code.
+
 ## Build it
 
 It needs CMake and a C++ 23 compiler, and nothing else.
@@ -59,6 +63,7 @@ From another CMake project: `add_subdirectory(vendor/treegen)` and `target_link_
 | Folder | What lies there |
 | --- | --- |
 | `include/treegen` | The C interface |
+| `export` | [C++ data groups and engine-specific projections](export/README.md) |
 | `src` | One folder for each family: `trees`, `plants` (flowers, ferns, crops, grasses), `nature`, `rocks`, `ground` |
 | `src/data` | Tables of all species, written by `tools/tables.mjs` |
 | `src/plants/countries` | Species-specific drawings used for both close-up models and pictures on cards |

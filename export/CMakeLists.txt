@@ -1,0 +1,23 @@
+# C++ projections over the public C ABI. No extra runtime library.
+add_library(treegen_export INTERFACE)
+add_library(treegen::export ALIAS treegen_export)
+target_compile_features(treegen_export INTERFACE cxx_std_20)
+target_include_directories(treegen_export INTERFACE "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>")
+target_link_libraries(treegen_export INTERFACE treegen)
+
+if(TREEGEN_TESTS)
+  # Keep the executables beside treegen.dll in multi-configuration builds.
+  foreach(name IN ITEMS groups nanite extension)
+    add_executable(test_export_${name} tests/${name}.cpp)
+    target_link_libraries(test_export_${name} PRIVATE treegen::export)
+    set_target_properties(test_export_${name} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+    if(PROJECT_IS_TOP_LEVEL)
+      add_test(NAME export_${name} COMMAND test_export_${name})
+    endif()
+  endforeach()
+endif()
+if(TREEGEN_SAMPLES)
+  add_executable(export_probe samples/probe.cpp)
+  target_link_libraries(export_probe PRIVATE treegen::export)
+  set_target_properties(export_probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}")
+endif()
