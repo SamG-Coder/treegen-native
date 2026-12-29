@@ -67,3 +67,14 @@ ctest --test-dir build -C Release -R export_ --output-on-failure
 ```
 
 Run these from the TreeGenNative repository root. On Windows run `build/Release/export_probe.exe "English Oak"` for a repeatable descriptor traversal benchmark. It grows one plant before starting the timer, then totals referenced bytes over 100,000 visits. The timer excludes generation, copying, GPU work, file I/O and rendering. Group selection avoids extra export work. Tree generation still follows the input recipe.
+
+## Write selected buffers
+
+Build with `TREEGEN_SAMPLES=ON` and `TREEGEN_EXPORT=ON`. Use a fresh destination for each invocation.
+
+```powershell
+cmake --build build --config Release --target export_buffers
+.\build\Release\export_buffers.exe "Silver Birch" birch geometry
+```
+
+Choose `geometry`, `shading`, `textures`, `all` (all three groups), or `nanite` (geometry, shading, albedo with alpha and a separate source.csv per indexed part containing bounds and mask settings). The latter prepares inputs for an Unreal mesh build. The sample writes tightly packed little-endian float32 and uint32 channels and one RGBA8 file per texture mip. The final buffers.csv lists relative binary paths, byte counts, component counts, dimensions and mip levels. Treat a directory without this manifest as incomplete. File writing is confined to [the sample](samples/buffers.cpp). In-process consumers can use the views directly.
