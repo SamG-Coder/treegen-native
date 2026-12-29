@@ -1,4 +1,7 @@
 #include "wood.hpp"
+#ifdef TREEGEN_BRANCH_EXPORT
+#include "../../export/src/capture.hpp"
+#endif
 
 #include <algorithm>
 
@@ -347,6 +350,11 @@ Limb Wood::build(const Node& origin, std::vector<V3> points, double phase, const
     // A prop spreads where it meets the soil.
     if (landing == Landing::base) wide *= 1 + 0.3 * std::exp(-t * 15);
     const double flare = level ? 0 : p.flare * (kind.palm ? 0.6 : 1) * std::exp(-t * (kind.bald ? 11 : 20));
+#ifdef TREEGEN_BRANCH_EXPORT
+    const auto capture=export_data::detail::active;
+    if (capture.sink) capture.sink(capture.context,{limb.id,origin.limb,level,float(origin.t),float(t),
+        float(centre.x),float(centre.y),float(centre.z),float(wide)});
+#endif
     const bool has_fins = plank && t < 0.29;
 
     for (int s = 0; s <= sides; s++) {

@@ -7,7 +7,7 @@ add_subdirectory(vendor/treegen-native)
 target_link_libraries(my_renderer PRIVATE treegen::export)
 ```
 
-The generator builds with C++23. Consumers of the export headers need C++20. The CMake target supplies the existing TreeGen library and header paths. Set `TREEGEN_EXPORT=OFF` to omit this target, its tests and its sample. The public C ABI stays unchanged.
+The generator builds with C++23. Consumers of the export headers need C++20. The CMake target supplies the existing TreeGen library and header paths. Set `TREEGEN_EXPORT=OFF` to omit this target, its tests, branch hook and samples. The public C ABI stays unchanged.
 
 ## Data groups
 
@@ -50,7 +50,7 @@ return out::visit(plant, [&](out::part_info part, out::geometry_view mesh, tg_im
 }, out::geometry, albedo);
 ```
 
-For reusable groups add a header in the relevant folder, a focused test and a documentation row. The [independent group test](tests/extension.cpp) uses only the visitor. Adding a projection requires no central list, virtual dispatch or generator edit. New information that the generator does not produce, such as a branch hierarchy, requires a separate generator change. Avoid embedding data in every part to serve one optional consumer.
+For reusable groups add a header in the relevant folder, a focused test and a documentation row. The [independent group test](tests/extension.cpp) uses only the visitor. Adding a projection requires no central list, virtual dispatch or generator edit. New information that the generator does not produce requires a separate generator change. For instance, the branch sampler uses an opt-in hook while the wood is being constructed. Avoid embedding data in every part to serve one optional consumer.
 
 ## Unreal and Nanite source data
 
@@ -77,4 +77,25 @@ cmake --build build --config Release --target export_buffers
 .\build\Release\export_buffers.exe "Silver Birch" birch geometry
 ```
 
-Choose `geometry`, `shading`, `textures`, `all` (all three groups), or `nanite` (geometry, shading, albedo with alpha and a separate source.csv per indexed part containing bounds and mask settings). The latter prepares inputs for an Unreal mesh build. The sample writes tightly packed little-endian float32 and uint32 channels and one RGBA8 file per texture mip. The final buffers.csv lists relative binary paths, byte counts, component counts, dimensions and mip levels. Treat a directory without this manifest as incomplete. File writing is confined to [the sample](samples/buffers.cpp). In-process consumers can use the views directly.
+Choose `geometry`, `shading`, `textures`, `all` (all three groups), or `nanite` (geometry, shading, albedo with alpha and a separate source.csv per indexed part containing bounds and mask settings). The latter prepares inputs for an Unreal mesh build. The sample writes tightly packed little-endian float32 and uint32 channels and one RGBA8 file per texture mip. The final buffers.csv lists relative binary paths, byte counts, component counts, dimensions and mip levels. Treat a directory without this manifest as incomplete. File writing is confined to samples such as [the binary writer](samples/buffers.cpp). In-process consumers can use the views directly.
+
+## Branches, collision, wind and distance exports
+
+```powershell
+cmake --build build --config Release --target export_structures
+.\build\Release\export_structures.exe "Silver Birch" birch-structure
+```
+
+[The example](samples/structures.cpp) writes a new directory. Without arguments it runs a self-test. The library itself does no file I/O.
+
+| Header | Data | Consumer |
+|---|---|---|
+| [branches.hpp](include/treegen/export/branches.hpp) | Synchronous samples along each woody limb in generation order. ID, parent ID or −1, attachment fraction, depth, fraction, XYZ and radius in metres | branches.csv |
+| [wind.hpp](include/treegen/export/wind.hpp) | Heuristic flexibility in [0,1] and deterministic per-limb phase in radians | Last two branch columns |
+| [collision.hpp](include/treegen/export/collision.hpp) | Capsule between two ordered samples of one limb. Centre, direction, radius and cylinder length in metres | collision.csv |
+| [lod.hpp](include/treegen/export/lod.hpp) | Three recipe detail levels, reducing wood rings and curve sampling on fresh recipes | Position triples in .f32 and index triples in .u32 by LOD and part |
+| [impostors.hpp](include/treegen/export/impostors.hpp) | CPU rasterized unlit albedo with alpha test, depth and vertex tint | impostors.rgba8 and impostors.csv |
+
+The atlas has four horizontal 512-pixel square views seen from +Z, −X, −Z and +X, Y up. Use the world width and centre height from the CSV when placing it. The sampler uses nearest texels and approximate sRGB tint. These are geometry LOD exports and a standalone atlas. Unreal Nanite selects its own clusters.
+
+Use tg_grow_branches instead of tg_grow only when structural samples are needed. The synchronous callback must be nonthrowing and should copy any needed values immediately. Each growth thread owns its callback and restores the previous one on return. Discard samples if growth fails. Only limbs produced by the wood builder emit samples. Radius excludes bark relief. Flexibility is an input for animation, with no simulation or leaf-to-bone binding implied. Ordinary growth allocates no skeleton. TREEGEN_EXPORT=OFF removes the hook.

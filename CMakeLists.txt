@@ -64,5 +64,7 @@ endif()
 # Optional, header-only data groups for engine integrations.
 option(TREEGEN_EXPORT "Expose modular C++ export views" ON)
 if(TREEGEN_EXPORT)
+  set_property(SOURCE src/trees/wood.cpp APPEND PROPERTY COMPILE_DEFINITIONS TREEGEN_BRANCH_EXPORT)
+  target_sources(treegen PRIVATE export/src/branches.cpp)
   add_subdirectory(export)
 endif()
